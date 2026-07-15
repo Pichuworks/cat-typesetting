@@ -66,6 +66,9 @@ pixels, resolves image source/destination/clip rectangles in stable order,
 selects input and output ICC resources, blocks untagged CMYK, snaps vector crop
 marks, and produces conservative memory estimates. Production encoding still
 remains separate and incomplete.
+The JPEG metadata layer can now replace conflicting source density values,
+write matching JFIF and EXIF inch-based PPI, preserve unrelated metadata and
+compressed scan bytes, and reject output that fails independent binary reread.
 
 Resize handles, multi-object marquee/alignment UI, maximum-quantity and
 mixed-size workflow UI,

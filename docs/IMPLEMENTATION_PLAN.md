@@ -21,6 +21,9 @@ effective PPI quality thresholds. The immutable `RenderPlan` builder now fixes
 output pixel boundaries, image source/destination/clip rectangles, ICC resource
 selection, crop-mark snapping, draw order, and memory estimates before a worker
 starts. The production worker, encoders, and project packages remain targets.
+The JPEG metadata adapter now replaces conflicting JFIF/EXIF density fields,
+preserves unrelated APP segments and scan bytes, and independently verifies
+that both representations match the requested integer PPI.
 Transactional Zustand history now stores only validated
 project snapshots, coalesces pointer interactions, supports required project
 commands, caps undo at 100 entries, and keeps workspace state separate.

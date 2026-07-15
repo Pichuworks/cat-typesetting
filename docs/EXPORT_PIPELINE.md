@@ -81,7 +81,10 @@ metadata:
 - EXIF XResolution and YResolution equal the requested PPI.
 
 The completed bytes are reparsed. Dimension or JFIF/EXIF density mismatch fails
-the job and no successful Blob is returned.
+the job and no successful Blob is returned. The density writer and independent
+binary reader are implemented: existing JFIF/EXIF density segments are replaced,
+unrelated APP segments and compressed scan data are preserved, and both inch
+resolution representations must match before delivery.
 
 ## TIFF adapter
 
@@ -185,5 +188,6 @@ proof and classic TIFF binary verifier are implemented and browser-tested. The
 immutable `RenderPlan` builder now validates the project snapshot, independently
 rounds all physical boundaries, resolves source/destination/clip geometry,
 selects deterministic ICC resources, snaps crop marks, and reports conservative
-memory equivalents. The production RenderPlan worker, JPEG/TIFF adapters, and
-seekable OPFS target are not yet implemented.
+memory equivalents. JPEG JFIF/EXIF density writing and binary verification are
+also implemented. The production RenderPlan worker, JPEG/TIFF pixel encoders,
+and seekable OPFS target are not yet implemented.
