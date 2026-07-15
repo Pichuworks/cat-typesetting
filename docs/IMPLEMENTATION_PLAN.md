@@ -8,7 +8,7 @@ in four execution waves.
 
 ## Current position
 
-Foundation tasks 1 through 10 are complete. The strict scaffold, schemas,
+Foundation tasks 1 through 11 are complete. The strict scaffold, schemas,
 millimetre geometry, editable example profiles, and professional browser
 imaging capability gate have automated evidence. Deterministic fixed-size
 layout now covers explicit scale diagnostics, mixed small-quantity rotations,
@@ -24,6 +24,9 @@ renderer, production encoders, and project packages remain targets rather than
 current capabilities. Transactional Zustand history now stores only validated
 project snapshots, coalesces pointer interactions, supports required project
 commands, caps undo at 100 entries, and keeps workspace state separate.
+Versioned IndexedDB repositories now store validated projects and resource
+Blobs separately, detect missing asset/ICC keys during recovery, and provide a
+750 ms debounced autosave whose flush waits for active writes.
 
 ## Execution waves
 

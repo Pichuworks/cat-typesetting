@@ -1,0 +1,85 @@
+import type { ProjectDocument } from '@/domain/project';
+import { ProjectDocumentSchema } from '@/domain/project';
+
+export class PersistenceError extends Error {
+  readonly code: 'AUTOSAVE_FAILED';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'PersistenceError';
+    this.code = 'AUTOSAVE_FAILED';
+  }
+}
+
+export interface ProjectAutosaveOptions {
+  save(project: ProjectDocument): Promise<void>;
+  delayMs?: number;
+  onError?(error: PersistenceError): void;
+}
+
+export interface ProjectAutosave {
+  schedule(project: ProjectDocument): void;
+  flush(): Promise<void>;
+  cancel(): void;
+  isPending(): boolean;
+}
+
+/** Create a trailing autosave queue with explicit flush and cancellation. */
+export function createProjectAutosave(options: ProjectAutosaveOptions): ProjectAutosave {
+  const delayMs = options.delayMs ?? 750;
+  if (!Number.isFinite(delayMs) || delayMs < 0)
+    throw new RangeError('Autosave delay must be non-negative');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: ProjectDocument | undefined;
+  let inFlight: Promise<void> | undefined;
+
+  const cancelTimer = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+
+  const flush = async () => {
+    cancelTimer();
+    const project = pending;
+    pending = undefined;
+    if (project === undefined) {
+      await inFlight;
+      return;
+    }
+    const previous = inFlight;
+    const operation = (async () => {
+      await previous?.catch(() => undefined);
+      try {
+        await options.save(project);
+      } catch (cause) {
+        const error = new PersistenceError('自动保存失败，内存中的项目未被修改。', {
+          cause,
+        });
+        options.onError?.(error);
+        throw error;
+      }
+    })();
+    inFlight = operation;
+    try {
+      await operation;
+    } finally {
+      if (inFlight === operation) inFlight = undefined;
+    }
+  };
+
+  return {
+    schedule(project) {
+      pending = ProjectDocumentSchema.parse(project);
+      cancelTimer();
+      timer = setTimeout(() => {
+        void flush().catch(() => undefined);
+      }, delayMs);
+    },
+    flush,
+    cancel() {
+      cancelTimer();
+      pending = undefined;
+    },
+    isPending: () => pending !== undefined || inFlight !== undefined,
+  };
+}

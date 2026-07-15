@@ -25,7 +25,10 @@ size request without usable embedded PPI fails explicitly. These foundations
 also include a transactional Zustand project store: drag updates coalesce into
 one validated snapshot, undo/redo is capped at 100 entries, and workspace-only
 selection, zoom, and export progress stay outside project history. They are not
-yet the full editor, document renderer, or export UI.
+yet the full editor, document renderer, or export UI. Versioned IndexedDB
+stores persist validated project JSON separately from original image, ICC,
+preview, and staging Blobs; recovery marks missing resources for relinking.
+Autosave uses a 750 ms trailing queue with explicit flush and cancellation.
 
 Product editing, asset import, automatic imposition, IndexedDB recovery,
 colour-managed production export, and project packages remain in development
