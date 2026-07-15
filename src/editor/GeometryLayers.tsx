@@ -18,6 +18,7 @@ export interface LayerVisibility {
 
 export interface GeometryLayersProps {
   project: ProjectDocument;
+  previewUrls?: Readonly<Record<string, string>>;
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
   onItemPointerDown?: (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => void;
@@ -43,6 +44,7 @@ const RectShape = ({
 /** Render semantic editor geometry directly from the validated millimetre model. */
 export function GeometryLayers({
   project,
+  previewUrls = {},
   layers,
   selectedItemIds,
   onItemPointerDown,
@@ -81,6 +83,14 @@ export function GeometryLayers({
       <g data-layer="items">
         {project.items.map((item) => {
           const boxes = getItemBoxesMm(item);
+          const placement = item.placement;
+          const previewUrl = placement === undefined ? undefined : previewUrls[placement.assetId];
+          const horizontal = placement?.alignment.horizontal ?? 'center';
+          const vertical = placement?.alignment.vertical ?? 'center';
+          const align = `${horizontal === 'start' ? 'xMin' : horizontal === 'end' ? 'xMax' : 'xMid'}${vertical === 'start' ? 'YMin' : vertical === 'end' ? 'YMax' : 'YMid'}`;
+          const fit = placement?.fitMode === 'cover' ? 'slice' : 'meet';
+          const preserveAspectRatio = placement?.fitMode === 'stretch' ? 'none' : `${align} ${fit}`;
+          const clipId = `trim-clip-${item.id}`;
           return (
             <g
               key={item.id}
@@ -91,6 +101,36 @@ export function GeometryLayers({
               onPointerDown={(event) => onItemPointerDown?.(event, item)}
             >
               <RectShape className="item-placeholder" rect={boxes.trim} />
+              {previewUrl !== undefined && placement !== undefined && (
+                <>
+                  <defs>
+                    <clipPath id={clipId}>
+                      <rect
+                        x={boxes.trim.x}
+                        y={boxes.trim.y}
+                        width={boxes.trim.width}
+                        height={boxes.trim.height}
+                      />
+                    </clipPath>
+                  </defs>
+                  <image
+                    className="item-preview"
+                    href={previewUrl}
+                    x={placement.frameMm.x + placement.offsetX}
+                    y={placement.frameMm.y + placement.offsetY}
+                    width={placement.frameMm.width * placement.zoom}
+                    height={placement.frameMm.height * placement.zoom}
+                    opacity={placement.opacity}
+                    preserveAspectRatio={preserveAspectRatio}
+                    clipPath={`url(#${clipId})`}
+                    transform={
+                      placement.rotationDeg === 0
+                        ? undefined
+                        : `rotate(${placement.rotationDeg} ${placement.frameMm.x + placement.frameMm.width / 2} ${placement.frameMm.y + placement.frameMm.height / 2})`
+                    }
+                  />
+                </>
+              )}
               {layers.bleed && <RectShape className="bleed-box" rect={boxes.bleed} />}
               {layers.safe && <RectShape className="safe-box" rect={boxes.safe} />}
               {layers.trim && <RectShape className="trim-box" rect={boxes.trim} />}

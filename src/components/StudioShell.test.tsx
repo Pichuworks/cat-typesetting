@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { StudioShell } from './StudioShell';
 
 test('renders the desktop editor regions with Chinese accessible labels', () => {
-  render(<StudioShell />);
+  render(<StudioShell persistenceEnabled={false} />);
 
   expect(screen.getByRole('toolbar', { name: '项目工具栏' })).toBeTruthy();
   expect(screen.getByRole('region', { name: '资源库' })).toBeTruthy();
@@ -14,7 +14,7 @@ test('renders the desktop editor regions with Chinese accessible labels', () => 
 });
 
 test('exposes the primary project and import commands', () => {
-  render(<StudioShell />);
+  render(<StudioShell persistenceEnabled={false} />);
 
   for (const name of ['新建项目', '打开项目', '保存项目', '导入图片', '导出']) {
     const button = screen.getByRole('button', { name });
@@ -25,7 +25,7 @@ test('exposes the primary project and import commands', () => {
 
 test('creates and automatically lays out three postcards from the imposition workflow', async () => {
   const user = userEvent.setup();
-  const { container } = render(<StudioShell />);
+  const { container } = render(<StudioShell persistenceEnabled={false} />);
   await user.click(screen.getByRole('button', { name: '拼版方式' }));
   expect(screen.getByRole('dialog', { name: '固定尺寸拼版' })).toBeTruthy();
   const quantity = screen.getByRole('spinbutton', { name: '数量' });

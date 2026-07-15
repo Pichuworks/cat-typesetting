@@ -1,18 +1,40 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Images, Upload, X } from 'lucide-react';
+import { ImagePlus, Images, LoaderCircle, Square, TriangleAlert, Upload, X } from 'lucide-react';
 import { strings } from '@/app/i18n';
+import type { AssetRecord } from '@/domain/project';
+
+export interface AssetPanelItem {
+  asset: AssetRecord;
+  objectUrl?: string;
+  usedCount: number;
+}
 
 interface AssetPanelProps {
   open: boolean;
   drawer: boolean;
-  files: readonly File[];
+  assets: readonly AssetPanelItem[];
+  lifecycle: 'disabled' | 'initializing' | 'ready' | 'error';
+  importing: { completed: number; total: number; fileName: string } | undefined;
+  message: string | undefined;
   onFiles: (files: File[]) => void;
+  onCancelImport: () => void;
   onClose: () => void;
 }
 
-export function AssetPanel({ open, drawer, files, onFiles, onClose }: AssetPanelProps) {
+export function AssetPanel({
+  open,
+  drawer,
+  assets,
+  lifecycle,
+  importing,
+  message,
+  onFiles,
+  onCancelImport,
+  onClose,
+}: AssetPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const disabled = lifecycle === 'initializing' || lifecycle === 'error' || importing !== undefined;
   const acceptFiles = (list: FileList | null) => {
     if (list !== null && list.length > 0) onFiles(Array.from(list));
   };
@@ -29,7 +51,7 @@ export function AssetPanel({ open, drawer, files, onFiles, onClose }: AssetPanel
       <div className="panel-chrome">
         <div>
           <h2>{strings.assets.title}</h2>
-          <span>{strings.assets.count(files.length)}</span>
+          <span>{strings.assets.count(assets.length)}</span>
         </div>
         <button
           className="panel-close"
@@ -48,17 +70,51 @@ export function AssetPanel({ open, drawer, files, onFiles, onClose }: AssetPanel
           type="file"
           accept="image/jpeg,image/png,image/tiff,.tif,.tiff"
           multiple
-          onChange={(event) => acceptFiles(event.currentTarget.files)}
+          onChange={(event) => {
+            acceptFiles(event.currentTarget.files);
+            event.currentTarget.value = '';
+          }}
         />
-        <button className="import-button" type="button" onClick={() => inputRef.current?.click()}>
-          <Upload size={16} />
-          {strings.assets.import}
-        </button>
+        {importing === undefined ? (
+          <button
+            className="import-button"
+            type="button"
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+          >
+            {lifecycle === 'initializing' ? (
+              <LoaderCircle className="spinner" size={16} />
+            ) : (
+              <Upload size={16} />
+            )}
+            {lifecycle === 'initializing' ? strings.assets.initializing : strings.assets.import}
+          </button>
+        ) : (
+          <button className="cancel-import-button" type="button" onClick={onCancelImport}>
+            <Square size={14} fill="currentColor" />
+            {strings.assets.cancelImport}
+          </button>
+        )}
       </div>
+      {importing !== undefined && (
+        <div className="asset-import-progress" role="status">
+          <LoaderCircle className="spinner" size={15} />
+          <span>
+            {strings.assets.importing(importing.fileName, importing.completed + 1, importing.total)}
+          </span>
+        </div>
+      )}
+      {message !== undefined && (
+        <p className="asset-error" role="alert">
+          <TriangleAlert size={15} />
+          {message}
+        </p>
+      )}
       <button
         className="asset-dropzone"
         data-dragging={dragging}
         type="button"
+        disabled={disabled}
         onClick={() => inputRef.current?.click()}
         onDragEnter={() => setDragging(true)}
         onDragOver={(event) => event.preventDefault()}
@@ -66,14 +122,14 @@ export function AssetPanel({ open, drawer, files, onFiles, onClose }: AssetPanel
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
-          acceptFiles(event.dataTransfer.files);
+          if (!disabled) acceptFiles(event.dataTransfer.files);
         }}
       >
         <ImagePlus size={20} />
         <strong>{strings.assets.dropTitle}</strong>
         <span>{strings.assets.dropHint}</span>
       </button>
-      {files.length === 0 ? (
+      {assets.length === 0 ? (
         <div className="empty-assets">
           <Images size={28} strokeWidth={1.5} />
           <strong>{strings.assets.emptyTitle}</strong>
@@ -81,14 +137,29 @@ export function AssetPanel({ open, drawer, files, onFiles, onClose }: AssetPanel
         </div>
       ) : (
         <ul className="asset-list">
-          {files.map((file, index) => (
-            <li key={`${file.name}-${file.lastModified}-${index}`}>
-              <span className="asset-file-icon">
-                <Images size={17} />
+          {assets.map(({ asset, objectUrl, usedCount }) => (
+            <li key={asset.id} data-relink-state={asset.relinkState}>
+              <span className="asset-thumbnail">
+                {objectUrl === undefined ? <Images size={19} /> : <img src={objectUrl} alt="" />}
               </span>
-              <span>
-                <strong>{file.name}</strong>
-                <small>{(file.size / 1024 / 1024).toFixed(2)} MiB</small>
+              <span className="asset-details">
+                <strong title={asset.name}>{asset.name}</strong>
+                <small>{`${asset.widthPx} × ${asset.heightPx} px · ${asset.bitsPerSample ?? 8}-bit ${asset.colorModel?.toUpperCase() ?? ''}`}</small>
+                <small>
+                  {asset.embeddedPpiX !== undefined && asset.embeddedPpiY !== undefined
+                    ? strings.assets.ppi(
+                        asset.embeddedPpiX.toFixed(0),
+                        asset.embeddedPpiY.toFixed(0),
+                      )
+                    : strings.assets.noPpi}
+                </small>
+                <em data-used={usedCount > 0}>
+                  {asset.relinkState === 'missing'
+                    ? strings.assets.missing
+                    : usedCount > 0
+                      ? strings.assets.used(usedCount)
+                      : strings.assets.unused}
+                </em>
               </span>
             </li>
           ))}

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useStore } from 'zustand';
 import { createDefaultProject } from '@/app/default-project';
 import { strings } from '@/app/i18n';
 import { createProjectStore, type ProjectStoreState } from '@/app/store/project-store';
 import { createWorkspaceStore, type WorkspaceStoreState } from '@/app/store/workspace-store';
+import { useStudioRuntime } from '@/app/use-studio-runtime';
 import type { ProjectDocument } from '@/domain/project';
 import { EditorCanvas, type LayerVisibility } from '@/editor';
 import { getPaperBoxMm } from '@/geometry/boxes';
@@ -14,18 +15,39 @@ import { PropertiesPanel } from './PropertiesPanel';
 import { StatusBar } from './StatusBar';
 import { Toolbar } from './Toolbar';
 
-export function StudioShell() {
+export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?: boolean }) {
   const drawerLayout = useDrawerLayout();
   const [projectStore] = useState(() => createProjectStore(createDefaultProject()));
   const [workspaceStore] = useState(() => createWorkspaceStore());
   const projectState = useStore(projectStore);
   const workspaceState = useStore(workspaceStore);
+  const runtime = useStudioRuntime(projectStore, persistenceEnabled);
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
   const [impositionOpen, setImpositionOpen] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
+  );
+  const assets = useMemo(
+    () =>
+      projectState.project.assets.map((asset) => {
+        const preview = runtime.previews[asset.id];
+        return {
+          asset,
+          ...(preview !== undefined && { objectUrl: preview.objectUrl }),
+          usedCount: projectState.project.items.filter(
+            (item) => item.placement?.assetId === asset.id,
+          ).length,
+        };
+      }),
+    [projectState.project.assets, projectState.project.items, runtime.previews],
+  );
+  const previewUrls = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(runtime.previews).map(([assetId, preview]) => [assetId, preview.objectUrl]),
+      ),
+    [runtime.previews],
   );
 
   return (
@@ -60,11 +82,19 @@ export function StudioShell() {
         <AssetPanel
           open={assetPanelOpen}
           drawer={drawerLayout}
-          files={files}
-          onFiles={(nextFiles) => setFiles((current) => [...current, ...nextFiles])}
+          assets={assets}
+          lifecycle={runtime.lifecycle}
+          importing={runtime.importing}
+          message={runtime.message}
+          onFiles={(files) => void runtime.importFiles(files)}
+          onCancelImport={runtime.cancelImport}
           onClose={() => setAssetPanelOpen(false)}
         />
-        <CanvasRegion projectState={projectState} workspaceState={workspaceState} />
+        <CanvasRegion
+          projectState={projectState}
+          workspaceState={workspaceState}
+          previewUrls={previewUrls}
+        />
         <PropertiesPanel
           open={propertiesPanelOpen}
           drawer={drawerLayout}
@@ -78,6 +108,7 @@ export function StudioShell() {
       </main>
       <StatusBar
         project={projectState.project}
+        persistenceLifecycle={runtime.lifecycle}
         {...(selectedItem !== undefined && { selectedItem })}
       />
       {impositionOpen && (
@@ -117,9 +148,11 @@ function useDrawerLayout() {
 function CanvasRegion({
   projectState,
   workspaceState,
+  previewUrls,
 }: {
   projectState: ProjectStoreState;
   workspaceState: WorkspaceStoreState;
+  previewUrls: Readonly<Record<string, string>>;
 }) {
   const [layers, setLayers] = useState<LayerVisibility>({
     trim: true,
@@ -164,6 +197,7 @@ function CanvasRegion({
         <div className="paper-stage" style={stageStyle}>
           <EditorCanvas
             project={projectState.project}
+            previewUrls={previewUrls}
             zoom={workspaceState.zoom}
             layers={layers}
             selectedItemIds={workspaceState.selectedItemIds}

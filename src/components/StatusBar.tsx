@@ -9,9 +9,11 @@ const formatNumber = (value: number) => Number(value.toFixed(2)).toString();
 export function StatusBar({
   project,
   selectedItem,
+  persistenceLifecycle,
 }: {
   project: ProjectDocument;
   selectedItem?: ProductItem;
+  persistenceLifecycle?: 'disabled' | 'initializing' | 'ready' | 'error';
 }) {
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
@@ -38,6 +40,15 @@ export function StatusBar({
             formatNumber(selectedItem.trimBoxMm.width),
             formatNumber(selectedItem.trimBoxMm.height),
           )}
+        </span>
+      )}
+      {persistenceLifecycle !== undefined && persistenceLifecycle !== 'disabled' && (
+        <span className="status-persistence" data-lifecycle={persistenceLifecycle}>
+          {persistenceLifecycle === 'ready'
+            ? strings.status.localReady
+            : persistenceLifecycle === 'initializing'
+              ? strings.status.localInitializing
+              : strings.status.localError}
         </span>
       )}
       <span className="status-fit">

@@ -8,6 +8,7 @@ import { usePointerTransaction } from './usePointerTransaction';
 
 export interface EditorCanvasProps {
   project: ProjectDocument;
+  previewUrls?: Readonly<Record<string, string>>;
   zoom: number;
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
@@ -121,6 +122,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
     >
       <GeometryLayers
         project={props.project}
+        {...(props.previewUrls !== undefined && { previewUrls: props.previewUrls })}
         layers={props.layers}
         selectedItemIds={props.selectedItemIds}
         onItemPointerDown={startItemDrag}

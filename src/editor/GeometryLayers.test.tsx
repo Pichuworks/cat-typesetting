@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { createDefaultProject } from '@/app/default-project';
+import { makeProject } from '../tests/builders';
 import { GeometryLayers } from './GeometryLayers';
 
 test('renders physical boxes and independent shared crop-mark geometry', () => {
@@ -22,4 +23,24 @@ test('renders physical boxes and independent shared crop-mark geometry', () => {
   expect(container.querySelectorAll('.safe-box')).toHaveLength(1);
   expect(screen.getByTestId('crop-marks').querySelectorAll('line').length).toBeGreaterThan(0);
   expect(container.querySelector('.crop-mark')?.getAttribute('stroke-linecap')).toBe('butt');
+});
+
+test('clips a runtime asset preview to its trim box without persisting the URL', () => {
+  const project = makeProject();
+  const { container } = render(
+    <svg>
+      <GeometryLayers
+        project={project}
+        previewUrls={{ 'asset-1': 'blob:preview-1' }}
+        layers={{ trim: true, bleed: true, safe: true, marks: false }}
+        selectedItemIds={[]}
+      />
+    </svg>,
+  );
+
+  const image = container.querySelector('.item-preview');
+  expect(image?.getAttribute('href')).toBe('blob:preview-1');
+  expect(image?.getAttribute('preserveAspectRatio')).toBe('xMidYMid slice');
+  expect(image?.getAttribute('clip-path')).toContain('trim-clip-item-1');
+  expect(JSON.stringify(project)).not.toContain('blob:preview-1');
 });

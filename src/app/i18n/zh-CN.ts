@@ -30,6 +30,15 @@ export const zhCN = {
     emptyTitle: '尚未导入资源',
     emptyHint: '导入后可拖到成品框中循环使用，资源不足时允许留空。',
     close: '关闭资源库',
+    initializing: '正在打开本地项目…',
+    importing: (fileName: string, current: number, total: number) =>
+      `正在处理 ${fileName}（${current}/${total}）`,
+    cancelImport: '取消导入',
+    used: (count: number) => `已使用 ${count} 次`,
+    unused: '未使用',
+    missing: '原始文件缺失',
+    ppi: (x: string, y: string) => `${x} × ${y} PPI`,
+    noPpi: '无内嵌 PPI',
   },
   canvas: {
     title: '拼版画布',
@@ -134,5 +143,8 @@ export const zhCN = {
     memory: '约 126.3 MiB',
     fit: '几何可用',
     selected: (name: string, width: string, height: string) => `${name} · ${width} × ${height} mm`,
+    localReady: '本地项目已连接',
+    localInitializing: '正在连接本地项目',
+    localError: '本地项目连接失败',
   },
 } as const;
