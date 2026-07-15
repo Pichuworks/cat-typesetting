@@ -34,6 +34,5 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/tests/setup.ts'],
     exclude: [...configDefaults.exclude, 'tests/e2e/**'],
-    passWithNoTests: true,
   },
 });
