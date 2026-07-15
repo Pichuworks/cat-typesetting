@@ -15,7 +15,14 @@ export default defineConfig([
     'test-results/**',
   ]),
   {
-    files: ['**/*.{js,mjs,cjs}'],
+    files: ['**/*.{js,mjs}'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: globals.nodeBuiltin,
+    },
+  },
+  {
+    files: ['**/*.cjs'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,
