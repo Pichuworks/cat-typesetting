@@ -41,3 +41,37 @@ export const NormalizedUnitSchema = z.number().finite().min(0).max(1);
 export const NonEmptyStringSchema = z.string().trim().min(1);
 export const IdSchema = NonEmptyStringSchema;
 export const NameSchema = NonEmptyStringSchema;
+export const PersistedBlobKeySchema = NonEmptyStringSchema.refine(
+  (value) => !value.toLowerCase().startsWith('blob:'),
+  { message: 'Runtime blob URLs cannot be persisted as resource keys' },
+);
+
+export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
+export type JsonObject = { [key: string]: JsonValue };
+
+const PlainObjectSchema = z.custom<Record<string, unknown>>(
+  (value) => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return false;
+    }
+
+    const prototype: unknown = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+  },
+  { message: 'Expected a plain JSON object' },
+);
+
+export const JsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number().finite(),
+    z.boolean(),
+    z.null(),
+    z.array(JsonValueSchema),
+    JsonObjectSchema,
+  ]),
+);
+
+export const JsonObjectSchema: z.ZodType<JsonObject> = PlainObjectSchema.pipe(
+  z.record(z.string(), JsonValueSchema),
+);

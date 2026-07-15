@@ -83,6 +83,7 @@ export const defaultExportSpec = (): ExportSpec => ({
   range: 'printable-box',
   quality: 95,
   colorSpace: 'srgb',
+  bitsPerSample: 8,
 });
 
 export const defaultColorManagement = (): ColorManagementSpec => ({

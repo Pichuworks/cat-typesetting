@@ -6,6 +6,7 @@ import {
   NameSchema,
   NonEmptyStringSchema,
   NormalizedUnitSchema,
+  PersistedBlobKeySchema,
   RectMmSchema,
 } from './common';
 import { ColorManagementSpecSchema, ExportSpecSchema } from './export';
@@ -22,7 +23,7 @@ export const AssetRecordSchema = z
     exifOrientation: z.number().int().min(1).max(8).optional(),
     embeddedPpiX: z.number().finite().positive().optional(),
     embeddedPpiY: z.number().finite().positive().optional(),
-    blobKey: NonEmptyStringSchema.optional(),
+    blobKey: PersistedBlobKeySchema.optional(),
     iccProfileResourceId: IdSchema.optional(),
     relinkState: z.enum(['linked', 'missing']),
   })
@@ -95,7 +96,7 @@ export const IccProfileResourceSchema = z
   .object({
     id: IdSchema,
     name: NameSchema,
-    blobKey: NonEmptyStringSchema,
+    blobKey: PersistedBlobKeySchema,
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     byteLength: z.number().int().positive(),
     colorSpace: z.enum(['rgb', 'cmyk', 'gray']),

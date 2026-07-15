@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { ProjectDocumentSchema } from '@/domain';
+import {
+  AssetRecordSchema,
+  CutPlanSchema,
+  IccProfileResourceSchema,
+  JpegExportSpecSchema,
+  LayoutDiagnosticSchema,
+  ProjectDocumentSchema,
+} from '@/domain';
 import {
   defaultColorManagement,
   defaultCropMarks,
@@ -130,5 +137,141 @@ describe('ProjectDocumentSchema', () => {
     expect(json).not.toContain('blob:');
     expect(json).not.toContain('objectUrl');
     expect(ProjectDocumentSchema.parse(roundTripped)).toEqual(project);
+  });
+});
+
+describe('LayoutDiagnosticSchema', () => {
+  const diagnosticWithData = (data: Record<string, unknown>) => ({
+    severity: 'warning',
+    code: 'TEST_DIAGNOSTIC',
+    message: 'Test diagnostic',
+    data,
+  });
+
+  test.each([
+    ['Date', new Date('2026-07-15T00:00:00Z')],
+    ['Map', new Map([['key', 'value']])],
+    ['function', () => undefined],
+    ['undefined', undefined],
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+  ])('rejects non-JSON diagnostic data containing %s', (_label, value) => {
+    expect(LayoutDiagnosticSchema.safeParse(diagnosticWithData({ nested: value })).success).toBe(
+      false,
+    );
+  });
+
+  test('accepts nested JSON diagnostic data', () => {
+    const data = {
+      string: 'value',
+      number: 12.5,
+      boolean: true,
+      nullable: null,
+      array: ['nested', 2, false, null, { leaf: 'value' }],
+      object: { nested: { finite: -3.25 } },
+    };
+
+    expect(LayoutDiagnosticSchema.parse(diagnosticWithData(data)).data).toEqual(data);
+  });
+});
+
+describe('CutPlanSchema', () => {
+  test('strictly validates nested cut plan nodes', () => {
+    const validPlan = {
+      id: 'root',
+      operation: 'sequence',
+      itemIds: ['item-1'],
+      children: [
+        {
+          id: 'cut-1',
+          operation: 'horizontal-cut',
+          positionMm: 10,
+          itemIds: ['item-1'],
+          children: [],
+        },
+      ],
+    };
+
+    expect(CutPlanSchema.safeParse(validPlan).success).toBe(true);
+    expect(
+      CutPlanSchema.safeParse({
+        ...validPlan,
+        children: [{ ...validPlan.children[0], runtimeHandle: 'not-serializable' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  test('rejects cyclic children without throwing', () => {
+    const cycle: Record<string, unknown> = {
+      id: 'cyclic-cut-plan',
+      operation: 'sequence',
+      itemIds: [],
+      children: [],
+    };
+    (cycle.children as unknown[]).push(cycle);
+
+    expect(() => CutPlanSchema.safeParse(cycle)).not.toThrow();
+    expect(CutPlanSchema.safeParse(cycle).success).toBe(false);
+  });
+});
+
+describe('persisted blob keys', () => {
+  const assetWithBlobKey = (blobKey: string) => ({
+    id: 'asset-1',
+    name: 'asset.tif',
+    mimeType: 'image/tiff',
+    widthPx: 100,
+    heightPx: 100,
+    blobKey,
+    relinkState: 'linked',
+  });
+
+  const profileWithBlobKey = (blobKey: string) => ({
+    id: 'profile-1',
+    name: 'Output profile',
+    blobKey,
+    sha256: 'a'.repeat(64),
+    byteLength: 128,
+    colorSpace: 'rgb',
+    relinkState: 'linked',
+  });
+
+  test.each(['blob:x', 'blob:https://example.test/runtime-id', 'BlOb:x'])(
+    'rejects runtime URL key %s for assets and profiles',
+    (blobKey) => {
+      expect(AssetRecordSchema.safeParse(assetWithBlobKey(blobKey)).success).toBe(false);
+      expect(IccProfileResourceSchema.safeParse(profileWithBlobKey(blobKey)).success).toBe(false);
+    },
+  );
+
+  test('accepts persisted asset and profile keys', () => {
+    expect(AssetRecordSchema.safeParse(assetWithBlobKey('asset:asset-1')).success).toBe(true);
+    expect(
+      IccProfileResourceSchema.safeParse(profileWithBlobKey('profile:profile-1')).success,
+    ).toBe(true);
+  });
+});
+
+describe('JpegExportSpecSchema', () => {
+  const jpegExport = {
+    format: 'jpeg',
+    ppi: 600,
+    range: 'printable-box',
+    quality: 95,
+    colorSpace: 'srgb',
+  };
+
+  test('rejects a missing JPEG bit depth', () => {
+    expect(JpegExportSpecSchema.safeParse(jpegExport).success).toBe(false);
+  });
+
+  test('accepts required 8-bit JPEG output', () => {
+    expect(JpegExportSpecSchema.safeParse({ ...jpegExport, bitsPerSample: 8 }).success).toBe(true);
+  });
+
+  test('rejects 16-bit JPEG output', () => {
+    expect(JpegExportSpecSchema.safeParse({ ...jpegExport, bitsPerSample: 16 }).success).toBe(
+      false,
+    );
   });
 });

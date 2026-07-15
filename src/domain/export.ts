@@ -28,6 +28,7 @@ export const JpegExportSpecSchema = z
     range: ExportRangeSchema,
     quality: z.number().int().min(1).max(100),
     colorSpace: z.literal('srgb'),
+    bitsPerSample: z.literal(8),
   })
   .strict();
 
