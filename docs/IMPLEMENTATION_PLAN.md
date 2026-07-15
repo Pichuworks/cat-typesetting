@@ -8,11 +8,13 @@ in four execution waves.
 
 ## Current position
 
-Foundation tasks 1 through 6 are complete. The strict scaffold, schemas,
+Foundation tasks 1 through 7 are complete. The strict scaffold, schemas,
 millimetre geometry, editable example profiles, and professional browser
-imaging capability gate have automated evidence. The first-delivery editor,
-full `RenderPlan` renderer, production encoders, and project packages remain
-targets rather than current capabilities.
+imaging capability gate have automated evidence. Deterministic fixed-size
+layout now covers explicit scale diagnostics, mixed small-quantity rotations,
+trim spacing rules, and the no-silent-scaling invariant. The first-delivery
+editor, full `RenderPlan` renderer, production encoders, and project packages
+remain targets rather than current capabilities.
 
 ## Execution waves
 

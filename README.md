@@ -13,7 +13,10 @@ schemas, millimetre geometry, editable example print profiles, and a browser
 capability proof for the professional imaging path. The application can now
 run libvips in a dedicated worker, perform a LittleCMS transform, encode a
 16-bit RGB Deflate TIFF, and independently reparse its 600 PPI and embedded ICC
-metadata. This proof is not yet the full document renderer or export UI.
+metadata. The domain layer also provides deterministic fixed-size shelf layout,
+explicit scale suggestions, mixed orientation for small quantities, and trim
+spacing policies without silent scaling. These foundations are not yet the
+full editor, document renderer, or export UI.
 
 Product editing, asset import, automatic imposition, IndexedDB recovery,
 colour-managed production export, and project packages remain in development
