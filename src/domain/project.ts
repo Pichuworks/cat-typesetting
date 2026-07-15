@@ -23,6 +23,9 @@ const AssetRecordFields = {
   exifOrientation: z.number().int().min(1).max(8).optional(),
   embeddedPpiX: z.number().finite().positive().optional(),
   embeddedPpiY: z.number().finite().positive().optional(),
+  colorModel: z.enum(['rgb', 'gray', 'cmyk', 'other']).optional(),
+  bitsPerSample: z.number().int().positive().optional(),
+  hasEmbeddedIcc: z.boolean().optional(),
   iccProfileResourceId: IdSchema.optional(),
 } as const;
 

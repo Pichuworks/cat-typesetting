@@ -1,10 +1,17 @@
 import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
 import type { InsetsMm } from '@/domain/common';
 import type { PrintConditionProfile } from '@/domain/print-profile';
-import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
+import type {
+  AssetRecord,
+  IccProfileResource,
+  NormalizedCrop,
+  ProductItem,
+  ProjectDocument,
+} from '@/domain/project';
 import { createStore } from 'zustand/vanilla';
 import {
   addProjectItem,
+  addProjectAsset,
   applyLayoutToProject,
   deleteProjectItems,
   moveProjectItems,
@@ -38,6 +45,7 @@ export interface ProjectStoreState {
   resizeItem(itemId: string, size: { width: number; height: number }): void;
   rotateItems(itemIds: readonly string[]): void;
   addItem(item: ProductItem): void;
+  addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   deleteItems(itemIds: readonly string[]): void;
   setPrintProfile(profile: PrintConditionProfile): void;
   setCropMarks(spec: CropMarkSpec): void;
@@ -125,6 +133,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       rotateItems: (itemIds) =>
         apply('rotate-items', (project) => rotateProjectItems(project, itemIds)),
       addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),
+      addAsset: (asset, profile) =>
+        apply('add-asset', (project) => addProjectAsset(project, asset, profile)),
       deleteItems: (itemIds) =>
         apply('delete-items', (project) => deleteProjectItems(project, itemIds)),
       setPrintProfile: (profile) =>

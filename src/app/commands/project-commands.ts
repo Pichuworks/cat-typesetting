@@ -1,7 +1,13 @@
 import type { InsetsMm, RectMm } from '@/domain/common';
 import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
 import type { PrintConditionProfile } from '@/domain/print-profile';
-import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
+import type {
+  AssetRecord,
+  IccProfileResource,
+  NormalizedCrop,
+  ProductItem,
+  ProjectDocument,
+} from '@/domain/project';
 
 const itemIdSet = (itemIds: readonly string[]) => new Set(itemIds);
 
@@ -108,6 +114,28 @@ export const addProjectItem = (project: ProjectDocument, item: ProductItem): Pro
   ...project,
   items: [...project.items, item],
 });
+
+export const addProjectAsset = (
+  project: ProjectDocument,
+  asset: AssetRecord,
+  profile?: IccProfileResource,
+): ProjectDocument => {
+  const existingProfile =
+    profile === undefined
+      ? undefined
+      : project.profiles.find((candidate) => candidate.id === profile.id);
+  if (existingProfile !== undefined && existingProfile.sha256 !== profile?.sha256) {
+    throw new Error(`ICC profile id collision: ${existingProfile.id}`);
+  }
+  return {
+    ...project,
+    assets: [...project.assets, asset],
+    profiles:
+      profile === undefined || existingProfile !== undefined
+        ? project.profiles
+        : [...project.profiles, profile],
+  };
+};
 
 export const deleteProjectItems = (
   project: ProjectDocument,

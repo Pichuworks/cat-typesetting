@@ -27,6 +27,11 @@ commands, caps undo at 100 entries, and keeps workspace state separate.
 Versioned IndexedDB repositories now store validated projects and resource
 Blobs separately, detect missing asset/ICC keys during recovery, and provide a
 750 ms debounced autosave whose flush waits for active writes.
+Local JPEG, PNG, and TIFF import now performs signature validation, decodes in
+a disposable wasm-vips worker, extracts source precision and embedded colour
+metadata, writes an sRGB WebP proxy, persists the original first, and owns
+runtime-only Object URLs through a revoking registry. Asset metadata and its
+ICC resource enter project history as one undoable operation.
 
 ## Execution waves
 

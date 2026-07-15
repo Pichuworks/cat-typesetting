@@ -62,6 +62,63 @@ test('caps validated project snapshots at the history limit', () => {
 });
 
 describe('undoable project commands', () => {
+  test('adds asset metadata and its ICC profile in one undoable history entry', () => {
+    const store = createProjectStore(makeProject());
+    const initial = store.getState().project;
+    store.getState().addAsset(
+      {
+        id: 'asset-2',
+        name: 'second-photo.tif',
+        mimeType: 'image/tiff',
+        widthPx: 4800,
+        heightPx: 7200,
+        colorModel: 'rgb',
+        bitsPerSample: 16,
+        hasEmbeddedIcc: true,
+        iccProfileResourceId: 'profile-2',
+        relinkState: 'linked',
+        blobKey: 'asset:second-photo',
+      },
+      {
+        id: 'profile-2',
+        name: 'Second embedded profile',
+        sha256: 'b'.repeat(64),
+        byteLength: 256,
+        colorSpace: 'rgb',
+        relinkState: 'linked',
+        blobKey: 'profile:second-photo',
+      },
+    );
+
+    expect(store.getState().history.past).toHaveLength(1);
+    expect(store.getState().project.assets.at(-1)?.id).toBe('asset-2');
+    expect(store.getState().project.profiles.at(-1)?.id).toBe('profile-2');
+    store.getState().undo();
+    expect(store.getState().project).toEqual(initial);
+  });
+
+  test('reuses an existing ICC resource when importing another asset with the same profile', () => {
+    const store = createProjectStore(makeProject());
+    const existingProfile = store.getState().project.profiles[0]!;
+    store.getState().addAsset(
+      {
+        id: 'asset-2',
+        name: 'same-profile.tif',
+        mimeType: 'image/tiff',
+        widthPx: 2400,
+        heightPx: 3600,
+        iccProfileResourceId: existingProfile.id,
+        relinkState: 'linked',
+        blobKey: 'asset:same-profile',
+      },
+      { ...existingProfile, name: 'Embedded copy' },
+    );
+
+    expect(store.getState().project.assets).toHaveLength(2);
+    expect(store.getState().project.profiles).toEqual([existingProfile]);
+    expect(store.getState().history.past).toHaveLength(1);
+  });
+
   test('records required project commands independently', () => {
     const store = createProjectStore(makeProject());
     const initial = store.getState().project;

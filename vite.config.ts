@@ -19,6 +19,7 @@ export default defineConfig({
       '@/domain': sourceDirectory('domain'),
       '@/geometry': sourceDirectory('geometry'),
       '@/layout': sourceDirectory('layout'),
+      '@/persistence': sourceDirectory('persistence'),
       '@/rendering': sourceDirectory('rendering'),
       '@/export': sourceDirectory('export'),
       '@/workers': sourceDirectory('workers'),

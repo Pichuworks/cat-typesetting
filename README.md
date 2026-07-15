@@ -29,8 +29,12 @@ yet the full editor, document renderer, or export UI. Versioned IndexedDB
 stores persist validated project JSON separately from original image, ICC,
 preview, and staging Blobs; recovery marks missing resources for relinking.
 Autosave uses a 750 ms trailing queue with explicit flush and cancellation.
+Local JPEG, PNG, and TIFF import now runs through a disposable wasm-vips
+worker, records bit depth, colour model, embedded PPI and ICC metadata, creates
+an sRGB WebP proxy, stores originals before project metadata, and keeps Object
+URLs outside the serializable document with explicit revocation.
 
-Product editing, asset import, automatic imposition, IndexedDB recovery,
+Product editing, automatic imposition UI, IndexedDB recovery wiring,
 colour-managed production export, and project packages remain in development
 and must not be treated as implemented yet.
 

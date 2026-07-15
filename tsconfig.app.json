@@ -31,6 +31,8 @@
       "@/geometry/*": ["./src/geometry/*"],
       "@/layout": ["./src/layout/index.ts"],
       "@/layout/*": ["./src/layout/*"],
+      "@/persistence": ["./src/persistence/index.ts"],
+      "@/persistence/*": ["./src/persistence/*"],
       "@/rendering": ["./src/rendering/index.ts"],
       "@/rendering/*": ["./src/rendering/*"],
       "@/export": ["./src/export/index.ts"],
