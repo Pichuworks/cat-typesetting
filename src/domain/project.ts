@@ -11,11 +11,8 @@ import {
 } from './common';
 import { ColorManagementSpecSchema, ExportSpecSchema } from './export';
 import { CropMarkSpecSchema, LayoutRequestSchema } from './layout';
-import {
-  PrintConditionProfileSchema,
-  getOrientedPaperDimensions,
-  getPrintablePageInsets,
-} from './print-profile';
+import { getOrientedPaperDimensions, getPrintablePageInsets } from '@/geometry/feed-insets';
+import { PrintConditionProfileSchema } from './print-profile';
 
 const AssetRecordFields = {
   id: IdSchema,

@@ -12,10 +12,12 @@ import {
   MAX_SERIALIZABLE_NODES,
   PrintConditionProfileSchema,
   ProjectDocumentSchema,
+} from '@/domain';
+import {
   feedRelativeToPageInsets,
   getOrientedPaperDimensions,
   getPrintablePageInsets,
-} from '@/domain';
+} from '@/geometry/feed-insets';
 import {
   defaultColorManagement,
   defaultCropMarks,

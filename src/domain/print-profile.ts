@@ -7,9 +7,9 @@ import {
   NameSchema,
   NonEmptyStringSchema,
   PositiveMmSchema,
-  type FeedRelativeInsetsMm,
   type InsetsMm,
 } from './common';
+import { feedRelativeToPageInsets, getOrientedPaperDimensions } from '@/geometry/feed-insets';
 
 export const PaperSpecSchema = z
   .object({
@@ -74,38 +74,6 @@ export type OutputRecipe = z.infer<typeof OutputRecipeSchema>;
 
 export type PrintOrientation = 'portrait' | 'landscape';
 export type FeedEdge = 'short' | 'long';
-
-export const getOrientedPaperDimensions = (
-  paper: PaperSpec,
-  orientation: PrintOrientation,
-): { widthMm: number; heightMm: number } =>
-  orientation === 'portrait'
-    ? { widthMm: paper.widthMm, heightMm: paper.heightMm }
-    : { widthMm: paper.heightMm, heightMm: paper.widthMm };
-
-export const feedRelativeToPageInsets = (
-  insets: FeedRelativeInsetsMm,
-  orientation: PrintOrientation,
-  feedEdge: FeedEdge,
-): InsetsMm => {
-  const feedsTopToBottom =
-    (orientation === 'portrait' && feedEdge === 'short') ||
-    (orientation === 'landscape' && feedEdge === 'long');
-
-  return feedsTopToBottom
-    ? {
-        top: insets.leading,
-        right: insets.crossLeft,
-        bottom: insets.trailing,
-        left: insets.crossRight,
-      }
-    : {
-        top: insets.crossLeft,
-        right: insets.trailing,
-        bottom: insets.crossRight,
-        left: insets.leading,
-      };
-};
 
 const leavesPositiveArea = (dimensions: { widthMm: number; heightMm: number }, insets: InsetsMm) =>
   dimensions.widthMm - insets.left - insets.right > 0 &&
@@ -183,10 +151,3 @@ export const PrintConditionProfileSchema = z
   });
 
 export type PrintConditionProfile = z.infer<typeof PrintConditionProfileSchema>;
-
-export const getPrintablePageInsets = (profile: PrintConditionProfile): InsetsMm =>
-  feedRelativeToPageInsets(
-    profile.hardInsetsFeedRelativeMm,
-    profile.orientation,
-    profile.condition.feedEdge,
-  );
