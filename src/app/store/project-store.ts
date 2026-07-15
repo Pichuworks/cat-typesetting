@@ -24,6 +24,8 @@ import {
   rotateProjectItems,
   updateItemBleed,
   updateImageCrop,
+  replaceExportFormat,
+  replaceExportPpi,
 } from '../commands/project-commands';
 import type { FixedProductCreationSpec } from '../commands/project-commands';
 import {
@@ -57,6 +59,8 @@ export interface ProjectStoreState {
   setImpositionInsets(insets: InsetsMm): void;
   setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
   setImageCrop(itemId: string, crop: NormalizedCrop): void;
+  setExportFormat(format: 'jpeg' | 'tiff'): void;
+  setExportPpi(ppi: number): void;
   applyLayout(result: LayoutResult): void;
   undo(): void;
   redo(): void;
@@ -155,6 +159,9 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('item-bleed', (project) => updateItemBleed(project, itemIds, insets)),
       setImageCrop: (itemId, crop) =>
         apply('image-crop', (project) => updateImageCrop(project, itemId, crop)),
+      setExportFormat: (format) =>
+        apply('export-format', (project) => replaceExportFormat(project, format)),
+      setExportPpi: (ppi) => apply('export-ppi', (project) => replaceExportPpi(project, ppi)),
       applyLayout: (result) =>
         apply('automatic-layout', (project) => applyLayoutToProject(project, result)),
       undo() {

@@ -1,5 +1,6 @@
 export * from './AssetPanel';
 export * from './EngineDiagnostics';
+export * from './ExportDialog';
 export * from './ImpositionDialog';
 export * from './LayoutPanel';
 export * from './ProductCreator';

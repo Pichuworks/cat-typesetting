@@ -1,4 +1,5 @@
 import { ProjectDocumentSchema, type ProjectDocument } from '@/domain/project';
+import { WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
 import { getFactoryPrintProfile } from '@/presets';
 
 /** Create the validated local document shown when no autosave is available. */
@@ -44,7 +45,7 @@ export const createDefaultProject = (): ProjectDocument =>
       bitsPerSample: 8,
     },
     colorManagement: {
-      workingSpaceId: 'linear-rec2020',
+      workingSpaceId: WORKING_SPACE_XYZ_D50_FLOAT,
       renderingIntent: 'relative-colorimetric',
       blackPointCompensation: true,
       inputProfileAssignments: {},

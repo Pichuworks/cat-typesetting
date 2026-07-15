@@ -183,11 +183,15 @@ A failed job leaves the project and resource stores intact. No failure path may
 silently change format, sample depth, output range, physical dimensions,
 profile, or renderer.
 
-This document specifies the target pipeline. The dedicated-worker capability
-proof and classic TIFF binary verifier are implemented and browser-tested. The
-immutable `RenderPlan` builder now validates the project snapshot, independently
-rounds all physical boundaries, resolves source/destination/clip geometry,
-selects deterministic ICC resources, snaps crop marks, and reports conservative
-memory equivalents. JPEG JFIF/EXIF density writing and binary verification are
-also implemented. The production RenderPlan worker, JPEG/TIFF pixel encoders,
-and seekable OPFS target are not yet implemented.
+The dedicated-worker capability proof and production RenderPlan worker are
+implemented and browser-tested. The immutable plan independently rounds all
+physical boundaries, resolves calibrated source/destination/clip geometry,
+selects deterministic ICC resources, snaps crop marks, and reports PPI,
+containment, and conservative memory preflight facts. A disposable Comlink
+worker decodes originals, converts inputs into float XYZ D50 with LittleCMS,
+composites images and marks, then encodes verified 8-bit sRGB JPEG or 16-bit RGB
+Deflate TIFF. Completed output is independently reparsed before delivery.
+
+The current encoder uses wasm-vips memory buffers and is therefore blocked by
+the preflight budget for very large jobs. The seekable OPFS target described
+above remains an extension task; it has not yet replaced the in-memory target.

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { CanonicalRecordKeySchema, IdSchema } from './common';
 
+/** Stable identifier for the bundled sRGB output profile. */
+export const BUILTIN_SRGB_PROFILE_ID = 'builtin-srgb';
+
+/** Float XYZ D50 profile-connection space used for high-precision composition. */
+export const WORKING_SPACE_XYZ_D50_FLOAT = 'xyz-d50-float';
+
 const DangerousAssignmentKeys = ['__proto__', 'prototype', 'constructor'] as const;
 
 const InputProfileAssignmentsInputSchema = z.custom<Record<string, unknown>>(
@@ -43,7 +49,7 @@ export const ColorManagementSpecSchema = z
 
 export type ColorManagementSpec = z.infer<typeof ColorManagementSpecSchema>;
 
-const ExportPpiSchema = z.number().finite().positive().max(2400);
+const ExportPpiSchema = z.number().int().positive().max(2400);
 const ExportRangeSchema = z.enum(['printable-box', 'paper-box']);
 
 export const JpegExportSpecSchema = z

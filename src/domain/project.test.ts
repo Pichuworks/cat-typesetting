@@ -786,7 +786,7 @@ describe('CutPlanSchema', () => {
 
 describe('builder defaults', () => {
   test('uses the approved working space and crop-mark defaults', () => {
-    expect(defaultColorManagement().workingSpaceId).toBe('linear-rec2020');
+    expect(defaultColorManagement().workingSpaceId).toBe('xyz-d50-float');
     expect(defaultColorManagement().outputProfileResourceId).toBeUndefined();
     expect(defaultCropMarks()).toEqual({
       enabled: true,

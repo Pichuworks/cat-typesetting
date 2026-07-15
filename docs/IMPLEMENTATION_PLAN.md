@@ -18,9 +18,11 @@ per-item collision treatment remain later work. The image placement resolver
 now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
 effective PPI quality thresholds. The immutable `RenderPlan` builder now fixes
-output pixel boundaries, image source/destination/clip rectangles, ICC resource
-selection, crop-mark snapping, draw order, and memory estimates before a worker
-starts. The production worker, encoders, and project packages remain targets.
+calibrated output pixel boundaries, image source/destination/clip rectangles,
+ICC resource selection, crop-mark snapping, draw order, PPI/containment
+preflight, and peak-memory estimates before a worker starts. The disposable
+production worker and unified verified JPEG/16-bit TIFF adapters are complete;
+project packages and an OPFS streaming target remain targets.
 The JPEG metadata adapter now replaces conflicting JFIF/EXIF density fields,
 preserves unrelated APP segments and scan bytes, and independently verifies
 that both representations match the requested integer PPI.
@@ -57,6 +59,11 @@ prove the no-silent-scaling A5 case and distinguish it from the geometrically
 valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
+The export dialog now exposes format and PPI commands, physical/pixel output
+facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
+cancellation, and verified download delivery. Browser tests exercise a real
+local image through float XYZ D50 into both JPEG and 16-bit TIFF and reparse the
+output metadata.
 
 ## Execution waves
 

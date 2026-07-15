@@ -26,6 +26,7 @@ interface ToolbarProps {
   onOpenLayout: () => void;
   onToggleAssets: () => void;
   onToggleProperties: () => void;
+  onExport: () => void;
 }
 
 const IconButton = ({
@@ -61,6 +62,7 @@ export function Toolbar({
   onOpenLayout,
   onToggleAssets,
   onToggleProperties,
+  onExport,
 }: ToolbarProps) {
   return (
     <div className="project-toolbar" role="toolbar" aria-label={strings.toolbar.label}>
@@ -138,7 +140,12 @@ export function Toolbar({
           <Scan size={16} />
         </button>
       </div>
-      <button className="export-button" type="button" aria-label={strings.toolbar.export}>
+      <button
+        className="export-button"
+        type="button"
+        aria-label={strings.toolbar.export}
+        onClick={onExport}
+      >
         <Download size={16} />
         {strings.toolbar.export}
       </button>

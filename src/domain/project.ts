@@ -9,7 +9,7 @@ import {
   PersistedBlobKeySchema,
   RectMmSchema,
 } from './common';
-import { ColorManagementSpecSchema, ExportSpecSchema } from './export';
+import { BUILTIN_SRGB_PROFILE_ID, ColorManagementSpecSchema, ExportSpecSchema } from './export';
 import { CropMarkSpecSchema, LayoutRequestSchema } from './layout';
 import { getOrientedPaperDimensions, getPrintablePageInsets } from '@/geometry/feed-insets';
 import { PrintConditionProfileSchema } from './print-profile';
@@ -241,7 +241,11 @@ export const ProjectDocumentSchema = z
     }
 
     const colorOutputProfileId = project.colorManagement.outputProfileResourceId;
-    if (colorOutputProfileId !== undefined && !profileIds.has(colorOutputProfileId)) {
+    if (
+      colorOutputProfileId !== undefined &&
+      colorOutputProfileId !== BUILTIN_SRGB_PROFILE_ID &&
+      !profileIds.has(colorOutputProfileId)
+    ) {
       context.addIssue({
         code: 'custom',
         message: `Unknown color-management output profile: ${colorOutputProfileId}`,
@@ -280,19 +284,23 @@ export const ProjectDocumentSchema = z
         });
       }
 
-      const profileIndex = project.profiles.findIndex((profile) => profile.id === outputProfileId);
-      if (profileIndex < 0) {
-        context.addIssue({
-          code: 'custom',
-          message: `Unknown TIFF output profile: ${outputProfileId}`,
-          path: ['export', 'outputProfileResourceId'],
-        });
-      } else if (project.profiles[profileIndex]!.colorSpace !== 'rgb') {
-        context.addIssue({
-          code: 'custom',
-          message: 'TIFF output profile must use RGB color space',
-          path: ['profiles', profileIndex, 'colorSpace'],
-        });
+      if (outputProfileId !== BUILTIN_SRGB_PROFILE_ID) {
+        const profileIndex = project.profiles.findIndex(
+          (profile) => profile.id === outputProfileId,
+        );
+        if (profileIndex < 0) {
+          context.addIssue({
+            code: 'custom',
+            message: `Unknown TIFF output profile: ${outputProfileId}`,
+            path: ['export', 'outputProfileResourceId'],
+          });
+        } else if (project.profiles[profileIndex]!.colorSpace !== 'rgb') {
+          context.addIssue({
+            code: 'custom',
+            message: 'TIFF output profile must use RGB color space',
+            path: ['profiles', profileIndex, 'colorSpace'],
+          });
+        }
       }
     }
 

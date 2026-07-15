@@ -63,16 +63,24 @@ effective Trim gap.
 The shared immutable `RenderPlan` builder is now implemented. It validates a
 project snapshot, independently rounds millimetre boundaries into output
 pixels, resolves image source/destination/clip rectangles in stable order,
-selects input and output ICC resources, blocks untagged CMYK, snaps vector crop
-marks, and produces conservative memory estimates. Production encoding still
-remains separate and incomplete.
+applies measured printer calibration, selects input and output ICC resources,
+blocks untagged CMYK, reports effective-PPI and Printable Box preflight facts,
+snaps vector crop marks, and produces conservative peak-memory estimates.
 The JPEG metadata layer can now replace conflicting source density values,
 write matching JFIF and EXIF inch-based PPI, preserve unrelated metadata and
 compressed scan bytes, and reject output that fails independent binary reread.
+The export dialog now drives a disposable Comlink worker that decodes original
+resources with wasm-vips, converts through LittleCMS into float XYZ D50,
+composites placements and crop marks, and encodes either verified 8-bit sRGB
+JPEG or verified 16-bit RGB Deflate TIFF. Both adapters consume the same
+`RenderPlan`; input and output transforms use the project rendering intent and
+black-point compensation setting. Cancellation terminates the worker without
+mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
+depth, compression, and ICC metadata.
 
 Resize handles, multi-object marquee/alignment UI, maximum-quantity and
-mixed-size workflow UI,
-colour-managed production export, and project packages remain in development
+mixed-size workflow UI, bleed-aware image-content extension, OPFS streaming
+targets, and project packages remain in development
 and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
@@ -116,7 +124,8 @@ npm run build
 npm run preview
 ```
 
-`npm run test:e2e` runs the browser imaging capability proof. Install the
+`npm run test:e2e` runs local asset recovery, professional JPEG/TIFF export,
+and the browser imaging capability proof. Install the
 Playwright Chromium runtime once with `npx playwright install chromium`. A
 locally installed Chromium channel can be selected without changing source,
 for example in PowerShell:
@@ -126,8 +135,8 @@ $env:PLAYWRIGHT_CHANNEL = "msedge"
 npm run test:e2e
 ```
 
-At phase 0, `npm run lint`, `npm run test`, and `npm run build` are the current
-non-interactive verification commands.
+`npm run lint`, `npm run test`, and `npm run build` are the non-interactive
+verification commands.
 
 ## Cloudflare Pages
 

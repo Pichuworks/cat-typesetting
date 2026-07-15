@@ -1,9 +1,13 @@
 import { generateSharedCropMarks } from '@/crop-marks';
+import { BUILTIN_SRGB_PROFILE_ID, WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
 import type { LayoutDiagnostic } from '@/domain/layout';
 import type { AssetRecord, IccProfileResource, ProjectDocument } from '@/domain/project';
+import type { PrintCalibration } from '@/domain/print-profile';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getPaperBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
+import { calculateEffectivePpi, classifyEffectivePpi } from '@/geometry/effective-ppi';
 import { resolveImagePlacement } from '@/geometry/image-placement';
+import { containsRect, outsetRect } from '@/geometry/rect';
 import { mmToPx, rectMmToPixelBounds, type PixelBounds } from '@/geometry/units';
 
 /** A built-in or persisted ICC profile required by the renderer. */
@@ -28,6 +32,7 @@ export interface RenderImageOperation {
   readonly clipPx: Readonly<PixelBounds>;
   readonly rotationDeg: 0 | 90 | 180 | 270;
   readonly opacity: number;
+  readonly effectivePpi: Readonly<{ x: number; y: number }>;
   readonly inputProfile: RenderInputProfile;
 }
 
@@ -47,6 +52,14 @@ export interface RenderMemoryEstimate {
   readonly rgba8Bytes: number;
   readonly rgb16Bytes: number;
   readonly floatRgbaEquivalentBytes: number;
+  readonly estimatedPeakBytes: number;
+  readonly risk: 'normal' | 'warning' | 'blocked';
+}
+
+/** Preflight facts displayed before the renderer allocates browser memory. */
+export interface RenderPreflight {
+  readonly lowPpiImageIds: readonly string[];
+  readonly outsidePrintableItemIds: readonly string[];
 }
 
 /** Immutable renderer input shared by every raster format adapter. */
@@ -63,6 +76,9 @@ export interface RenderPlan {
     heightPx: number;
     format: 'jpeg' | 'tiff';
     bitsPerSample: 8 | 16;
+    encoder:
+      | Readonly<{ format: 'jpeg'; quality: number }>
+      | Readonly<{ format: 'tiff'; compression: 'deflate' }>;
   }>;
   readonly calibration: Readonly<{
     offsetX: number;
@@ -83,6 +99,7 @@ export interface RenderPlan {
   readonly requiredProfileIds: readonly string[];
   readonly processingFit: boolean;
   readonly diagnostics: readonly LayoutDiagnostic[];
+  readonly preflight: RenderPreflight;
   readonly memory: RenderMemoryEstimate;
 }
 
@@ -121,6 +138,34 @@ const outputLocalBounds = (
   origin: { x: number; y: number },
   ppi: number,
 ) => rectMmToPixelBounds({ ...rect, x: rect.x - origin.x, y: rect.y - origin.y }, ppi);
+
+const calibratedRect = (
+  rect: { x: number; y: number; width: number; height: number },
+  origin: { x: number; y: number },
+  calibration: PrintCalibration,
+) => {
+  const scaleX = calibration.scaleX ?? 1;
+  const scaleY = calibration.scaleY ?? 1;
+  return {
+    x: origin.x + (rect.x - origin.x) * scaleX + calibration.offsetX,
+    y: origin.y + (rect.y - origin.y) * scaleY + calibration.offsetY,
+    width: rect.width * scaleX,
+    height: rect.height * scaleY,
+  };
+};
+
+const calibratedPoint = (
+  point: { x: number; y: number },
+  origin: { x: number; y: number },
+  calibration: PrintCalibration,
+) => {
+  const scaleX = calibration.scaleX ?? 1;
+  const scaleY = calibration.scaleY ?? 1;
+  return {
+    x: origin.x + (point.x - origin.x) * scaleX + calibration.offsetX,
+    y: origin.y + (point.y - origin.y) * scaleY + calibration.offsetY,
+  };
+};
 
 const resourceProfile = (
   profileId: string,
@@ -167,12 +212,16 @@ const outputProfile = (
   project: ProjectDocument,
   profiles: ReadonlyMap<string, IccProfileResource>,
 ): RenderProfileReference =>
-  project.export.format === 'jpeg'
+  project.export.format === 'jpeg' ||
+  project.export.outputProfileResourceId === BUILTIN_SRGB_PROFILE_ID
     ? { kind: 'builtin', profile: 'srgb' }
     : resourceProfile(project.export.outputProfileResourceId, profiles);
 
 const snapStrokeCoordinate = (raw: number, strokePx: number) =>
   Math.round(raw) + (strokePx % 2 === 1 ? 0.5 : 0);
+
+const MEMORY_WARNING_BYTES = 1024 ** 3;
+const MEMORY_BLOCK_BYTES = 2 * 1024 ** 3;
 
 const collectResourceProfileIds = (
   images: readonly RenderImageOperation[],
@@ -219,8 +268,18 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
     try {
       const resolved = resolveImagePlacement(item.placement, asset, { targetPpi: ppi });
       const sourceRectPx = integerBounds(resolved.sourceRectPx);
-      const destinationPx = outputLocalBounds(resolved.destinationRectMm, outputMm, ppi);
-      const clipPx = outputLocalBounds(resolved.frameMm, outputMm, ppi);
+      const calibratedDestination = calibratedRect(
+        resolved.destinationRectMm,
+        outputMm,
+        project.printProfile.calibration,
+      );
+      const calibratedClip = calibratedRect(
+        resolved.frameMm,
+        outputMm,
+        project.printProfile.calibration,
+      );
+      const destinationPx = outputLocalBounds(calibratedDestination, outputMm, ppi);
+      const clipPx = outputLocalBounds(calibratedClip, outputMm, ppi);
       if (
         sourceRectPx.width <= 0 ||
         sourceRectPx.height <= 0 ||
@@ -246,6 +305,12 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
           clipPx,
           rotationDeg: resolved.rotationDeg,
           opacity: resolved.opacity,
+          effectivePpi: calculateEffectivePpi({
+            usedWidthPx: resolved.usedSourceWidthPx,
+            usedHeightPx: resolved.usedSourceHeightPx,
+            placedWidthMm: calibratedDestination.width,
+            placedHeightMm: calibratedDestination.height,
+          }),
           inputProfile: inputProfile(asset, project, profiles),
         },
       ];
@@ -260,6 +325,16 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   });
 
   const printable = getPrintableBoxMm(project.printProfile);
+  const outsidePrintableItemIds = project.items
+    .filter((item) => {
+      const calibratedBleed = calibratedRect(
+        outsetRect(item.trimBoxMm, item.bleedInsetsMm),
+        outputMm,
+        project.printProfile.calibration,
+      );
+      return !containsRect(printable, calibratedBleed);
+    })
+    .map((item) => item.id);
   const cropResult = generateSharedCropMarks(
     project.items.map((item) => ({
       id: item.id,
@@ -271,13 +346,15 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   );
   const cropMarks = cropResult.segments.map((segment): RenderCropMarkOperation => {
     const strokePx = Math.max(1, Math.round(mmToPx(segment.strokeMm, ppi)));
+    const startMm = calibratedPoint(segment.startMm, outputMm, project.printProfile.calibration);
+    const endMm = calibratedPoint(segment.endMm, outputMm, project.printProfile.calibration);
     const startRaw = {
-      x: mmToPx(segment.startMm.x - outputMm.x, ppi),
-      y: mmToPx(segment.startMm.y - outputMm.y, ppi),
+      x: mmToPx(startMm.x - outputMm.x, ppi),
+      y: mmToPx(startMm.y - outputMm.y, ppi),
     };
     const endRaw = {
-      x: mmToPx(segment.endMm.x - outputMm.x, ppi),
-      y: mmToPx(segment.endMm.y - outputMm.y, ppi),
+      x: mmToPx(endMm.x - outputMm.x, ppi),
+      y: mmToPx(endMm.y - outputMm.y, ppi),
     };
     return {
       id: segment.id,
@@ -297,7 +374,55 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   });
 
   const selectedOutputProfile = outputProfile(project, profiles);
+  const migratedWorkingSpace = project.colorManagement.workingSpaceId === 'linear-rec2020';
+  const workingSpaceId = migratedWorkingSpace
+    ? WORKING_SPACE_XYZ_D50_FLOAT
+    : project.colorManagement.workingSpaceId;
+  if (workingSpaceId !== WORKING_SPACE_XYZ_D50_FLOAT) {
+    return fail('RENDER_WORKING_SPACE_UNSUPPORTED', `不支持的高精度工作空间“${workingSpaceId}”。`);
+  }
+  const diagnostics: LayoutDiagnostic[] = [
+    ...cropResult.diagnostics,
+    ...(outsidePrintableItemIds.length > 0
+      ? [
+          {
+            severity: 'error' as const,
+            code: 'RENDER_CONTENT_OUTSIDE_PRINTABLE',
+            message: `${outsidePrintableItemIds.length} 个成品的校准后出血范围超出 Printable Box。`,
+            relatedItemIds: outsidePrintableItemIds,
+          },
+        ]
+      : []),
+    ...(migratedWorkingSpace
+      ? [
+          {
+            severity: 'warning' as const,
+            code: 'RENDER_WORKING_SPACE_MIGRATED',
+            message: '旧的 linear-rec2020 占位标识已迁移为真实的 float XYZ D50 工作空间。',
+          },
+        ]
+      : []),
+  ];
   const pixelCount = outputPixels.width * outputPixels.height;
+  const rgba8Bytes = pixelCount * 4;
+  const rgb16Bytes = pixelCount * 3 * 2;
+  const floatRgbaEquivalentBytes = pixelCount * 4 * 4;
+  const estimatedPeakBytes =
+    floatRgbaEquivalentBytes +
+    (project.export.format === 'tiff' ? rgb16Bytes : rgba8Bytes) +
+    128 * 1024 * 1024;
+  const memoryRisk =
+    estimatedPeakBytes >= MEMORY_BLOCK_BYTES
+      ? 'blocked'
+      : estimatedPeakBytes >= MEMORY_WARNING_BYTES
+        ? 'warning'
+        : 'normal';
+  const lowPpiImageIds = images
+    .filter((image) => {
+      const quality = classifyEffectivePpi(image.effectivePpi);
+      return quality === 'low' || quality === 'warning';
+    })
+    .map((image) => image.id);
   const plan: RenderPlan = {
     version: 1,
     projectId: project.id,
@@ -311,6 +436,10 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       heightPx: outputPixels.height,
       format: project.export.format,
       bitsPerSample: project.export.bitsPerSample,
+      encoder:
+        project.export.format === 'jpeg'
+          ? { format: 'jpeg', quality: project.export.quality }
+          : { format: 'tiff', compression: project.export.compression },
     },
     calibration: {
       offsetX: project.printProfile.calibration.offsetX,
@@ -319,7 +448,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       scaleY: project.printProfile.calibration.scaleY ?? 1,
     },
     colorManagement: {
-      workingSpaceId: project.colorManagement.workingSpaceId,
+      workingSpaceId,
       renderingIntent: project.colorManagement.renderingIntent,
       blackPointCompensation: project.colorManagement.blackPointCompensation,
       outputProfile: selectedOutputProfile,
@@ -330,12 +459,18 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       .map((image) => image.assetId)
       .filter((assetId, index, all) => all.indexOf(assetId) === index),
     requiredProfileIds: collectResourceProfileIds(images, selectedOutputProfile),
-    processingFit: cropResult.processingFit,
-    diagnostics: cropResult.diagnostics,
+    processingFit: cropResult.processingFit && outsidePrintableItemIds.length === 0,
+    diagnostics,
+    preflight: {
+      lowPpiImageIds,
+      outsidePrintableItemIds,
+    },
     memory: {
-      rgba8Bytes: pixelCount * 4,
-      rgb16Bytes: pixelCount * 3 * 2,
-      floatRgbaEquivalentBytes: pixelCount * 4 * 4,
+      rgba8Bytes,
+      rgb16Bytes,
+      floatRgbaEquivalentBytes,
+      estimatedPeakBytes,
+      risk: memoryRisk,
     },
   };
   return deepFreeze(plan);

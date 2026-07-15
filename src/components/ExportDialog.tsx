@@ -1,0 +1,325 @@
+import { useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Download, LoaderCircle, Square, TriangleAlert, X } from 'lucide-react';
+import { strings } from '@/app/i18n';
+import type { ProjectDocument } from '@/domain/project';
+import {
+  loadProfessionalRenderJob,
+  renderProfessionalFile,
+  type ProfessionalRenderProgress,
+  type ProfessionalRenderResult,
+} from '@/export';
+import { getPaperBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
+import { openStudioDatabase } from '@/persistence/database';
+import { buildRenderPlan, RenderPlanBuildError, type RenderPlan } from '@/rendering';
+
+export interface ExportDialogProps {
+  project: ProjectDocument;
+  onChangeFormat: (format: 'jpeg' | 'tiff') => void;
+  onChangePpi: (ppi: number) => void;
+  onProgress: (progress: ProfessionalRenderProgress | undefined) => void;
+  onClose: () => void;
+}
+
+const formatBytes = (bytes: number) => {
+  const units = ['B', 'KiB', 'MiB', 'GiB'];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+};
+
+const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
+
+const downloadResult = (project: ProjectDocument, result: ProfessionalRenderResult) => {
+  const blob = new Blob([result.bytes.slice().buffer], { type: result.mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${safeFileName(project.name) || 'imposition'}.${result.extension}`;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
+const planFor = (project: ProjectDocument) => {
+  try {
+    return { plan: buildRenderPlan(project) } as const;
+  } catch (error) {
+    return {
+      error:
+        error instanceof RenderPlanBuildError
+          ? error.diagnostics.map((diagnostic) => diagnostic.message).join('\n')
+          : error instanceof Error
+            ? error.message
+            : String(error),
+    } as const;
+  }
+};
+
+export function ExportDialog({
+  project,
+  onChangeFormat,
+  onChangePpi,
+  onProgress,
+  onClose,
+}: ExportDialogProps) {
+  const planned = useMemo(() => planFor(project), [project]);
+  const plan = 'plan' in planned ? planned.plan : undefined;
+  const [progress, setProgress] = useState<ProfessionalRenderProgress>();
+  const [error, setError] = useState<string>();
+  const [result, setResult] = useState<ProfessionalRenderResult>();
+  const controller = useRef<AbortController | undefined>(undefined);
+  const paper = getPaperBoxMm(project.printProfile);
+  const printable = getPrintableBoxMm(project.printProfile);
+  const running = progress !== undefined && progress.progress < 1;
+
+  const updateProgress = (next: ProfessionalRenderProgress | undefined) => {
+    setProgress(next);
+    onProgress(next);
+  };
+
+  const start = async (currentPlan: RenderPlan) => {
+    const nextController = new AbortController();
+    controller.current?.abort();
+    controller.current = nextController;
+    setError(undefined);
+    setResult(undefined);
+    updateProgress({
+      stage: 'resource-loading',
+      progress: 0.05,
+      message: '正在读取本地原图与 ICC',
+    });
+    let database: Awaited<ReturnType<typeof openStudioDatabase>> | undefined;
+    try {
+      database = await openStudioDatabase();
+      const job = await loadProfessionalRenderJob(database, currentPlan);
+      if (nextController.signal.aborted) throw new DOMException('导出已取消', 'AbortError');
+      const rendered = await renderProfessionalFile(job, {
+        signal: nextController.signal,
+        onProgress: updateProgress,
+      });
+      setResult(rendered);
+      downloadResult(project, rendered);
+    } catch (caught) {
+      if (caught instanceof DOMException && caught.name === 'AbortError') {
+        setError(strings.export.cancelled);
+      } else {
+        setError(caught instanceof Error ? caught.message : String(caught));
+      }
+      updateProgress(undefined);
+    } finally {
+      database?.close();
+      if (controller.current === nextController) controller.current = undefined;
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" role="presentation">
+      <section
+        className="export-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={strings.export.title}
+      >
+        <header className="dialog-header">
+          <div>
+            <h2>{strings.export.title}</h2>
+            <p>{strings.export.subtitle}</p>
+          </div>
+          <button
+            type="button"
+            aria-label={strings.export.close}
+            title={strings.export.close}
+            onClick={onClose}
+          >
+            <X size={17} />
+          </button>
+        </header>
+        <div className="export-dialog-body">
+          <section className="export-settings" aria-label={strings.export.settings}>
+            <label>
+              <span>{strings.properties.exportFormat}</span>
+              <select
+                aria-label={strings.properties.exportFormat}
+                value={project.export.format}
+                disabled={running}
+                onChange={(event) => onChangeFormat(event.currentTarget.value as 'jpeg' | 'tiff')}
+              >
+                <option value="jpeg">JPEG · 8-bit sRGB</option>
+                <option value="tiff">TIFF · 16-bit RGB / Deflate</option>
+              </select>
+            </label>
+            <label>
+              <span>{strings.properties.exportPpi}</span>
+              <input
+                aria-label={strings.properties.exportPpi}
+                type="number"
+                min="72"
+                max="2400"
+                step="1"
+                disabled={running}
+                value={project.export.ppi}
+                onChange={(event) => {
+                  const value = event.currentTarget.valueAsNumber;
+                  if (Number.isInteger(value) && value >= 72 && value <= 2400) onChangePpi(value);
+                }}
+              />
+            </label>
+          </section>
+          {plan === undefined ? (
+            <p className="export-error" role="alert">
+              <TriangleAlert size={16} />
+              {'error' in planned ? planned.error : ''}
+            </p>
+          ) : (
+            <>
+              <section className="export-summary" aria-label={strings.export.summary}>
+                <Summary
+                  label={strings.export.paper}
+                  value={`${paper.width} × ${paper.height} mm`}
+                />
+                <Summary
+                  label="Printable Box"
+                  value={`${printable.width} × ${printable.height} mm`}
+                />
+                <Summary
+                  label={strings.export.range}
+                  value={`${plan.output.widthMm} × ${plan.output.heightMm} mm`}
+                />
+                <Summary
+                  label={strings.export.pixels}
+                  value={`${plan.output.widthPx} × ${plan.output.heightPx} px`}
+                />
+                <Summary
+                  label={strings.export.memory8}
+                  value={formatBytes(plan.memory.rgba8Bytes)}
+                />
+                <Summary
+                  label={strings.export.memory16}
+                  value={formatBytes(plan.memory.rgb16Bytes)}
+                />
+                <Summary
+                  label={strings.export.memoryFloat}
+                  value={formatBytes(plan.memory.floatRgbaEquivalentBytes)}
+                />
+                <Summary
+                  label={strings.export.memoryPeak}
+                  value={`${formatBytes(plan.memory.estimatedPeakBytes)} · ${
+                    plan.memory.risk === 'normal'
+                      ? strings.export.memoryNormal
+                      : plan.memory.risk === 'warning'
+                        ? strings.export.memoryWarning
+                        : strings.export.memoryBlocked
+                  }`}
+                  warning={plan.memory.risk !== 'normal'}
+                />
+                <Summary
+                  label={strings.export.lowPpi}
+                  value={strings.export.itemCount(plan.preflight.lowPpiImageIds.length)}
+                  warning={plan.preflight.lowPpiImageIds.length > 0}
+                />
+                <Summary
+                  label={strings.export.outsidePrintable}
+                  value={strings.export.itemCount(plan.preflight.outsidePrintableItemIds.length)}
+                  warning={plan.preflight.outsidePrintableItemIds.length > 0}
+                />
+                <Summary label={strings.export.color} value="float XYZ D50 → sRGB ICC" />
+                <Summary label={strings.export.epl} value="A4 / 有边距 / 适合可打印区域" />
+                <Summary
+                  label={strings.export.processing}
+                  value={
+                    plan.processingFit
+                      ? strings.export.processingReady
+                      : strings.export.processingBlocked
+                  }
+                  warning={!plan.processingFit}
+                />
+              </section>
+              {plan.diagnostics.length > 0 && (
+                <ul className="export-diagnostics">
+                  {plan.diagnostics.map((diagnostic) => (
+                    <li key={diagnostic.code}>
+                      <TriangleAlert size={14} />
+                      {diagnostic.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {progress !== undefined && (
+            <section className="export-progress" aria-live="polite">
+              <div>
+                <LoaderCircle className={running ? 'spinner' : ''} size={16} />
+                <strong>{progress.message}</strong>
+                <span>{Math.round(progress.progress * 100)}%</span>
+              </div>
+              <progress max="1" value={progress.progress} />
+            </section>
+          )}
+          {error !== undefined && (
+            <p className="export-error" role="alert">
+              <TriangleAlert size={16} />
+              {error}
+            </p>
+          )}
+          {result !== undefined && (
+            <p className="export-success" role="status">
+              <CheckCircle2 size={16} />
+              {strings.export.verified(
+                result.verification.widthPx,
+                result.verification.heightPx,
+                result.verification.ppiX,
+                result.verification.bitsPerSample[0] ?? 0,
+              )}
+            </p>
+          )}
+        </div>
+        <footer className="dialog-actions">
+          <button type="button" onClick={onClose} disabled={running}>
+            {strings.export.close}
+          </button>
+          {running ? (
+            <button
+              className="danger-button"
+              type="button"
+              onClick={() => controller.current?.abort()}
+            >
+              <Square size={14} fill="currentColor" />
+              {strings.export.cancel}
+            </button>
+          ) : (
+            <button
+              className="primary-button"
+              type="button"
+              disabled={plan === undefined || plan.memory.risk === 'blocked'}
+              onClick={() => plan !== undefined && void start(plan)}
+            >
+              <Download size={15} />
+              {strings.export.start}
+            </button>
+          )}
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+function Summary({
+  label,
+  value,
+  warning = false,
+}: {
+  label: string;
+  value: string;
+  warning?: boolean;
+}) {
+  return (
+    <div className="export-summary-row" data-warning={warning}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}

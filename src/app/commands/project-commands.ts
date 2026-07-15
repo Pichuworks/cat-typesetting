@@ -1,5 +1,6 @@
 import type { InsetsMm, RectMm } from '@/domain/common';
 import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
+import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
 import type { PrintConditionProfile } from '@/domain/print-profile';
 import type {
   AssetRecord,
@@ -8,6 +9,7 @@ import type {
   ProductItem,
   ProjectDocument,
 } from '@/domain/project';
+import { ProjectDocumentSchema } from '@/domain/project';
 import { getImpositionBoxMm } from '@/geometry/boxes';
 
 export interface FixedProductCreationSpec {
@@ -354,3 +356,44 @@ export const applyLayoutToProject = (
     }),
   };
 };
+
+/** Switch encoder contracts while keeping PPI/range and color settings consistent. */
+export const replaceExportFormat = (
+  project: ProjectDocument,
+  format: 'jpeg' | 'tiff',
+): ProjectDocument => {
+  const common = { ppi: project.export.ppi, range: project.export.range };
+  return ProjectDocumentSchema.parse({
+    ...project,
+    export:
+      format === 'jpeg'
+        ? {
+            format: 'jpeg',
+            ...common,
+            quality: project.export.format === 'jpeg' ? project.export.quality : 95,
+            colorSpace: 'srgb',
+            bitsPerSample: 8,
+          }
+        : {
+            format: 'tiff',
+            ...common,
+            bitsPerSample: 16,
+            colorModel: 'rgb',
+            compression: 'deflate',
+            outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+          },
+    colorManagement: {
+      ...project.colorManagement,
+      ...(format === 'tiff'
+        ? { outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID }
+        : { outputProfileResourceId: undefined }),
+    },
+  });
+};
+
+/** Update target PPI without changing any physical geometry. */
+export const replaceExportPpi = (project: ProjectDocument, ppi: number): ProjectDocument =>
+  ProjectDocumentSchema.parse({
+    ...project,
+    export: { ...project.export, ppi },
+  });

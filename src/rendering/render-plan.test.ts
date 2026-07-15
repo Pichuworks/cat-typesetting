@@ -27,8 +27,57 @@ test('builds one immutable P708 printable-area plan with independent pixel bound
   expect(plan.requiredAssetIds).toEqual(['asset-1']);
   expect(plan.requiredProfileIds).toEqual(['profile-1']);
   expect(plan.memory.rgba8Bytes).toBe(4819 * 6874 * 4);
+  expect(plan.memory.risk).toBe('normal');
+  expect(plan.preflight).toEqual({ lowPpiImageIds: [], outsidePrintableItemIds: [] });
+  expect(plan.images[0]?.effectivePpi.x).toBeCloseTo(609.6, 6);
   expect(Object.isFrozen(plan)).toBe(true);
   expect(Object.isFrozen(plan.images[0])).toBe(true);
+});
+
+test('applies measured printer calibration to every output-space boundary', () => {
+  const project = makeProject();
+  project.printProfile.calibration = {
+    offsetX: 1,
+    offsetY: -0.5,
+    scaleX: 1.01,
+    scaleY: 0.99,
+  };
+  const calibrated = buildRenderPlan(project);
+  const identity = buildRenderPlan(makeProject());
+  expect(calibrated.images[0]?.destinationPx.left).not.toBe(identity.images[0]?.destinationPx.left);
+  expect(calibrated.images[0]?.destinationPx.width).toBeGreaterThan(
+    identity.images[0]!.destinationPx.width,
+  );
+  expect(calibrated.images[0]?.effectivePpi.x).toBeLessThan(identity.images[0]!.effectivePpi.x);
+});
+
+test('reports calibrated bleed outside Printable Box as a processing failure', () => {
+  const project = makeProject();
+  project.items[0] = {
+    ...project.items[0]!,
+    trimBoxMm: { x: 3, y: 3, width: 100, height: 148 },
+  };
+  const plan = buildRenderPlan(project);
+  expect(plan.processingFit).toBe(false);
+  expect(plan.preflight.outsidePrintableItemIds).toEqual(['item-1']);
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'RENDER_CONTENT_OUTSIDE_PRINTABLE',
+  );
+});
+
+test('reports placements below the normal effective PPI threshold', () => {
+  const project = makeProject();
+  project.assets[0] = { ...project.assets[0]!, widthPx: 800, heightPx: 1200 };
+  const plan = buildRenderPlan(project);
+  expect(plan.preflight.lowPpiImageIds).toEqual(['image:item-1']);
+});
+
+test('blocks exports whose conservative peak estimate exceeds two GiB', () => {
+  const project = makeProject();
+  project.export.ppi = 1200;
+  const plan = buildRenderPlan(project);
+  expect(plan.memory.estimatedPeakBytes).toBeGreaterThan(2 * 1024 ** 3);
+  expect(plan.memory.risk).toBe('blocked');
 });
 
 test('selects a user-assigned profile and deduplicates resource requirements', () => {
@@ -88,4 +137,14 @@ test('uses the same physical crop-mark geometry with snapped butt-cap pixels', (
         : mark.startPx.x === mark.endPx.x,
     ),
   ).toBe(true);
+});
+
+test('migrates the old placeholder working-space id explicitly', () => {
+  const project = makeProject();
+  project.colorManagement.workingSpaceId = 'linear-rec2020';
+  const plan = buildRenderPlan(project);
+  expect(plan.colorManagement.workingSpaceId).toBe('xyz-d50-float');
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'RENDER_WORKING_SPACE_MIGRATED',
+  );
 });

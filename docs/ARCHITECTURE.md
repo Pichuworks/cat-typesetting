@@ -94,7 +94,7 @@ marks.
 
 ## Rendering boundary
 
-There is one planned professional rendering path:
+There is one professional rendering path:
 
 ```text
 validated ProjectDocument + runtime resources
@@ -146,9 +146,12 @@ leave the current project and its resource registry unchanged.
 defines path traversal, duplicate-path, entry-count, declared-size,
 compression-ratio, digest, and staging checks that preserve this invariant.
 
-## Phase-0 status
+## Implementation status
 
-Only the strict Vite/React initialization scaffold and these contracts exist
-today. Domain, geometry, editor, persistence, rendering, export, package, and
-production Cloudflare modules described above are planned and must not be
-treated as implemented until their corresponding tests pass.
+The strict domain, geometry, fixed-size layout, crop-mark, SVG editor,
+IndexedDB asset recovery, immutable RenderPlan, and unified JPEG/TIFF worker
+paths are implemented and covered by unit or browser tests. The current TIFF
+adapter uses an in-memory target guarded by a conservative preflight budget.
+Transactional `.imposition.zip` packages, OPFS streaming targets, PNG/PDF
+adapters, mixed-size packing, and the remaining advanced editor tools are not
+yet implemented.

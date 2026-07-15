@@ -5,6 +5,7 @@ import type {
   PrintConditionProfile,
   ProjectDocument,
 } from '@/domain';
+import { WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
 
 export const makeP708Profile = (): PrintConditionProfile => ({
   id: 'epson-p708-a4-example',
@@ -87,7 +88,7 @@ export const defaultExportSpec = (): ExportSpec => ({
 });
 
 export const defaultColorManagement = (): ColorManagementSpec => ({
-  workingSpaceId: 'linear-rec2020',
+  workingSpaceId: WORKING_SPACE_XYZ_D50_FLOAT,
   renderingIntent: 'relative-colorimetric',
   blackPointCompensation: true,
   inputProfileAssignments: { 'asset-1': 'profile-1' },

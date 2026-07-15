@@ -10,6 +10,7 @@ import type { ProjectDocument } from '@/domain/project';
 import { EditorCanvas, type LayerVisibility } from '@/editor';
 import { getPaperBoxMm } from '@/geometry/boxes';
 import { AssetPanel } from './AssetPanel';
+import { ExportDialog } from './ExportDialog';
 import { ImpositionDialog } from './ImpositionDialog';
 import { PropertiesPanel } from './PropertiesPanel';
 import { StatusBar } from './StatusBar';
@@ -25,6 +26,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
   const [impositionOpen, setImpositionOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
   );
@@ -77,6 +79,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onOpenLayout={() => setImpositionOpen(true)}
         onToggleAssets={() => setAssetPanelOpen((open) => !open)}
         onToggleProperties={() => setPropertiesPanelOpen((open) => !open)}
+        onExport={() => setExportOpen(true)}
       />
       <main className="studio-workspace" aria-label={strings.app.name}>
         <AssetPanel
@@ -123,6 +126,25 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             workspaceState.selectItems(result.placements.map((placement) => placement.itemId));
           }}
           onClose={() => setImpositionOpen(false)}
+        />
+      )}
+      {exportOpen && (
+        <ExportDialog
+          project={projectState.project}
+          onChangeFormat={(format) => projectState.setExportFormat(format)}
+          onChangePpi={(ppi) => projectState.setExportPpi(ppi)}
+          onProgress={(progress) =>
+            workspaceState.setExportProgress(
+              progress === undefined
+                ? { status: 'failed', progress: 0 }
+                : {
+                    status: progress.progress >= 1 ? 'completed' : 'running',
+                    progress: progress.progress,
+                    stage: progress.message,
+                  },
+            )
+          }
+          onClose={() => setExportOpen(false)}
         />
       )}
     </div>

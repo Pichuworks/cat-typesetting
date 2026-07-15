@@ -1,0 +1,73 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { readJpegDensity } from '../../src/metadata/jpeg-density';
+import { readClassicTiffMetadata } from '../../src/metadata/tiff-reader';
+
+const grayAlphaPng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'base64',
+);
+
+test('renders a local image through float XYZ to verified JPEG and 16-bit TIFF', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByText('本地项目已连接')).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'gray-proof.png',
+    mimeType: 'image/png',
+    buffer: grayAlphaPng,
+  });
+  await expect(page.getByText('gray-proof.png')).toBeVisible({ timeout: 120_000 });
+
+  await page.getByRole('button', { name: '拼版方式' }).click();
+  const imposition = page.getByRole('dialog', { name: '固定尺寸拼版' });
+  await expect(imposition.getByText('1 个可用资源')).toBeVisible();
+  await imposition.getByRole('button', { name: '创建成品' }).click();
+  await expect(page.getByText('已使用 1 次')).toBeVisible();
+  await imposition.getByRole('button', { name: '关闭拼版面板' }).click();
+  await expect(page.locator('.item-preview')).toHaveCount(1);
+
+  await page.getByRole('button', { name: '导出' }).click();
+  await page.getByRole('spinbutton', { name: '导出 PPI' }).fill('72');
+  await expect(
+    page.getByRole('region', { name: '导出摘要' }).getByText('578 × 825 px'),
+  ).toBeVisible();
+
+  const jpegDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '开始导出' }).click();
+  const jpegDownload = await jpegDownloadPromise;
+  await expect(page.getByText('已验证 578 × 825 px · 72 PPI · 8-bit')).toBeVisible({
+    timeout: 120_000,
+  });
+  const jpegPath = await jpegDownload.path();
+  if (jpegPath === null) throw new Error('JPEG download path unavailable');
+  const jpegBytes = new Uint8Array(await readFile(jpegPath));
+  expect(readJpegDensity(jpegBytes)).toEqual({
+    jfif: { unit: 1, xDensity: 72, yDensity: 72 },
+    exif: { resolutionUnit: 2, ppiX: 72, ppiY: 72 },
+  });
+
+  await page.getByRole('combobox', { name: '格式' }).selectOption('tiff');
+  const tiffDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '开始导出' }).click();
+  const tiffDownload = await tiffDownloadPromise;
+  await expect(page.getByText('已验证 578 × 825 px · 72 PPI · 16-bit')).toBeVisible({
+    timeout: 120_000,
+  });
+  const tiffPath = await tiffDownload.path();
+  if (tiffPath === null) throw new Error('TIFF download path unavailable');
+  const metadata = readClassicTiffMetadata(new Uint8Array(await readFile(tiffPath)));
+  expect(metadata).toMatchObject({
+    width: 578,
+    height: 825,
+    bitsPerSample: [16, 16, 16],
+    compression: 8,
+    photometricInterpretation: 2,
+    samplesPerPixel: 3,
+    resolutionUnit: 2,
+    ppiX: 72,
+    ppiY: 72,
+  });
+  expect(metadata.iccProfile?.byteLength).toBeGreaterThan(0);
+});
