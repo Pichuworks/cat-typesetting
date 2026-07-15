@@ -15,8 +15,11 @@ run libvips in a dedicated worker, perform a LittleCMS transform, encode a
 16-bit RGB Deflate TIFF, and independently reparse its 600 PPI and embedded ICC
 metadata. The domain layer also provides deterministic fixed-size shelf layout,
 explicit scale suggestions, mixed orientation for small quantities, and trim
-spacing policies without silent scaling. These foundations are not yet the
-full editor, document renderer, or export UI.
+spacing policies without silent scaling. Shared single-line crop marks are
+generated as exterior vector geometry with Printable Box/Trim collision
+diagnostics, explicit shortening policy, and a deterministic common-cut grid
+plan. These foundations are not yet the full editor, document renderer, or
+export UI.
 
 Product editing, asset import, automatic imposition, IndexedDB recovery,
 colour-managed production export, and project packages remain in development
