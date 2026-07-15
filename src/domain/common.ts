@@ -41,6 +41,12 @@ export const NormalizedUnitSchema = z.number().finite().min(0).max(1);
 export const NonEmptyStringSchema = z.string().trim().min(1);
 export const IdSchema = NonEmptyStringSchema;
 export const NameSchema = NonEmptyStringSchema;
+export const CanonicalRecordKeySchema = z
+  .string()
+  .min(1)
+  .refine((value) => value === value.trim(), {
+    message: 'Record keys must not contain surrounding whitespace',
+  });
 export const PersistedBlobKeySchema = NonEmptyStringSchema.refine(
   (value) => !value.toLowerCase().startsWith('blob:'),
   { message: 'Runtime blob URLs cannot be persisted as resource keys' },

@@ -99,7 +99,20 @@ export const MixedSizeRequestSchema = z
     ...SpacingFields,
     assetShortagePolicy: z.enum(['blank', 'cycle']),
   })
-  .strict();
+  .strict()
+  .superRefine((request, context) => {
+    const groupIds = new Set<string>();
+    request.groups.forEach((group, index) => {
+      if (groupIds.has(group.id)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Duplicate mixed-size group ID: ${group.id}`,
+          path: ['groups', index, 'id'],
+        });
+      }
+      groupIds.add(group.id);
+    });
+  });
 
 export type MixedSizeRequest = z.infer<typeof MixedSizeRequestSchema>;
 

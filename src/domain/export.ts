@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema } from './common';
+import { CanonicalRecordKeySchema, IdSchema } from './common';
 
 export const ColorManagementSpecSchema = z
   .object({
@@ -12,7 +12,7 @@ export const ColorManagementSpecSchema = z
       'saturation',
     ]),
     blackPointCompensation: z.boolean(),
-    inputProfileAssignments: z.record(IdSchema, IdSchema),
+    inputProfileAssignments: z.record(CanonicalRecordKeySchema, IdSchema),
   })
   .strict();
 

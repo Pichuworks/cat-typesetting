@@ -153,6 +153,33 @@ export const PrintConditionProfileSchema = z
         });
       }
     }
+
+    const hardInsets = feedRelativeToPageInsets(
+      profile.hardInsetsFeedRelativeMm,
+      profile.orientation,
+      feedEdge,
+    );
+    const userSafety = profile.userSafetyInsetsMm;
+    if (
+      dimensions.widthMm -
+        hardInsets.left -
+        hardInsets.right -
+        userSafety.left -
+        userSafety.right <=
+        0 ||
+      dimensions.heightMm -
+        hardInsets.top -
+        hardInsets.bottom -
+        userSafety.top -
+        userSafety.bottom <=
+        0
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'User safety insets must leave positive printable width and height',
+        path: ['userSafetyInsetsMm'],
+      });
+    }
   });
 
 export type PrintConditionProfile = z.infer<typeof PrintConditionProfileSchema>;

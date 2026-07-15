@@ -240,6 +240,28 @@ export const ProjectDocumentSchema = z
       }
     }
 
+    const colorOutputProfileId = project.colorManagement.outputProfileResourceId;
+    if (colorOutputProfileId !== undefined && !profileIds.has(colorOutputProfileId)) {
+      context.addIssue({
+        code: 'custom',
+        message: `Unknown color-management output profile: ${colorOutputProfileId}`,
+        path: ['colorManagement', 'outputProfileResourceId'],
+      });
+    }
+
+    if (project.layoutRequest.mode === 'mixed-size') {
+      const quantityGroupIds = new Set(project.layoutRequest.groups.map((group) => group.id));
+      project.items.forEach((item, index) => {
+        if (item.quantityGroupId !== undefined && !quantityGroupIds.has(item.quantityGroupId)) {
+          context.addIssue({
+            code: 'custom',
+            message: `Unknown mixed-size quantity group: ${item.quantityGroupId}`,
+            path: ['items', index, 'quantityGroupId'],
+          });
+        }
+      });
+    }
+
     if (project.export.format === 'tiff') {
       const outputProfileId = project.export.outputProfileResourceId;
       if (project.colorManagement.outputProfileResourceId !== outputProfileId) {

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   AssetRecordSchema,
   AcyclicReferenceSchema,
+  ColorManagementSpecSchema,
   CutPlanSchema,
   IccProfileResourceSchema,
   JpegExportSpecSchema,
@@ -150,6 +151,79 @@ describe('ProjectDocumentSchema', () => {
         expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(expectedPath);
       }
     }
+  });
+
+  test('requires a JPEG color-management output profile to resolve', () => {
+    const dangling = makeProject();
+    dangling.colorManagement.outputProfileResourceId = 'profile-missing';
+    const result = ProjectDocumentSchema.safeParse(dangling);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'colorManagement.outputProfileResourceId',
+      );
+    }
+    expect(ProjectDocumentSchema.safeParse(makeProject()).success).toBe(true);
+  });
+
+  const makeMixedProject = () => {
+    const project = makeProject();
+    project.layoutRequest = {
+      mode: 'mixed-size',
+      groups: [
+        {
+          id: 'group-1',
+          name: 'Postcards',
+          trimWidthMm: 100,
+          trimHeightMm: 148,
+          quantity: 1,
+          allowRotation: true,
+        },
+      ],
+      optimization: 'sheet-utilization',
+      gapMm: 0,
+      cuttingChannelMm: 0,
+      spacingStrategy: 'common-cut',
+      assetShortagePolicy: 'blank',
+    };
+    project.items[0]!.quantityGroupId = 'group-1';
+    return project;
+  };
+
+  test('rejects duplicate mixed-size group IDs with a concrete path', () => {
+    const project = makeMixedProject();
+    if (project.layoutRequest.mode !== 'mixed-size') {
+      throw new Error('Expected mixed-size layout fixture');
+    }
+    project.layoutRequest.groups.push({ ...project.layoutRequest.groups[0]! });
+    const result = ProjectDocumentSchema.safeParse(project);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'layoutRequest.groups.1.id',
+      );
+    }
+  });
+
+  test('validates quantity-group references only for mixed-size layouts', () => {
+    const valid = makeMixedProject();
+    expect(ProjectDocumentSchema.safeParse(valid).success).toBe(true);
+
+    const dangling = makeMixedProject();
+    dangling.items[0]!.quantityGroupId = 'group-missing';
+    const result = ProjectDocumentSchema.safeParse(dangling);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'items.0.quantityGroupId',
+      );
+    }
+
+    const manual = makeProject();
+    manual.items[0]!.quantityGroupId = 'unregistered-metadata';
+    expect(ProjectDocumentSchema.safeParse(manual).success).toBe(true);
   });
 
   test('rejects runtime object URLs in asset records', () => {
@@ -325,6 +399,29 @@ describe('print profile feasibility', () => {
     expect(PrintConditionProfileSchema.safeParse(profile).success).toBe(true);
   });
 
+  test('validates user safety insets against the hard-inset-derived printable area', () => {
+    const oversized = makeP708Profile();
+    oversized.userSafetyInsetsMm.left = 200;
+    oversized.userSafetyInsetsMm.right = 200;
+    const oversizedResult = PrintConditionProfileSchema.safeParse(oversized);
+    expect(oversizedResult.success).toBe(false);
+    if (!oversizedResult.success) {
+      expect(oversizedResult.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'userSafetyInsetsMm',
+      );
+    }
+
+    const boundary = makeP708Profile();
+    boundary.userSafetyInsetsMm.left = 102;
+    boundary.userSafetyInsetsMm.right = 102;
+    expect(PrintConditionProfileSchema.safeParse(boundary).success).toBe(false);
+
+    const valid = makeP708Profile();
+    valid.userSafetyInsetsMm.left = 100;
+    valid.userSafetyInsetsMm.right = 100;
+    expect(PrintConditionProfileSchema.safeParse(valid).success).toBe(true);
+  });
+
   test('rejects combined user safety and imposition insets that exhaust printable width', () => {
     const project = makeProject();
     project.printProfile.userSafetyInsetsMm.left = 100;
@@ -354,6 +451,29 @@ describe('print profile feasibility', () => {
       expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
         'items.0.safeInsetsMm',
       );
+    }
+  });
+});
+
+describe('ColorManagementSpecSchema', () => {
+  test('rejects whitespace-variant assignment keys instead of trimming collisions', () => {
+    const colorManagement = defaultColorManagement();
+    colorManagement.inputProfileAssignments = {
+      asset: 'profile-1',
+      ' asset ': 'profile-2',
+    };
+
+    expect(ColorManagementSpecSchema.safeParse(colorManagement).success).toBe(false);
+  });
+
+  test('accepts canonical assignment keys without transforming them', () => {
+    const colorManagement = defaultColorManagement();
+    colorManagement.inputProfileAssignments = { 'asset-1': 'profile-1' };
+    const result = ColorManagementSpecSchema.safeParse(colorManagement);
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.inputProfileAssignments).toEqual({ 'asset-1': 'profile-1' });
     }
   });
 });
