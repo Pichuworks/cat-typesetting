@@ -301,7 +301,34 @@ test('centres 155 by 225 mm in printable-local coordinates', () => {
     x: 24.5, y: 33, width: 155, height: 225,
   });
 });
+
+const asymmetricFeedInsets = {
+  leading: 1,
+  trailing: 2,
+  crossLeft: 3,
+  crossRight: 4,
+};
+
+test.each([
+  ['portrait', 'short', { top: 1, right: 3, bottom: 2, left: 4 }],
+  ['portrait', 'long', { top: 3, right: 2, bottom: 4, left: 1 }],
+  ['landscape', 'short', { top: 3, right: 2, bottom: 4, left: 1 }],
+  ['landscape', 'long', { top: 1, right: 3, bottom: 2, left: 4 }],
+] as const)(
+  'maps %s %s-edge feed insets into the oriented Paper Box',
+  (orientation, feedEdge, expected) => {
+    expect(feedRelativeToPageInsets(asymmetricFeedInsets, orientation, feedEdge)).toEqual(expected);
+  },
+);
 ```
+
+The mapping convention is fixed: start with an already-oriented Paper Box;
+`forward` runs from leading to trailing; an observer stands outside the leading
+edge and looks along `forward`; `crossLeft` is that observer's left. Therefore
+portrait/short and landscape/long map to top/bottom/right/left, while
+portrait/long and landscape/short map to left/right/top/bottom. Back-side and
+duplex profiles are not mirrored automatically; select an independently
+defined profile.
 
 - [ ] **Step 2: Run and verify RED**
 
@@ -321,7 +348,7 @@ export const mmToPt = (mm: number) => mm / MM_PER_INCH * POINTS_PER_INCH;
 export const ptToMm = (pt: number) => pt / POINTS_PER_INCH * MM_PER_INCH;
 ```
 
-`rectMmToPixelBounds` rounds left, top, right, and bottom separately. `feedRelativeToPageInsets` must enumerate portrait/landscape and short/long feed-edge mappings in an exhaustive switch, then add calibration offsets only in the calibration transform, not to hard margins.
+`rectMmToPixelBounds` rounds left, top, right, and bottom separately. `feedRelativeToPageInsets` must enumerate the four tested portrait/landscape and short/long feed-edge mappings in an exhaustive switch. Add calibration offsets only in the calibration transform, never to hard margins.
 
 - [ ] **Step 4: Run tests and build**
 

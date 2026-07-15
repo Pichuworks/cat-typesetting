@@ -142,6 +142,9 @@ Complete `.imposition.zip` packages will carry `project.json`, byte-identical
 original assets, content-addressed ICC resources, and optional non-authoritative
 previews. Package opening is staged and transactional: validation failure must
 leave the current project and its resource registry unchanged.
+[Task 21's package security contract](superpowers/plans/2026-07-15-print-imposition-studio.md#task-21-implement-complete-reusable-project-packages)
+defines path traversal, duplicate-path, entry-count, declared-size,
+compression-ratio, digest, and staging checks that preserve this invariant.
 
 ## Phase-0 status
 

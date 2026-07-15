@@ -3,12 +3,31 @@
 All persisted geometry is expressed in millimetres in Paper Box coordinates.
 Export pixels and CSS pixels are derived and are never written back as authority.
 
+In this invariant, persisted geometry means document and paper geometry:
+boxes, item frames, guides, insets, points, and crop-mark primitives. Persisted
+image-content controls have their own explicit units and are not Paper-global
+millimetre geometry.
+
 ## Coordinate authority
 
 The Paper Box top-left is `(0, 0)`. X increases to the right and Y increases
-downward. Every persisted rectangle, inset, point, guide, product placement,
-image transform, and crop-mark primitive uses this Paper-global coordinate
-system.
+downward. Every persisted document/paper rectangle, inset, point, guide,
+product placement, and crop-mark primitive uses this Paper-global coordinate
+system. An `ImagePlacement.frameMm` is one such Paper-global rectangle.
+
+Other `ImagePlacement` fields are deliberately not millimetres:
+
+- `crop` is a normalized source-image rectangle with `x`, `y`, `width`, and
+  `height` in `[0, 1]`, plus `x + width <= 1` and `y + height <= 1`;
+- `zoom` is a positive dimensionless scale and `opacity` is dimensionless in
+  `[0, 1]`;
+- `rotation` is the closed quarter-turn enum `0 | 90 | 180 | 270`, not a free
+  numeric angle;
+- horizontal and vertical `alignment` are each the closed enum
+  `start | center | end`.
+
+Conversions to source pixels for crop evaluation are derived and do not change
+the normalized crop authority.
 
 The only unit conversions are explicit:
 
@@ -65,21 +84,26 @@ before it is persisted.
 ## Feed-relative printer insets
 
 Printer profiles preserve mechanical margins as `leading`, `trailing`,
-`crossLeft`, and `crossRight`. Orientation and the selected short/long feed
-edge first resolve the leading edge to one page-relative side. The mapping then
-uses the direction in which the leading edge travels:
+`crossLeft`, and `crossRight`. Mapping starts from an already-oriented Paper
+Box. `forward` points from the leading edge toward the trailing edge. The
+observer stands outside the leading edge and looks along `forward`;
+`crossLeft` is the side on that observer's left and `crossRight` is the side on
+the observer's right.
 
-| Leading page edge | `leading` maps to | `trailing` maps to | `crossLeft` maps to | `crossRight` maps to |
-| ----------------- | ----------------- | ------------------ | ------------------- | -------------------- |
-| top               | top               | bottom             | left                | right                |
-| right             | right             | left               | top                 | bottom               |
-| bottom            | bottom            | top                | right               | left                 |
-| left              | left              | right              | bottom              | top                  |
+The complete first-delivery mapping is:
 
-The portrait/landscape and short/long-edge cases must be enumerated
-exhaustively; dimensions must not be used to guess a mapping after the fact.
+| Orientation | Feed edge | `leading` maps to | `trailing` maps to | `crossLeft` maps to | `crossRight` maps to |
+| ----------- | --------- | ----------------- | ------------------ | ------------------- | -------------------- |
+| portrait    | short     | top               | bottom             | right               | left                 |
+| portrait    | long      | left              | right              | top                 | bottom               |
+| landscape   | short     | left              | right              | top                 | bottom               |
+| landscape   | long      | top               | bottom             | right               | left                 |
+
+All four cases must be enumerated exhaustively; dimensions must not be used to
+guess a mapping after the fact. A back-side or duplex condition is not
+automatically mirrored. It selects an independently defined/measured profile.
 Calibration translation and scale-error correction are separate transforms and
-must never be folded into the hard printer margins.
+must never be folded into hard printer margins.
 
 After mapping, for Paper Box `(0, 0, paperWidth, paperHeight)`:
 

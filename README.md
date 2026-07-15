@@ -43,7 +43,7 @@ Use the pinned dependency graph from `package-lock.json`:
 npm ci
 ```
 
-The repository scripts are:
+The commands available in the phase-0 scaffold are:
 
 ```powershell
 npm run dev
@@ -53,12 +53,17 @@ npm run test
 npm run test:watch
 npm run build
 npm run preview
-npm run test:e2e
 ```
 
-At phase 0, `lint`, `test`, and `build` cover the scaffold. Browser workflows
-and their Playwright configuration arrive in later implementation waves, so
-`test:e2e` is not yet a product-level acceptance suite.
+`npm run test:e2e` is defined in `package.json` for the planned browser suite,
+but it is not usable in phase 0: there is no Playwright configuration yet, and
+the default discovery incorrectly includes the Vitest files. Task 6 adds the
+Playwright configuration and first browser capability proof. Until that task
+passes, `test:e2e` is expected to exit non-zero and must not be treated as green
+acceptance evidence.
+
+At phase 0, `npm run lint`, `npm run test`, and `npm run build` are the current
+non-interactive verification commands.
 
 ## Cloudflare Pages
 

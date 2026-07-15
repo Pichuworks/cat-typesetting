@@ -129,18 +129,21 @@ format, profile transforms, browser capabilities, and at least these byte
 counts:
 
 ```text
-8-bit RGBA preview floor = width * height * 4
-16-bit RGB output floor  = width * height * 3 * 2
-float RGBA canvas floor  = width * height * 4 * 4
+8-bit RGBA preview floor                    = width * height * 4
+16-bit RGB output floor                     = width * height * 3 * 2
+full-frame float RGBA working-image equivalent = width * height * 4 * 4
 ```
 
-Peak memory also includes decoded source tiles, the configured vips cache,
-colour-transform intermediates, encoder state, the encoded target, and any
-WASM-to-JavaScript or Blob copy required by the selected target. The estimate
-uses a conservative safety allowance and the detected browser/device budget.
-An export above that budget is blocked before rendering with concrete options
-such as lower PPI or a smaller output range. Tiling must never be described as
-making arbitrary sheet sizes safe.
+The full-frame working-image value is an accounting equivalent, not a claim
+that a Canvas or complete float frame is allocated. Demand-driven tiled vips
+evaluation may never materialize that full frame. Peak memory also includes
+decoded source tiles, the configured vips cache, colour-transform
+intermediates, encoder state, the encoded target, and any WASM-to-JavaScript or
+Blob copy required by the selected target. The estimate uses a conservative
+safety allowance and the detected browser/device budget. An export above that
+budget is blocked before rendering with concrete options such as lower PPI or
+a smaller output range. Tiling must never be described as making arbitrary
+sheet sizes safe.
 
 ## Progress and cancellation
 
