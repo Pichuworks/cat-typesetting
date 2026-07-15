@@ -173,6 +173,15 @@ describe('LayoutDiagnosticSchema', () => {
 
     expect(LayoutDiagnosticSchema.parse(diagnosticWithData(data)).data).toEqual(data);
   });
+
+  test('rejects cyclic JSON diagnostic data without throwing', () => {
+    const data: Record<string, unknown> = {};
+    data.self = data;
+    const diagnostic = diagnosticWithData(data);
+
+    expect(() => LayoutDiagnosticSchema.safeParse(diagnostic)).not.toThrow();
+    expect(LayoutDiagnosticSchema.safeParse(diagnostic).success).toBe(false);
+  });
 });
 
 describe('CutPlanSchema', () => {
