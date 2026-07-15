@@ -249,6 +249,14 @@ export const ProjectDocumentSchema = z
       });
     }
 
+    if (project.export.format === 'jpeg' && colorOutputProfileId !== undefined) {
+      context.addIssue({
+        code: 'custom',
+        message: 'JPEG output is fixed to sRGB and cannot select an output ICC profile',
+        path: ['colorManagement', 'outputProfileResourceId'],
+      });
+    }
+
     if (project.layoutRequest.mode === 'mixed-size') {
       const quantityGroupIds = new Set(project.layoutRequest.groups.map((group) => group.id));
       project.items.forEach((item, index) => {

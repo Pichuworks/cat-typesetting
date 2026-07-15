@@ -88,7 +88,6 @@ export const defaultExportSpec = (): ExportSpec => ({
 
 export const defaultColorManagement = (): ColorManagementSpec => ({
   workingSpaceId: 'linear-rec2020',
-  outputProfileResourceId: 'profile-1',
   renderingIntent: 'relative-colorimetric',
   blackPointCompensation: true,
   inputProfileAssignments: { 'asset-1': 'profile-1' },

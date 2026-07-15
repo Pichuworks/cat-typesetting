@@ -46,6 +46,9 @@ export const CanonicalRecordKeySchema = z
   .min(1)
   .refine((value) => value === value.trim(), {
     message: 'Record keys must not contain surrounding whitespace',
+  })
+  .refine((value) => !['__proto__', 'prototype', 'constructor'].includes(value), {
+    message: 'Dangerous record keys are not supported',
   });
 export const PersistedBlobKeySchema = NonEmptyStringSchema.refine(
   (value) => !value.toLowerCase().startsWith('blob:'),
@@ -61,7 +64,6 @@ export const MAX_SERIALIZABLE_NODES = 100000;
 type ObjectVisit = {
   value: unknown;
   depth: number;
-  exiting: boolean;
 };
 
 const isObjectReference = (value: unknown): value is object =>
@@ -112,22 +114,13 @@ const validateBoundedValue = (
     return false;
   }
 
-  const active = new WeakSet<object>();
-  const complete = new WeakSet<object>();
-  const stack: ObjectVisit[] = [{ value: root, depth: 0, exiting: false }];
+  const seen = new WeakSet<object>();
+  const stack: ObjectVisit[] = [{ value: root, depth: 0 }];
   let nodeCount = 0;
 
   while (stack.length > 0) {
     const visit = stack.pop();
     if (visit === undefined) {
-      continue;
-    }
-
-    if (visit.exiting) {
-      if (isObjectReference(visit.value)) {
-        active.delete(visit.value);
-        complete.add(visit.value);
-      }
       continue;
     }
 
@@ -146,12 +139,10 @@ const validateBoundedValue = (
       continue;
     }
 
-    if (complete.has(visit.value)) {
-      continue;
-    }
-    if (active.has(visit.value)) {
+    if (seen.has(visit.value)) {
       return false;
     }
+    seen.add(visit.value);
 
     nodeCount += 1;
     if (nodeCount > MAX_SERIALIZABLE_NODES) {
@@ -162,9 +153,6 @@ const validateBoundedValue = (
     if (descriptors === undefined) {
       return false;
     }
-
-    active.add(visit.value);
-    stack.push({ value: visit.value, depth: visit.depth, exiting: true });
 
     const keys = Reflect.ownKeys(descriptors);
     if (mode === 'json' && Array.isArray(visit.value)) {
@@ -196,7 +184,7 @@ const validateBoundedValue = (
         if (descriptor === undefined || isAccessorDescriptor(descriptor)) {
           return false;
         }
-        stack.push({ value: descriptor.value, depth: visit.depth + 1, exiting: false });
+        stack.push({ value: descriptor.value, depth: visit.depth + 1 });
       }
       continue;
     }
@@ -216,7 +204,7 @@ const validateBoundedValue = (
       if (mode === 'json' && (typeof key !== 'string' || descriptor.enumerable !== true)) {
         return false;
       }
-      stack.push({ value: descriptor.value, depth: visit.depth + 1, exiting: false });
+      stack.push({ value: descriptor.value, depth: visit.depth + 1 });
     }
   }
 
@@ -225,7 +213,7 @@ const validateBoundedValue = (
 
 export const AcyclicReferenceSchema = z.custom<unknown>(
   (value) => validateBoundedValue(value, 'reference'),
-  { message: 'Value contains a cycle, accessor, or exceeds traversal limits' },
+  { message: 'Cyclic or shared references, accessors, and traversal overflows are unsupported' },
 );
 
 export const JsonValueSchema: z.ZodType<JsonValue> = z.custom<JsonValue>(

@@ -1,6 +1,31 @@
 import { z } from 'zod';
 import { CanonicalRecordKeySchema, IdSchema } from './common';
 
+const DangerousAssignmentKeys = ['__proto__', 'prototype', 'constructor'] as const;
+
+const InputProfileAssignmentsInputSchema = z.custom<Record<string, unknown>>(
+  (value): value is Record<string, unknown> => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return false;
+    }
+
+    try {
+      const prototype: unknown = Object.getPrototypeOf(value);
+      return (
+        (prototype === Object.prototype || prototype === null) &&
+        DangerousAssignmentKeys.every((key) => !Object.hasOwn(value, key))
+      );
+    } catch {
+      return false;
+    }
+  },
+  { message: 'Expected a canonical assignment record without dangerous keys' },
+);
+
+const InputProfileAssignmentsSchema = InputProfileAssignmentsInputSchema.pipe(
+  z.record(CanonicalRecordKeySchema, IdSchema),
+);
+
 export const ColorManagementSpecSchema = z
   .object({
     workingSpaceId: IdSchema,
@@ -12,7 +37,7 @@ export const ColorManagementSpecSchema = z
       'saturation',
     ]),
     blackPointCompensation: z.boolean(),
-    inputProfileAssignments: z.record(CanonicalRecordKeySchema, IdSchema),
+    inputProfileAssignments: InputProfileAssignmentsSchema,
   })
   .strict();
 

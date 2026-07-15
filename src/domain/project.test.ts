@@ -119,6 +119,7 @@ describe('ProjectDocumentSchema', () => {
         compression: 'deflate',
         outputProfileResourceId: 'profile-1',
       };
+      project.colorManagement.outputProfileResourceId = 'profile-1';
       return project;
     };
 
@@ -164,7 +165,31 @@ describe('ProjectDocumentSchema', () => {
         'colorManagement.outputProfileResourceId',
       );
     }
-    expect(ProjectDocumentSchema.safeParse(makeProject()).success).toBe(true);
+  });
+
+  test.each(['rgb', 'cmyk', 'gray'] as const)(
+    'rejects JPEG color-management output profiles in %s space',
+    (colorSpace) => {
+      const project = makeProject();
+      project.profiles[0]!.colorSpace = colorSpace;
+      project.colorManagement.outputProfileResourceId = 'profile-1';
+      const result = ProjectDocumentSchema.safeParse(project);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+          'colorManagement.outputProfileResourceId',
+        );
+      }
+    },
+  );
+
+  test('accepts JPEG input assignments when no output profile is selected', () => {
+    const project = makeProject();
+    delete project.colorManagement.outputProfileResourceId;
+
+    expect(project.colorManagement.inputProfileAssignments).toEqual({ 'asset-1': 'profile-1' });
+    expect(ProjectDocumentSchema.safeParse(project).success).toBe(true);
   });
 
   const makeMixedProject = () => {
@@ -296,6 +321,7 @@ describe('ProjectDocumentSchema', () => {
       compression: 'deflate',
       outputProfileResourceId: 'profile-1',
     };
+    project.colorManagement.outputProfileResourceId = 'profile-1';
 
     expect(ProjectDocumentSchema.safeParse(project).success).toBe(true);
   });
@@ -476,6 +502,19 @@ describe('ColorManagementSpecSchema', () => {
       expect(result.data.inputProfileAssignments).toEqual({ 'asset-1': 'profile-1' });
     }
   });
+
+  test.each(['__proto__', 'prototype', 'constructor'])(
+    'rejects own dangerous assignment key %s before record parsing',
+    (key) => {
+      const inputProfileAssignments: unknown = JSON.parse(`{"${key}":"profile-1"}`);
+      const colorManagement = {
+        ...defaultColorManagement(),
+        inputProfileAssignments,
+      };
+
+      expect(ColorManagementSpecSchema.safeParse(colorManagement).success).toBe(false);
+    },
+  );
 });
 
 describe('LayoutDiagnosticSchema', () => {
@@ -579,10 +618,23 @@ describe('JsonValueSchema', () => {
     expect(JsonValueSchema.safeParse(tooMany).success).toBe(false);
   });
 
-  test('accepts shared DAG nodes, null-prototype objects, and own __proto__ data', () => {
+  test('rejects shared DAG identities and exponential DAG expansion', () => {
     const shared = { value: 1 };
+    const sharedValue = { left: shared, right: shared };
+    let exponential: unknown = { leaf: true };
+    for (let node = 1; node < 26; node += 1) {
+      exponential = { left: exponential, right: exponential };
+    }
+
+    expect(() => JsonValueSchema.safeParse(sharedValue)).not.toThrow();
+    expect(JsonValueSchema.safeParse(sharedValue).success).toBe(false);
+    expect(() => JsonValueSchema.safeParse(exponential)).not.toThrow();
+    expect(JsonValueSchema.safeParse(exponential).success).toBe(false);
+  });
+
+  test('accepts ordinary trees, null-prototype objects, and own __proto__ data', () => {
     const nullPrototype = Object.assign(Object.create(null) as Record<string, unknown>, {
-      shared,
+      child: { value: 1 },
     });
     Object.defineProperty(nullPrototype, '__proto__', {
       value: 'preserved',
@@ -590,7 +642,7 @@ describe('JsonValueSchema', () => {
       configurable: true,
       writable: true,
     });
-    const value = { left: shared, right: shared, nullPrototype };
+    const value = { left: { value: 1 }, right: { value: 1 }, nullPrototype };
     const result = JsonValueSchema.safeParse(value);
 
     expect(result.success).toBe(true);
@@ -690,6 +742,25 @@ describe('CutPlanSchema', () => {
     ).toBe(false);
   });
 
+  test('rejects shared child identity without recursive expansion', () => {
+    const sharedLeaf = {
+      type: 'leaf',
+      itemIds: ['item-1'],
+      boundsMm: { x: 0, y: 0, width: 10, height: 10 },
+    };
+    const plan = {
+      type: 'cut',
+      direction: 'vertical',
+      positionMm: 5,
+      boundsMm: { x: 0, y: 0, width: 10, height: 10 },
+      first: sharedLeaf,
+      second: sharedLeaf,
+    };
+
+    expect(() => CutPlanSchema.safeParse(plan)).not.toThrow();
+    expect(CutPlanSchema.safeParse(plan).success).toBe(false);
+  });
+
   test('rejects cyclic children without throwing', () => {
     const leaf = {
       type: 'leaf',
@@ -714,6 +785,7 @@ describe('CutPlanSchema', () => {
 describe('builder defaults', () => {
   test('uses the approved working space and crop-mark defaults', () => {
     expect(defaultColorManagement().workingSpaceId).toBe('linear-rec2020');
+    expect(defaultColorManagement().outputProfileResourceId).toBeUndefined();
     expect(defaultCropMarks()).toEqual({
       enabled: true,
       strategy: 'auto',
