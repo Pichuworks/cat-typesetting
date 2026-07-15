@@ -1,0 +1,181 @@
+# Export Pipeline
+
+Professional JPEG and TIFF export must share one colour-managed renderer. A
+format adapter is allowed to finalize samples and metadata, but it must not
+create a second geometry or composition implementation.
+
+## Pipeline invariant
+
+```text
+validated ProjectDocument
+  -> unified RenderPlan
+  -> original-blob decoding in wasm-vips
+  -> LittleCMS input-profile conversion
+  -> high-precision linear working space
+  -> demand-driven tiled crop, resize, rotate, composite, and mark rasterization
+  -> format-specific output conversion and encoding
+  -> independent binary verification
+```
+
+`RenderPlan` is built once from Paper-global millimetre geometry. It contains
+the output extent, independently rounded pixel boundaries, stable draw order,
+image transforms, interpolation policy, and crop-mark primitives. JPEG and
+TIFF adapters consume the same plan and may not recalculate those values.
+
+The renderer reads original asset and ICC bytes through runtime accessors.
+Browser preview proxies and Canvas pixels are never professional export inputs.
+The serializable project stores resource identifiers, while IndexedDB or a
+validated `.imposition.zip` package supplies the bytes.
+
+## Source decoding and ICC rules
+
+The planned first-delivery professional decoder accepts:
+
+- JPEG and PNG supported by the verified wasm-vips build;
+- TIFF with 8-bit or 16-bit RGB, RGBA, or grayscale samples;
+- TIFF with 8-bit CMYK samples;
+- strip or tile organization;
+- chunky or planar-separate channels;
+- associated or unassociated alpha, normalized before composition;
+- uncompressed, LZW, Deflate, or PackBits compression.
+
+Unsupported sample formats, compression, colour models, extra-channel
+semantics, or malformed metadata fail with a specific decode diagnostic. The
+decoder must not route a TIFF through the browser preview path to make it
+appear supported.
+
+Profile assignment is deterministic:
+
+- an embedded ICC profile is authoritative;
+- untagged RGB is assigned sRGB;
+- untagged grayscale is assigned Gray Gamma 2.2;
+- untagged CMYK is blocked until the user assigns an input ICC profile.
+
+LittleCMS performs the source-to-working and working-to-output transforms with
+the selected rendering intent and black-point compensation setting. The
+working space is wide-gamut, linear, and high precision. Preview conversion to
+display sRGB is not a calibrated monitor soft proof and must not be labelled as
+one.
+
+## High-precision composition
+
+wasm-vips evaluates a demand-driven tiled graph. Source images are decoded from
+their original blobs, normalized for alpha semantics, transformed to the
+working profile, and cast to a high-precision working format before crop,
+resize, rotation, and composition. Crop marks are rasterized from the same
+millimetre vector primitives and composited in stable document order.
+
+Intermediate image handles must have explicit lifetime management. Tiling
+reduces working-set pressure but does not eliminate WASM heap, codec, encoded
+output, or Blob allocation limits.
+
+## JPEG adapter
+
+Professional JPEG output is converted to sRGB, dithered and cast to 8-bit
+samples, then encoded. The adapter writes consistent physical-resolution
+metadata:
+
+- JFIF Density Unit is inches;
+- JFIF X and Y Density equal the requested integer PPI;
+- EXIF ResolutionUnit is inches;
+- EXIF XResolution and YResolution equal the requested PPI.
+
+The completed bytes are reparsed. Dimension or JFIF/EXIF density mismatch fails
+the job and no successful Blob is returned.
+
+## TIFF adapter
+
+Professional TIFF output is single-page, 16-bit RGB, Deflate-compressed, and
+tagged with the selected RGB output ICC profile, X/Y resolution, resolution
+unit, dimensions, channel layout, sample depth, and predictor metadata.
+
+The libvips image is cast to `ushort` before TIFF encoding. This `ushort`
+format is the authority for 16-bit samples; there is no `bitdepth: 16` TIFF
+save option, and the adapter must not pass one. In particular, libvips'
+8-bit-oriented `bitdepth` option is not a substitute for creating a
+`ushort` image.
+
+The completed bytes are reparsed and must report the expected dimensions,
+`[16, 16, 16]` samples, RGB photometric interpretation, Deflate compression,
+requested PPI, and embedded ICC digest. Any mismatch is an export verification
+failure, not a warning.
+
+## Seekable targets and OPFS
+
+TIFF encoding requires a seekable target. In a dedicated worker, the preferred
+large-output path wraps an OPFS `FileSystemSyncAccessHandle` with a libvips
+`TargetCustom` implementation:
+
+- `onWrite` writes at the current file position;
+- `onRead` supports libtiff reads when requested;
+- `onSeek` implements absolute, relative, and end-relative seeks;
+- `onEnd` flushes and closes the access handle.
+
+The output can then be moved or copied to a user-selected file without first
+materializing multiple full byte arrays. If synchronous OPFS is unavailable,
+`Target.newToMemory` is permitted only when the preflight estimate confirms a
+safe contiguous WASM/output/Blob memory budget. Target selection must not alter
+bit depth, ICC handling, PPI, or geometry.
+
+Complete project packages use a related resource strategy: stream ZIP entries
+to File System Access/OPFS where available, preserve original asset bytes, and
+store referenced ICC profiles by SHA-256. Blob download is a compatibility
+package target only after its additional memory cost passes preflight.
+
+## Memory estimation and limits
+
+Before rendering, the estimate reports output pixel dimensions, output range,
+format, profile transforms, browser capabilities, and at least these byte
+counts:
+
+```text
+8-bit RGBA preview floor = width * height * 4
+16-bit RGB output floor  = width * height * 3 * 2
+float RGBA canvas floor  = width * height * 4 * 4
+```
+
+Peak memory also includes decoded source tiles, the configured vips cache,
+colour-transform intermediates, encoder state, the encoded target, and any
+WASM-to-JavaScript or Blob copy required by the selected target. The estimate
+uses a conservative safety allowance and the detected browser/device budget.
+An export above that budget is blocked before rendering with concrete options
+such as lower PPI or a smaller output range. Tiling must never be described as
+making arbitrary sheet sizes safe.
+
+## Progress and cancellation
+
+Each export owns a dedicated worker and reports named stages: validation,
+resource loading, decode/profile conversion, composition, encoding,
+verification, and delivery. Cooperative cancellation is checked between
+stages and tiles and requests the active vips image to stop.
+
+If native WASM work has not stopped within two seconds, the controller
+terminates and recreates that worker. Cancellation deletes partial OPFS output
+and releases runtime handles. It must not mutate `ProjectDocument`, delete
+persisted assets or ICC profiles, or close the editable project.
+
+## Browser capability boundary
+
+The professional path requires cross-origin isolation, `SharedArrayBuffer`,
+WebAssembly SIMD, WebAssembly exception handling, wasm-vips decode/ICC/encode
+operations, and a verified 16-bit TIFF metadata round trip. Capability proof is
+a hard implementation gate: a missing binding or incorrect TIFF result stops
+work before dependent layout and export features are claimed.
+
+Canvas is limited to editor previews and an explicitly named compatibility
+JPEG adapter. That adapter may use `createImageBitmap` and
+`OffscreenCanvas`, must still consume the shared `RenderPlan`, and must report
+`browser-srgb-compatibility` rather than a professional colour guarantee. It
+rejects TIFF, embedded-profile guarantees, and 16-bit requests. There is no
+Canvas compatibility path for TIFF.
+
+## Failure invariants
+
+Decode, ICC assignment, profile transform, capability, memory, cancellation,
+worker, encode, and binary verification failures are structured and retryable.
+A failed job leaves the project and resource stores intact. No failure path may
+silently change format, sample depth, output range, physical dimensions,
+profile, or renderer.
+
+This document specifies the target pipeline. At phase 0, the worker, adapters,
+capability proof, OPFS target, and binary verifiers are not yet implemented.

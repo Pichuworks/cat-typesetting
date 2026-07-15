@@ -1,0 +1,151 @@
+# Architecture
+
+Print Imposition Studio is a browser-only static application. Its architecture
+must preserve exact physical geometry, keep runtime resources out of saved
+documents, and ensure the editor and exporters consume the same validated
+layout decisions.
+
+## System invariants
+
+- `ProjectDocument` is the only serializable project authority.
+- Persisted geometry is in millimetres in Paper Box coordinates; CSS and
+  export pixels are derived.
+- Original asset and ICC bytes remain local browser/file resources and are
+  never replaced by preview pixels.
+- Editor previews and professional export are separate consumers of shared
+  domain geometry and `RenderPlan`; the editor is not an export raster source.
+- A format adapter may encode pixels and metadata but may not recompute layout,
+  placement, crop marks, or pixel boundaries.
+- Capability or memory failure must produce a structured failure. It must not
+  silently reduce bit depth, drop ICC conversion, change physical size, or
+  select a different renderer.
+
+## Module boundaries
+
+The planned source tree assigns one responsibility to each module:
+
+| Module         | Responsibility                                                         |
+| -------------- | ---------------------------------------------------------------------- |
+| `app/`         | composition, commands, shortcuts, stores, and i18n                     |
+| `components/`  | reusable controls and panels                                           |
+| `editor/`      | SVG viewport, selection, rulers, handles, and snapping                 |
+| `domain/`      | Zod schemas and public serializable types                              |
+| `geometry/`    | units, rectangles, insets, coordinate transforms, intersections        |
+| `layout/`      | pure layout candidates, spacing policy, and diagnostics                |
+| `crop-marks/`  | pure vector marks and cut plans                                        |
+| `rendering/`   | unified `RenderPlan` construction and renderer contracts               |
+| `export/`      | capability checks, estimates, output adapters, and binary verification |
+| `metadata/`    | JPEG, TIFF, EXIF, ICC, and PPI parsing/writing                         |
+| `workers/`     | Comlink worker entry points, progress, and cancellation                |
+| `persistence/` | IndexedDB, JSON, package staging, import, and export                   |
+| `presets/`     | papers and editable example print conditions                           |
+| `tests/`       | fixtures and cross-module integration helpers                          |
+
+Dependency rules are directional and enforceable:
+
+- `domain` has no React dependency.
+- `geometry` has no DOM, Canvas, SVG element, or React dependency.
+- `layout` may depend on `domain` and `geometry`, but never on `editor` or UI
+  components.
+- `crop-marks` is pure geometry and never rasterizes output.
+- `rendering` reads a validated `ProjectDocument` plus explicit runtime resource
+  accessors; it never reads React or editor state.
+- `export` consumes a `RenderPlan`; it never imports editor components or
+  implements packing and unit conversion.
+- React components issue commands and display results. They do not implement
+  geometry, packing, crop-mark generation, colour conversion, or high-resolution
+  rendering.
+
+## Persistent and runtime state
+
+State is split into four non-overlapping categories:
+
+| State                  | Lifetime and contents                                                                                                                                         | Serializable |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `ProjectDocument`      | validated print condition, millimetre geometry, asset descriptors, products, placements, crop-mark/layout requests, colour configuration, and export settings | Yes          |
+| `WorkspaceState`       | selection, viewport zoom, visible layers, panels, guides, interaction mode, and transient drag values                                                         | No           |
+| `AssetRuntimeRegistry` | original Blob access, Object URLs, preview proxies, decode status, worker handles, and resource identifiers                                                   | No           |
+| `ExportJobState`       | estimate, named-stage progress, cancellation, warnings, and structured failure                                                                                | No           |
+
+`Blob`, `File`, `ImageBitmap`, `HTMLImageElement`, `Worker`,
+`FileSystemHandle`, and Object URL values must never enter `ProjectDocument`.
+An asset descriptor references stable local resource keys instead. Object URLs
+must be revoked when an asset is removed, the project is replaced, or the
+application is disposed.
+
+IndexedDB persistence stores the validated project separately from original
+asset and ICC blobs. Restoration loads and validates the project first, then
+resolves resources; a missing resource becomes an explicit relink state rather
+than a partially valid runtime object.
+
+## Editor and history boundary
+
+The SVG editor derives a view from Paper-global millimetres and maps pointer
+coordinates back through the inverse viewport transform. Snapping and
+constraints operate in millimetres. A move or resize is one history
+transaction: pointer down captures the prior project, pointer movement changes
+transient state, pointer up commits one entry, and Escape restores the captured
+state.
+
+Product-frame edits change Trim geometry and therefore recalculate Bleed, Safe,
+and crop marks. Image-content edits change only crop, zoom, offset, alignment,
+fit mode, rotation, or opacity. They must not move Trim, Bleed, Safe, or crop
+marks.
+
+## Rendering boundary
+
+There is one planned professional rendering path:
+
+```text
+validated ProjectDocument + runtime resources
+  -> unified RenderPlan
+  -> wasm-vips decode and LittleCMS transforms
+  -> high-precision tiled composition
+  -> JPEG or TIFF format adapter
+  -> binary verification
+```
+
+Both professional JPEG and professional 16-bit RGB TIFF use that path. The
+adapters diverge only for final colour conversion, sample casting, encoding,
+and format metadata. This is the architectural invariant that prevents JPEG
+and TIFF from drifting to different physical geometry.
+
+Canvas is allowed for interactive previews and for one explicitly labelled
+compatibility JPEG fallback. Compatibility JPEG is not the professional JPEG
+path, cannot claim controlled embedded-profile conversion, and can never feed
+TIFF output. There is no Canvas TIFF fallback.
+
+## Browser capability gate
+
+The professional worker is dynamically loaded only after checking
+cross-origin isolation, `SharedArrayBuffer`, WebAssembly SIMD, WebAssembly
+exception handling, and required wasm-vips operations. TIFF additionally needs
+a proven 16-bit RGB/Deflate/ICC encode and metadata round trip. OPFS and a
+synchronous access handle determine whether a seekable streaming target is
+available; their absence is handled by a separately budgeted in-memory target,
+not by changing output semantics.
+
+A failed professional capability gate disables professional TIFF and reports
+the exact missing capability. Canvas compatibility JPEG may remain available,
+but the UI must identify the weaker colour guarantee. Supported-browser labels
+must be derived from capability results, not user-agent strings alone.
+
+## Static deployment and privacy
+
+Cloudflare Pages runs `npm run build` and serves `dist` as a static root-path
+SPA. The completed deployment will set COOP/COEP/CORP headers required for the
+professional worker and will serve fonts, icons, workers, WASM, profiles, and
+fixtures from the same origin. Runtime application code must not call remote
+storage, analytics, telemetry, font, or image-processing services.
+
+Complete `.imposition.zip` packages will carry `project.json`, byte-identical
+original assets, content-addressed ICC resources, and optional non-authoritative
+previews. Package opening is staged and transactional: validation failure must
+leave the current project and its resource registry unchanged.
+
+## Phase-0 status
+
+Only the strict Vite/React initialization scaffold and these contracts exist
+today. Domain, geometry, editor, persistence, rendering, export, package, and
+production Cloudflare modules described above are planned and must not be
+treated as implemented until their corresponding tests pass.

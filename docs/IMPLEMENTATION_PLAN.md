@@ -1,0 +1,68 @@
+# Implementation Plan
+
+The detailed, task-by-task source of truth is the
+[approved implementation plan](superpowers/plans/2026-07-15-print-imposition-studio.md).
+It implements the
+[approved design](superpowers/specs/2026-07-15-print-imposition-studio-design.md)
+in four execution waves.
+
+## Current position
+
+Phase 0 consists of the strict static application scaffold and these
+architecture documents. The invariant for status reporting is: a planned
+feature is not described as implemented until its task-specific automated
+verification has passed. The first-delivery workflow, professional renderer,
+and project packages are therefore targets, not current scaffold capabilities.
+
+## Execution waves
+
+1. **Foundation and risk proof.** Establish the scaffold, architecture,
+   serializable schemas, millimetre geometry, editable example profiles, and a
+   browser proof that wasm-vips can decode, colour-transform through ICC, and
+   write a verified 16-bit RGB TIFF.
+2. **Domain and editor vertical slice.** Implement deterministic layout,
+   processing spacing, crop marks, effective PPI, transactional history, local
+   asset import, IndexedDB recovery, the application shell, SVG editing, and
+   automatic layout.
+3. **Professional export and reusable projects.** Build the shared
+   `RenderPlan`, metadata readers/writers, professional worker, JPEG and TIFF
+   adapters, export UI, ICC resource handling, cancellation, and transactional
+   `.imposition.zip` round trips.
+4. **Integration and delivery.** Complete keyboard access and diagnostics,
+   local Playwright fixtures and workflows, Cloudflare Pages headers and
+   fallback, performance/memory budgets, documentation evidence, and a fresh
+   full regression run.
+
+Dependencies flow forward through these waves. Later UI work must not invent
+temporary geometry or export contracts that bypass earlier domain proofs.
+
+## Task 6 hard imaging capability gate
+
+Task 6 must prove in a cross-origin-isolated browser worker that the installed
+wasm-vips build can:
+
+- create an RGB gradient from `ushort` samples;
+- perform the required LittleCMS ICC transform;
+- encode TIFF with Deflate while omitting any `bitdepth: 16` option;
+- reparse output as RGB `[16, 16, 16]`, 600 PPI, with a non-empty ICC profile;
+- expose required browser features including `SharedArrayBuffer`, WebAssembly
+  SIMD, and WebAssembly exception handling.
+
+Any failed assertion is a hard stop before Task 7. The failure evidence must be
+recorded in [the export pipeline](EXPORT_PIPELINE.md), including vips
+configuration, capability results, the missing operation, and parsed TIFF
+summary. The plan must then receive a separately reviewed Emscripten binding
+task for the observed gap. The invariant is that the project does not guess a
+binding surface and does not substitute an 8-bit JavaScript TIFF encoder.
+
+## Delivery checkpoints
+
+Each implementation task follows a failing-test, implementation, passing-test
+cycle and lands as a scoped commit. Wave 4 validates privacy and static paths,
+builds `dist` with `npm run build`, and checks the browser workflows against
+the same cross-origin isolation boundary used by Cloudflare Pages.
+
+The first delivery is complete only when the current README's completed-scope
+claims match reproducible tests and metadata inspection. Passing unit tests
+alone cannot establish browser imaging capability, 16-bit TIFF correctness,
+ICC correctness, package integrity, or memory feasibility.

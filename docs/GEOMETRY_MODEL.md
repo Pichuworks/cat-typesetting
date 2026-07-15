@@ -1,0 +1,162 @@
+# Geometry Model
+
+All persisted geometry is expressed in millimetres in Paper Box coordinates.
+Export pixels and CSS pixels are derived and are never written back as authority.
+
+## Coordinate authority
+
+The Paper Box top-left is `(0, 0)`. X increases to the right and Y increases
+downward. Every persisted rectangle, inset, point, guide, product placement,
+image transform, and crop-mark primitive uses this Paper-global coordinate
+system.
+
+The only unit conversions are explicit:
+
+```text
+pixels = millimetres / 25.4 * ppi
+millimetres = pixels / ppi * 25.4
+points = millimetres / 25.4 * 72
+millimetres = points / 72 * 25.4
+```
+
+CSS zoom changes only the viewport transform. Export PPI changes only the
+derived raster grid. Neither operation updates persisted millimetre values.
+
+## Box hierarchy
+
+```text
+Paper Box
+└── Printable Box
+    └── Imposition Box
+        ├── Item Bleed Box
+        ├── Item Trim Box
+        └── Item Safe Box
+```
+
+- Paper Box is the physical sheet.
+- Printable Box is Paper Box inset by page-relative printer hard margins.
+- Imposition Box is Printable Box inset by the user's imposition safety values.
+- Trim Box is the final physical product size.
+- Bleed Box expands Trim by its per-side bleed values.
+- Safe Box contracts Trim by its per-side content safety values.
+
+Printable Box is the hard output boundary. Image, bleed, and crop-mark output
+outside it is invalid; the system must not reinterpret Paper Box as printable
+space. Bleed, Trim, and Safe boxes are siblings derived for each item, not
+nested storage authorities.
+
+## Paper-global and Printable-local conversion
+
+Printable-local coordinates are a convenience for layout algorithms. If the
+Printable Box origin in Paper-global coordinates is `(printableX,
+printableY)`, conversion is translation only:
+
+```text
+localX = paperX - printableX
+localY = paperY - printableY
+paperX = localX + printableX
+paperY = localY + printableY
+```
+
+Widths, heights, and units do not change. A layout result computed in
+Printable-local space must be translated back to Paper-global millimetres
+before it is persisted.
+
+## Feed-relative printer insets
+
+Printer profiles preserve mechanical margins as `leading`, `trailing`,
+`crossLeft`, and `crossRight`. Orientation and the selected short/long feed
+edge first resolve the leading edge to one page-relative side. The mapping then
+uses the direction in which the leading edge travels:
+
+| Leading page edge | `leading` maps to | `trailing` maps to | `crossLeft` maps to | `crossRight` maps to |
+| ----------------- | ----------------- | ------------------ | ------------------- | -------------------- |
+| top               | top               | bottom             | left                | right                |
+| right             | right             | left               | top                 | bottom               |
+| bottom            | bottom            | top                | right               | left                 |
+| left              | left              | right              | bottom              | top                  |
+
+The portrait/landscape and short/long-edge cases must be enumerated
+exhaustively; dimensions must not be used to guess a mapping after the fact.
+Calibration translation and scale-error correction are separate transforms and
+must never be folded into the hard printer margins.
+
+After mapping, for Paper Box `(0, 0, paperWidth, paperHeight)`:
+
+```text
+printableX = pageLeft
+printableY = pageTop
+printableWidth = paperWidth - pageLeft - pageRight
+printableHeight = paperHeight - pageTop - pageBottom
+```
+
+Negative dimensions are invalid profile geometry, not values to clamp.
+
+## Independent pixel-boundary rounding
+
+Every raster boundary is derived directly from its millimetre position and
+rounded independently:
+
+```text
+leftPx = round(leftMm / 25.4 * ppi)
+topPx = round(topMm / 25.4 * ppi)
+rightPx = round(rightMm / 25.4 * ppi)
+bottomPx = round(bottomMm / 25.4 * ppi)
+widthPx = rightPx - leftPx
+heightPx = bottomPx - topPx
+```
+
+The renderer must not compute `rightPx` by adding a rounded width to
+`leftPx`, and it must not accumulate rounded item widths across a row. This
+keeps adjacent shared boundaries identical and prevents cumulative pixel drift.
+
+## Layout spacing
+
+Spacing is a consequence of processing intent, not a generic visual gap:
+
+```text
+common cut                  = 0
+white gap                   = userGap
+independent bleed           = bleedA + bleedB
+independent bleed + channel = bleedA + bleedB + cuttingChannel
+```
+
+The formula applies independently on each adjacency axis with the two facing
+bleed sides. Crop marks must remain outside Trim Boxes, avoid other products,
+respect bleed-derived offsets, and remain inside Printable Box. Conflicts
+produce structured processing diagnostics; marks are never silently clipped.
+
+## Scaling and fit results
+
+Physical product dimensions never change silently. When scaling is disabled,
+every result, including a failure, reports `scaleApplied = 1`. A smaller value
+may be shown only as a diagnostic suggestion. When the user explicitly allows
+scaling, the applied scale and resulting millimetre dimensions must be stored
+and displayed.
+
+`geometricFit` and `processingFit` are independent:
+
+- `geometricFit` means the required item boxes and spacing fit within the
+  available Imposition Box.
+- `processingFit` means the geometrically fitted arrangement also has a valid
+  production treatment, including bleed, crop-mark clearance, Printable Box
+  containment, and any required cut plan.
+
+An arrangement can therefore have `geometricFit = true` and
+`processingFit = false`. Such a result must not be presented as export-ready.
+Deterministic layout tie-breaking evaluates processing feasibility before
+utilization, cut simplicity, and stable top-left ordering.
+
+## Effective PPI
+
+Embedded source DPI is metadata, not placed-image quality. Effective PPI is
+derived from the source pixels actually consumed by the crop and the physical
+placed size:
+
+```text
+effectivePpiX = usedSourcePixelsX / (placedWidthMm / 25.4)
+effectivePpiY = usedSourcePixelsY / (placedHeightMm / 25.4)
+```
+
+Both axes must be reported. The calculation must not mutate the source asset or
+the authoritative millimetre placement.
