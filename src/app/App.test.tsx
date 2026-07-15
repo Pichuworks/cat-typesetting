@@ -2,16 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { App } from './App';
 
-test('renders the accessible initialization status', () => {
+test('renders the accessible imaging engine diagnostic', () => {
   render(<App />);
 
-  const main = screen.getByRole('main', { name: 'Print Imposition Studio' });
-  expect(main.textContent).toBe('正在初始化 Print Imposition Studio…');
-});
-
-test('renders the initialization status independently', () => {
-  render(<App />);
-
-  const main = screen.getByRole('main', { name: 'Print Imposition Studio' });
-  expect(main.textContent).toBe('正在初始化 Print Imposition Studio…');
+  expect(screen.getByRole('main', { name: 'Print Imposition Studio' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: '专业影像引擎' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /运行影像引擎检测/ })).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toContain('尚未检测');
 });

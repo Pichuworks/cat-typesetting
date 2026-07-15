@@ -180,5 +180,7 @@ A failed job leaves the project and resource stores intact. No failure path may
 silently change format, sample depth, output range, physical dimensions,
 profile, or renderer.
 
-This document specifies the target pipeline. At phase 0, the worker, adapters,
-capability proof, OPFS target, and binary verifiers are not yet implemented.
+This document specifies the target pipeline. The dedicated-worker capability
+proof and classic TIFF binary verifier are implemented and browser-tested. The
+full RenderPlan worker, production JPEG/TIFF adapters, and seekable OPFS target
+are not yet implemented.

@@ -8,11 +8,11 @@ in four execution waves.
 
 ## Current position
 
-Phase 0 consists of the strict static application scaffold and these
-architecture documents. The invariant for status reporting is: a planned
-feature is not described as implemented until its task-specific automated
-verification has passed. The first-delivery workflow, professional renderer,
-and project packages are therefore targets, not current scaffold capabilities.
+Foundation tasks 1 through 6 are complete. The strict scaffold, schemas,
+millimetre geometry, editable example profiles, and professional browser
+imaging capability gate have automated evidence. The first-delivery editor,
+full `RenderPlan` renderer, production encoders, and project packages remain
+targets rather than current capabilities.
 
 ## Execution waves
 
@@ -54,6 +54,14 @@ configuration, capability results, the missing operation, and parsed TIFF
 summary. The plan must then receive a separately reviewed Emscripten binding
 task for the observed gap. The invariant is that the project does not guess a
 binding surface and does not substitute an 8-bit JavaScript TIFF encoder.
+
+Task 6 passed on 2026-07-15 in a cross-origin-isolated Chromium worker using
+libvips 8.18.3, Emscripten 6.0.0, and LittleCMS 2.19.1. The reparsed output was
+32 x 24 pixels, RGB `[16, 16, 16]`, Deflate compression tag `8`, 600 x 600 PPI,
+and contained a 480-byte output ICC profile. Browser capability checks also
+confirmed SharedArrayBuffer, WASM SIMD, WASM exception handling, OPFS, and a
+synchronous file access handle. The Playwright proof is
+`tests/e2e/vips-capabilities.spec.ts`.
 
 ## Delivery checkpoints
 

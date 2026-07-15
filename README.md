@@ -7,12 +7,17 @@ telemetry service, remote database, or remote image-processing API.
 
 ## Current status
 
-This repository is at phase 0. It currently contains a strict React,
-TypeScript, and Vite scaffold whose UI is an initialization message, plus the
-architecture documentation linked below. Product editing, asset import,
-automatic imposition, IndexedDB recovery, colour-managed JPEG export, 16-bit
-TIFF export, and project packages are planned for the first delivery; they are
-not implemented yet.
+Foundation work is in progress. The repository contains the strict React,
+TypeScript, and Vite application, validated project and print-condition
+schemas, millimetre geometry, editable example print profiles, and a browser
+capability proof for the professional imaging path. The application can now
+run libvips in a dedicated worker, perform a LittleCMS transform, encode a
+16-bit RGB Deflate TIFF, and independently reparse its 600 PPI and embedded ICC
+metadata. This proof is not yet the full document renderer or export UI.
+
+Product editing, asset import, automatic imposition, IndexedDB recovery,
+colour-managed production export, and project packages remain in development
+and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,
@@ -55,12 +60,15 @@ npm run build
 npm run preview
 ```
 
-`npm run test:e2e` is defined in `package.json` for the planned browser suite,
-but it is not usable in phase 0: there is no Playwright configuration yet, and
-the default discovery incorrectly includes the Vitest files. Task 6 adds the
-Playwright configuration and first browser capability proof. Until that task
-passes, `test:e2e` is expected to exit non-zero and must not be treated as green
-acceptance evidence.
+`npm run test:e2e` runs the browser imaging capability proof. Install the
+Playwright Chromium runtime once with `npx playwright install chromium`. A
+locally installed Chromium channel can be selected without changing source,
+for example in PowerShell:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = "msedge"
+npm run test:e2e
+```
 
 At phase 0, `npm run lint`, `npm run test`, and `npm run build` are the current
 non-interactive verification commands.
@@ -73,10 +81,10 @@ Use these Cloudflare Pages settings:
 - build output directory: `dist`;
 - application type: root-path static SPA with no server runtime.
 
-Development and Vite preview already send cross-origin isolation headers.
-Production `_headers`, the SPA `_redirects` rule, worker/WASM asset copying,
-and cache policy are planned delivery work and are not present in this phase-0
-scaffold.
+Development and Vite preview send cross-origin isolation headers. Cloudflare
+Pages receives matching `public/_headers`, the root SPA fallback in
+`public/_redirects`, and immutable caching for hashed assets. Vite emits the
+worker and WASM as separate lazy-loaded production assets.
 
 ## Architecture
 
