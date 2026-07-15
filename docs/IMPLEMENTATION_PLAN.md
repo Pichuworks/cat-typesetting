@@ -1,10 +1,8 @@
 # Implementation Plan
 
-The detailed, task-by-task source of truth is the
-[approved implementation plan](superpowers/plans/2026-07-15-print-imposition-studio.md).
-It implements the
-[approved design](superpowers/specs/2026-07-15-print-imposition-studio-design.md)
-in four execution waves.
+This document is the repository-local implementation roadmap. Architecture and
+geometry decisions are defined by the adjacent documents and enforced by code
+tests; development does not depend on an external skill workflow.
 
 ## Current position
 
@@ -19,8 +17,10 @@ and creates a basic common-cut guillotine sequence. Double marks and advanced
 per-item collision treatment remain later work. The image placement resolver
 now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
-effective PPI quality thresholds. The full `RenderPlan` renderer, production
-encoders, and project packages remain targets rather than current capabilities.
+effective PPI quality thresholds. The immutable `RenderPlan` builder now fixes
+output pixel boundaries, image source/destination/clip rectangles, ICC resource
+selection, crop-mark snapping, draw order, and memory estimates before a worker
+starts. The production worker, encoders, and project packages remain targets.
 Transactional Zustand history now stores only validated
 project snapshots, coalesces pointer interactions, supports required project
 commands, caps undo at 100 entries, and keeps workspace state separate.
@@ -32,6 +32,10 @@ a disposable wasm-vips worker, extracts source precision and embedded colour
 metadata, writes an sRGB WebP proxy, persists the original first, and owns
 runtime-only Object URLs through a revoking registry. Asset metadata and its
 ICC resource enter project history as one undoable operation.
+The application runtime now restores the current project and preview proxies
+from IndexedDB, autosaves project changes, reports lifecycle/import failures,
+supports import cancellation, and revokes runtime URLs on cleanup. A browser
+test proves local import, placement preview, autosave, reload, and recovery.
 The Rina Precision application shell is now the default screen, with a compact
 project toolbar, resource library, physical page workspace, property tabs,
 light title/status surfaces, centralized Simplified Chinese copy, and inert

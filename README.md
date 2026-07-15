@@ -25,7 +25,7 @@ size request without usable embedded PPI fails explicitly. These foundations
 also include a transactional Zustand project store: drag updates coalesce into
 one validated snapshot, undo/redo is capped at 100 entries, and workspace-only
 selection, zoom, and export progress stay outside project history. They are not
-yet the full editor, document renderer, or export UI. Versioned IndexedDB
+yet the full editor or export UI. Versioned IndexedDB
 stores persist validated project JSON separately from original image, ICC,
 preview, and staging Blobs; recovery marks missing resources for relinking.
 Autosave uses a 750 ms trailing queue with explicit flush and cancellation.
@@ -33,6 +33,11 @@ Local JPEG, PNG, and TIFF import now runs through a disposable wasm-vips
 worker, records bit depth, colour model, embedded PPI and ICC metadata, creates
 an sRGB WebP proxy, stores originals before project metadata, and keeps Object
 URLs outside the serializable document with explicit revocation.
+The application runtime connects these repositories to the editor: imports
+show real metadata and preview proxies, project mutations autosave, and a page
+reload restores the project plus its runtime-only preview URLs. A missing
+original remains an explicit relink state. The SVG item preview consumes those
+runtime URLs while the serializable project remains free of Object URLs.
 The application now opens directly into the Rina Precision desktop shell:
 a light cool-grey title and status surface, compact project toolbar, local
 asset library, physical page workspace, page/item/export properties, and
@@ -55,9 +60,15 @@ suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
 mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
 automatically enforces the minimum sum of adjacent bleed edges and displays the
 effective Trim gap.
+The shared immutable `RenderPlan` builder is now implemented. It validates a
+project snapshot, independently rounds millimetre boundaries into output
+pixels, resolves image source/destination/clip rectangles in stable order,
+selects input and output ICC resources, blocks untagged CMYK, snaps vector crop
+marks, and produces conservative memory estimates. Production encoding still
+remains separate and incomplete.
 
 Resize handles, multi-object marquee/alignment UI, maximum-quantity and
-mixed-size workflow UI, IndexedDB recovery wiring,
+mixed-size workflow UI,
 colour-managed production export, and project packages remain in development
 and must not be treated as implemented yet.
 
@@ -134,7 +145,6 @@ worker and WASM as separate lazy-loaded production assets.
 - [Geometry model](docs/GEOMETRY_MODEL.md)
 - [Export pipeline](docs/EXPORT_PIPELINE.md)
 - [Implementation plan summary](docs/IMPLEMENTATION_PLAN.md)
-- [Approved design](docs/superpowers/specs/2026-07-15-print-imposition-studio-design.md)
 
 The foundational invariant is that persisted layout geometry is authoritative
 in millimetres. CSS pixels and export pixels are derived representations and

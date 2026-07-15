@@ -182,5 +182,8 @@ profile, or renderer.
 
 This document specifies the target pipeline. The dedicated-worker capability
 proof and classic TIFF binary verifier are implemented and browser-tested. The
-full RenderPlan worker, production JPEG/TIFF adapters, and seekable OPFS target
-are not yet implemented.
+immutable `RenderPlan` builder now validates the project snapshot, independently
+rounds all physical boundaries, resolves source/destination/clip geometry,
+selects deterministic ICC resources, snaps crop marks, and reports conservative
+memory equivalents. The production RenderPlan worker, JPEG/TIFF adapters, and
+seekable OPFS target are not yet implemented.
