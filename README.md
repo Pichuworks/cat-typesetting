@@ -33,8 +33,14 @@ Local JPEG, PNG, and TIFF import now runs through a disposable wasm-vips
 worker, records bit depth, colour model, embedded PPI and ICC metadata, creates
 an sRGB WebP proxy, stores originals before project metadata, and keeps Object
 URLs outside the serializable document with explicit revocation.
+The application now opens directly into the Rina Precision desktop shell:
+a light cool-grey title and status surface, compact project toolbar, local
+asset library, physical page workspace, page/item/export properties, and
+responsive side drawers. User-facing copy is centralized in the Simplified
+Chinese locale module. The existing 16-bit TIFF and ICC browser proof remains
+available from the properties panel.
 
-Product editing, automatic imposition UI, IndexedDB recovery wiring,
+SVG product editing, automatic imposition UI, IndexedDB recovery wiring,
 colour-managed production export, and project packages remain in development
 and must not be treated as implemented yet.
 

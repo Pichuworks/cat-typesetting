@@ -16,6 +16,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@/app': sourceDirectory('app'),
+      '@/components': sourceDirectory('components'),
       '@/domain': sourceDirectory('domain'),
       '@/geometry': sourceDirectory('geometry'),
       '@/layout': sourceDirectory('layout'),

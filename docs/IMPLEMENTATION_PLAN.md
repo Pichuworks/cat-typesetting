@@ -32,6 +32,11 @@ a disposable wasm-vips worker, extracts source precision and embedded colour
 metadata, writes an sRGB WebP proxy, persists the original first, and owns
 runtime-only Object URLs through a revoking registry. Asset metadata and its
 ICC resource enter project history as one undoable operation.
+The Rina Precision application shell is now the default screen, with a compact
+project toolbar, resource library, physical page workspace, property tabs,
+light title/status surfaces, centralized Simplified Chinese copy, and inert
+off-canvas drawers below 900 px. The professional imaging proof remains
+available as an expandable property tool rather than occupying the editor.
 
 ## Execution waves
 

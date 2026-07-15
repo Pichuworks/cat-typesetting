@@ -1,0 +1,132 @@
+import {
+  Download,
+  FilePlus2,
+  FolderOpen,
+  HelpCircle,
+  LayoutGrid,
+  PanelLeft,
+  PanelRight,
+  Printer,
+  Redo2,
+  Save,
+  Scan,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { strings } from '@/app/i18n';
+
+interface ToolbarProps {
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
+  onToggleAssets: () => void;
+  onToggleProperties: () => void;
+}
+
+const IconButton = ({
+  label,
+  children,
+  disabled = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  disabled?: boolean;
+}) => (
+  <button
+    className="tool-button"
+    type="button"
+    aria-label={label}
+    title={label}
+    disabled={disabled}
+  >
+    {children}
+  </button>
+);
+
+export function Toolbar({ zoom, onZoomChange, onToggleAssets, onToggleProperties }: ToolbarProps) {
+  return (
+    <div className="project-toolbar" role="toolbar" aria-label={strings.toolbar.label}>
+      <div className="toolbar-group mobile-panel-tools">
+        <button
+          className="tool-button"
+          type="button"
+          aria-label={strings.toolbar.showAssets}
+          title={strings.toolbar.showAssets}
+          onClick={onToggleAssets}
+        >
+          <PanelLeft size={17} />
+        </button>
+        <button
+          className="tool-button"
+          type="button"
+          aria-label={strings.toolbar.showProperties}
+          title={strings.toolbar.showProperties}
+          onClick={onToggleProperties}
+        >
+          <PanelRight size={17} />
+        </button>
+      </div>
+      <div className="toolbar-group">
+        <IconButton label={strings.toolbar.newProject}>
+          <FilePlus2 size={17} />
+        </IconButton>
+        <IconButton label={strings.toolbar.openProject}>
+          <FolderOpen size={17} />
+        </IconButton>
+        <IconButton label={strings.toolbar.saveProject}>
+          <Save size={17} />
+        </IconButton>
+      </div>
+      <span className="toolbar-divider" aria-hidden="true" />
+      <div className="toolbar-group">
+        <IconButton label={strings.toolbar.undo} disabled>
+          <Undo2 size={17} />
+        </IconButton>
+        <IconButton label={strings.toolbar.redo} disabled>
+          <Redo2 size={17} />
+        </IconButton>
+      </div>
+      <span className="toolbar-divider" aria-hidden="true" />
+      <div className="toolbar-group toolbar-group--commands">
+        <button className="command-button" type="button">
+          <Printer size={16} />
+          {strings.toolbar.printCondition}
+        </button>
+        <button className="command-button" type="button">
+          <LayoutGrid size={16} />
+          {strings.toolbar.layout}
+        </button>
+      </div>
+      <div className="toolbar-spacer" />
+      <div className="zoom-control" aria-label="画布缩放">
+        <button
+          type="button"
+          aria-label={strings.toolbar.zoomOut}
+          title={strings.toolbar.zoomOut}
+          onClick={() => onZoomChange(Math.max(0.25, zoom - 0.1))}
+        >
+          <ZoomOut size={16} />
+        </button>
+        <output>{Math.round(zoom * 100)}%</output>
+        <button
+          type="button"
+          aria-label={strings.toolbar.zoomIn}
+          title={strings.toolbar.zoomIn}
+          onClick={() => onZoomChange(Math.min(4, zoom + 0.1))}
+        >
+          <ZoomIn size={16} />
+        </button>
+        <button type="button" aria-label={strings.toolbar.fitPage} title={strings.toolbar.fitPage}>
+          <Scan size={16} />
+        </button>
+      </div>
+      <button className="export-button" type="button" aria-label={strings.toolbar.export}>
+        <Download size={16} />
+        {strings.toolbar.export}
+      </button>
+      <IconButton label={strings.toolbar.help}>
+        <HelpCircle size={18} />
+      </IconButton>
+    </div>
+  );
+}
