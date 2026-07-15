@@ -23,12 +23,19 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "paths": {
+      "@/app": ["./src/app/index.ts"],
       "@/app/*": ["./src/app/*"],
+      "@/domain": ["./src/domain/index.ts"],
       "@/domain/*": ["./src/domain/*"],
+      "@/geometry": ["./src/geometry/index.ts"],
       "@/geometry/*": ["./src/geometry/*"],
+      "@/layout": ["./src/layout/index.ts"],
       "@/layout/*": ["./src/layout/*"],
+      "@/rendering": ["./src/rendering/index.ts"],
       "@/rendering/*": ["./src/rendering/*"],
+      "@/export": ["./src/export/index.ts"],
       "@/export/*": ["./src/export/*"],
+      "@/workers": ["./src/workers/index.ts"],
       "@/workers/*": ["./src/workers/*"]
     }
   },
