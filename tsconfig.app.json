@@ -29,6 +29,8 @@
       "@/components/*": ["./src/components/*"],
       "@/domain": ["./src/domain/index.ts"],
       "@/domain/*": ["./src/domain/*"],
+      "@/editor": ["./src/editor/index.ts"],
+      "@/editor/*": ["./src/editor/*"],
       "@/geometry": ["./src/geometry/index.ts"],
       "@/geometry/*": ["./src/geometry/*"],
       "@/layout": ["./src/layout/index.ts"],

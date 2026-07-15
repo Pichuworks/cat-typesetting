@@ -18,6 +18,7 @@ export default defineConfig({
       '@/app': sourceDirectory('app'),
       '@/components': sourceDirectory('components'),
       '@/domain': sourceDirectory('domain'),
+      '@/editor': sourceDirectory('editor'),
       '@/geometry': sourceDirectory('geometry'),
       '@/layout': sourceDirectory('layout'),
       '@/persistence': sourceDirectory('persistence'),
