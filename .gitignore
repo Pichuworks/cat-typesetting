@@ -1,0 +1,10 @@
+.superpowers/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vite/
+.env.local
+.env.*.local

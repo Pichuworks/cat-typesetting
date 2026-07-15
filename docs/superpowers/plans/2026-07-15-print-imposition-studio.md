@@ -6,7 +6,7 @@
 
 **Architecture:** A validated serializable `ProjectDocument` is the single source of truth. Pure geometry, layout, crop-mark, effective-PPI, and RenderPlan modules feed both the SVG editor and one wasm-vips/LittleCMS professional export pipeline; format adapters diverge only at final JPEG or TIFF encoding. Runtime blobs, previews, workers, and export jobs remain outside the project model, while IndexedDB and `.imposition.zip` packages preserve original assets and referenced ICC profiles.
 
-**Tech Stack:** React 19.2.7, TypeScript 7.0.2 strict, Vite 8.1.4, Zustand 5.0.14, Zod 4.4.3, SVG, Canvas 2D preview fallback, Web Workers, Comlink 4.4.2, exifr 7.1.3, wasm-vips 0.0.18, idb 8.0.3, fflate 0.8.3, hash-wasm 4.12.0, pdf-lib 1.17.1 as the phase-2 PDF extension dependency, Vitest 4.1.10, Playwright 1.61.1, ESLint 10.7.0, and Prettier 3.9.5.
+**Tech Stack:** React 19.2.7, TypeScript 6.0.3 strict, Vite 8.1.4, Zustand 5.0.14, Zod 4.4.3, SVG, Canvas 2D preview fallback, Web Workers, Comlink 4.4.2, exifr 7.1.3, wasm-vips 0.0.18, idb 8.0.3, fflate 0.8.3, hash-wasm 4.12.0, pdf-lib 1.17.1 as the phase-2 PDF extension dependency, Vitest 4.1.10, Playwright 1.61.1, ESLint 10.7.0, and Prettier 3.9.5.
 
 ---
 
@@ -72,7 +72,7 @@ Run:
 ```powershell
 npm init -y
 npm install react@19.2.7 react-dom@19.2.7 zustand@5.0.14 zod@4.4.3 comlink@4.4.2 exifr@7.1.3 idb@8.0.3 fflate@0.8.3 hash-wasm@4.12.0 wasm-vips@0.0.18 pdf-lib@1.17.1
-npm install -D typescript@7.0.2 vite@8.1.4 @vitejs/plugin-react@6.0.3 @types/react@19.2.17 @types/react-dom@19.2.3 @types/node@26.1.1 vitest@4.1.10 @vitest/coverage-v8@4.1.10 jsdom@29.1.1 @testing-library/react@16.3.2 @testing-library/user-event@14.6.1 fake-indexeddb@6.2.5 @playwright/test@1.61.1 eslint@10.7.0 typescript-eslint@8.64.0 eslint-plugin-react-hooks@7.1.1 eslint-plugin-react-refresh@0.5.3 prettier@3.9.5
+npm install -D typescript@6.0.3 vite@8.1.4 @vitejs/plugin-react@6.0.3 @types/react@19.2.17 @types/react-dom@19.2.3 @types/node@26.1.1 vitest@4.1.10 @vitest/coverage-v8@4.1.10 jsdom@29.1.1 @testing-library/react@16.3.2 @testing-library/user-event@14.6.1 fake-indexeddb@6.2.5 @playwright/test@1.61.1 eslint@10.7.0 typescript-eslint@8.64.0 eslint-plugin-react-hooks@7.1.1 eslint-plugin-react-refresh@0.5.3 prettier@3.9.5
 ```
 
 Expected: `package-lock.json` is created and `npm audit` does not report an unresolved critical runtime vulnerability.
