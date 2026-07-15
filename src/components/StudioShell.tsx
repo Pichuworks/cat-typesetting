@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { useStore } from 'zustand';
+import { createDefaultProject } from '@/app/default-project';
 import { strings } from '@/app/i18n';
+import { createProjectStore, type ProjectStoreState } from '@/app/store/project-store';
+import { createWorkspaceStore, type WorkspaceStoreState } from '@/app/store/workspace-store';
+import type { ProjectDocument } from '@/domain/project';
+import { EditorCanvas, type LayerVisibility } from '@/editor';
+import { getPaperBoxMm } from '@/geometry/boxes';
 import { AssetPanel } from './AssetPanel';
 import { PropertiesPanel } from './PropertiesPanel';
 import { StatusBar } from './StatusBar';
@@ -8,10 +15,16 @@ import { Toolbar } from './Toolbar';
 
 export function StudioShell() {
   const drawerLayout = useDrawerLayout();
-  const [zoom, setZoom] = useState(1);
+  const [projectStore] = useState(() => createProjectStore(createDefaultProject()));
+  const [workspaceStore] = useState(() => createWorkspaceStore());
+  const projectState = useStore(projectStore);
+  const workspaceState = useStore(workspaceStore);
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const selectedItem = projectState.project.items.find((item) =>
+    workspaceState.selectedItemIds.includes(item.id),
+  );
 
   return (
     <div className="studio-shell">
@@ -22,7 +35,7 @@ export function StudioShell() {
           </span>
           <div>
             <h1>{strings.app.name}</h1>
-            <p>{strings.app.subtitle}</p>
+            <p>{projectState.project.name}</p>
           </div>
         </div>
         <span className="privacy-badge">
@@ -31,8 +44,12 @@ export function StudioShell() {
         </span>
       </header>
       <Toolbar
-        zoom={zoom}
-        onZoomChange={setZoom}
+        zoom={workspaceState.zoom}
+        canUndo={projectState.history.past.length > 0}
+        canRedo={projectState.history.future.length > 0}
+        onZoomChange={(zoom) => workspaceState.setZoom(zoom)}
+        onUndo={() => projectState.undo()}
+        onRedo={() => projectState.redo()}
         onToggleAssets={() => setAssetPanelOpen((open) => !open)}
         onToggleProperties={() => setPropertiesPanelOpen((open) => !open)}
       />
@@ -44,14 +61,22 @@ export function StudioShell() {
           onFiles={(nextFiles) => setFiles((current) => [...current, ...nextFiles])}
           onClose={() => setAssetPanelOpen(false)}
         />
-        <CanvasRegion zoom={zoom} />
+        <CanvasRegion projectState={projectState} workspaceState={workspaceState} />
         <PropertiesPanel
           open={propertiesPanelOpen}
           drawer={drawerLayout}
+          project={projectState.project}
+          {...(selectedItem !== undefined && { selectedItem })}
+          onChangeItemRect={(item, next) => {
+            if (!item.locked) projectState.setItemRect(item.id, next);
+          }}
           onClose={() => setPropertiesPanelOpen(false)}
         />
       </main>
-      <StatusBar />
+      <StatusBar
+        project={projectState.project}
+        {...(selectedItem !== undefined && { selectedItem })}
+      />
     </div>
   );
 }
@@ -72,17 +97,33 @@ function useDrawerLayout() {
   return matches;
 }
 
-function CanvasRegion({ zoom }: { zoom: number }) {
-  const [layers, setLayers] = useState({ trim: true, bleed: true, safe: true, marks: true });
-  const toggle = (layer: keyof typeof layers) =>
+function CanvasRegion({
+  projectState,
+  workspaceState,
+}: {
+  projectState: ProjectStoreState;
+  workspaceState: WorkspaceStoreState;
+}) {
+  const [layers, setLayers] = useState<LayerVisibility>({
+    trim: true,
+    bleed: true,
+    safe: true,
+    marks: true,
+  });
+  const paper = getPaperBoxMm(projectState.project.printProfile);
+  const toggle = (layer: keyof LayerVisibility) =>
     setLayers((current) => ({ ...current, [layer]: !current[layer] }));
+  const stageStyle = {
+    width: `${paper.width * 2 * workspaceState.zoom}px`,
+    height: `${paper.height * 2 * workspaceState.zoom}px`,
+  };
 
   return (
     <section className="canvas-region" role="region" aria-label={strings.canvas.title}>
       <div className="canvas-toolbar">
         <div>
-          <strong>{strings.canvas.document}</strong>
-          <span>210 × 297 mm</span>
+          <strong>{`${projectState.project.printProfile.paper.name} ${projectState.project.printProfile.orientation === 'portrait' ? '竖向' : '横向'}`}</strong>
+          <span>{`${paper.width} × ${paper.height} mm`}</span>
         </div>
         <div className="layer-toggles" aria-label="显示边界">
           {(
@@ -103,22 +144,27 @@ function CanvasRegion({ zoom }: { zoom: number }) {
       <div className="canvas-viewport">
         <div className="ruler ruler--horizontal" aria-hidden="true" />
         <div className="ruler ruler--vertical" aria-hidden="true" />
-        <div className="paper-stage" style={{ '--canvas-zoom': zoom } as React.CSSProperties}>
-          <svg
-            className="paper-sheet"
-            viewBox="0 0 210 297"
-            role="img"
-            aria-label={`${strings.canvas.paper} A4`}
-          >
-            <rect className="paper-box" x="0" y="0" width="210" height="297" />
-            <rect className="quality-box" x="3" y="3" width="204" height="291" />
-            <rect className="printable-box" x="3" y="3" width="204" height="291" />
-            <rect className="imposition-box" x="3" y="3" width="204" height="291" />
-          </svg>
-          <div className="canvas-empty-state">
-            <strong>{strings.canvas.emptyTitle}</strong>
-            <span>{strings.canvas.emptyHint}</span>
-          </div>
+        <div className="paper-stage" style={stageStyle}>
+          <EditorCanvas
+            project={projectState.project}
+            zoom={workspaceState.zoom}
+            layers={layers}
+            selectedItemIds={workspaceState.selectedItemIds}
+            onSelect={(ids) => workspaceState.selectItems(ids)}
+            onBeginMove={() => projectState.beginTransaction('move-items')}
+            onMove={(ids, dx, dy) => projectState.moveItems(ids, dx, dy)}
+            onCommitMove={() => projectState.commitTransaction()}
+            onCancelMove={() => projectState.cancelTransaction()}
+            onDelete={(ids) => projectState.deleteItems(ids)}
+            onUndo={() => projectState.undo()}
+            onRedo={() => projectState.redo()}
+          />
+          {projectState.project.items.length === 0 && (
+            <div className="canvas-empty-state">
+              <strong>{strings.canvas.emptyTitle}</strong>
+              <span>{strings.canvas.emptyHint}</span>
+            </div>
+          )}
         </div>
         <div className="canvas-legend" aria-hidden="true">
           <span className="legend-printable">{strings.canvas.printable}</span>
@@ -128,3 +174,7 @@ function CanvasRegion({ zoom }: { zoom: number }) {
     </section>
   );
 }
+
+export type StudioProjectStore = ReturnType<typeof createProjectStore>;
+export type StudioWorkspaceStore = ReturnType<typeof createWorkspaceStore>;
+export type StudioProject = ProjectDocument;

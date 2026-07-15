@@ -18,7 +18,11 @@ import { strings } from '@/app/i18n';
 
 interface ToolbarProps {
   zoom: number;
+  canUndo: boolean;
+  canRedo: boolean;
   onZoomChange: (zoom: number) => void;
+  onUndo: () => void;
+  onRedo: () => void;
   onToggleAssets: () => void;
   onToggleProperties: () => void;
 }
@@ -27,10 +31,12 @@ const IconButton = ({
   label,
   children,
   disabled = false,
+  onClick,
 }: {
   label: string;
   children: React.ReactNode;
   disabled?: boolean;
+  onClick?: () => void;
 }) => (
   <button
     className="tool-button"
@@ -38,12 +44,22 @@ const IconButton = ({
     aria-label={label}
     title={label}
     disabled={disabled}
+    onClick={onClick}
   >
     {children}
   </button>
 );
 
-export function Toolbar({ zoom, onZoomChange, onToggleAssets, onToggleProperties }: ToolbarProps) {
+export function Toolbar({
+  zoom,
+  canUndo,
+  canRedo,
+  onZoomChange,
+  onUndo,
+  onRedo,
+  onToggleAssets,
+  onToggleProperties,
+}: ToolbarProps) {
   return (
     <div className="project-toolbar" role="toolbar" aria-label={strings.toolbar.label}>
       <div className="toolbar-group mobile-panel-tools">
@@ -79,10 +95,10 @@ export function Toolbar({ zoom, onZoomChange, onToggleAssets, onToggleProperties
       </div>
       <span className="toolbar-divider" aria-hidden="true" />
       <div className="toolbar-group">
-        <IconButton label={strings.toolbar.undo} disabled>
+        <IconButton label={strings.toolbar.undo} disabled={!canUndo} onClick={onUndo}>
           <Undo2 size={17} />
         </IconButton>
-        <IconButton label={strings.toolbar.redo} disabled>
+        <IconButton label={strings.toolbar.redo} disabled={!canRedo} onClick={onRedo}>
           <Redo2 size={17} />
         </IconButton>
       </div>

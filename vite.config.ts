@@ -17,11 +17,13 @@ export default defineConfig({
     alias: {
       '@/app': sourceDirectory('app'),
       '@/components': sourceDirectory('components'),
+      '@/crop-marks': sourceDirectory('crop-marks'),
       '@/domain': sourceDirectory('domain'),
       '@/editor': sourceDirectory('editor'),
       '@/geometry': sourceDirectory('geometry'),
       '@/layout': sourceDirectory('layout'),
       '@/persistence': sourceDirectory('persistence'),
+      '@/presets': sourceDirectory('presets'),
       '@/rendering': sourceDirectory('rendering'),
       '@/export': sourceDirectory('export'),
       '@/workers': sourceDirectory('workers'),

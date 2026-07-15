@@ -19,6 +19,7 @@ import {
   replaceImpositionInsets,
   replacePrintProfile,
   resizeProjectItem,
+  setProjectItemRect,
   rotateProjectItems,
   updateItemBleed,
   updateImageCrop,
@@ -43,6 +44,7 @@ export interface ProjectStoreState {
   updateProject(label: string, updater: ProjectUpdater): void;
   moveItems(itemIds: readonly string[], dxMm: number, dyMm: number): void;
   resizeItem(itemId: string, size: { width: number; height: number }): void;
+  setItemRect(itemId: string, rect: { x: number; y: number; width: number; height: number }): void;
   rotateItems(itemIds: readonly string[]): void;
   addItem(item: ProductItem): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
@@ -130,6 +132,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('move-items', (project) => moveProjectItems(project, itemIds, dxMm, dyMm)),
       resizeItem: (itemId, size) =>
         apply('resize-item', (project) => resizeProjectItem(project, itemId, size)),
+      setItemRect: (itemId, rect) =>
+        apply('item-geometry', (project) => setProjectItemRect(project, itemId, rect)),
       rotateItems: (itemIds) =>
         apply('rotate-items', (project) => rotateProjectItems(project, itemIds)),
       addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),

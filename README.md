@@ -39,8 +39,17 @@ asset library, physical page workspace, page/item/export properties, and
 responsive side drawers. User-facing copy is centralized in the Simplified
 Chinese locale module. The existing 16-bit TIFF and ICC browser proof remains
 available from the properties panel.
+The central workspace now renders Paper, quality, Printable, Imposition,
+Bleed, Trim, Safe and shared crop-mark layers as independent SVG geometry
+derived from the validated millimetre document. A starter 100 x 148 mm product
+can be selected and dragged in one undoable transaction, nudged by 0.1 mm (or
+1 mm with Shift), deleted, and edited numerically. The properties and status
+surfaces read the same live Zustand project state, including exact output
+pixels and raw-memory estimates. Locked products reject destructive geometry
+commands.
 
-SVG product editing, automatic imposition UI, IndexedDB recovery wiring,
+Resize handles, multi-object marquee/alignment UI, automatic imposition UI,
+IndexedDB recovery wiring,
 colour-managed production export, and project packages remain in development
 and must not be treated as implemented yet.
 

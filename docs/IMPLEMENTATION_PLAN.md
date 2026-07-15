@@ -19,9 +19,9 @@ and creates a basic common-cut guillotine sequence. Double marks and advanced
 per-item collision treatment remain later work. The image placement resolver
 now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
-effective PPI quality thresholds. The first-delivery editor, full `RenderPlan`
-renderer, production encoders, and project packages remain targets rather than
-current capabilities. Transactional Zustand history now stores only validated
+effective PPI quality thresholds. The full `RenderPlan` renderer, production
+encoders, and project packages remain targets rather than current capabilities.
+Transactional Zustand history now stores only validated
 project snapshots, coalesces pointer interactions, supports required project
 commands, caps undo at 100 entries, and keeps workspace state separate.
 Versioned IndexedDB repositories now store validated projects and resource
@@ -37,6 +37,12 @@ project toolbar, resource library, physical page workspace, property tabs,
 light title/status surfaces, centralized Simplified Chinese copy, and inert
 off-canvas drawers below 900 px. The professional imaging proof remains
 available as an expandable property tool rather than occupying the editor.
+The workspace now renders Paper, quality, Printable, Imposition, Bleed, Trim,
+Safe, selection, and shared crop marks as independent SVG groups from live
+project data. Pointer coordinates map through a reversible CSS-to-millimetre
+transform; each drag is one transaction, keyboard nudges use 0.1/1 mm steps,
+and toolbar undo/redo restores the entire gesture. Page and selected-product
+properties plus export pixel/memory status are live rather than static.
 
 ## Execution waves
 

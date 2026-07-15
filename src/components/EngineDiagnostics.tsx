@@ -56,6 +56,7 @@ export function EngineDiagnostics() {
       <div
         className={`engine-proof-status engine-proof-status--${proof.status}`}
         aria-live="polite"
+        data-testid="proof-status"
       >
         {proof.status === 'running' && <LoaderCircle className="spinner" size={15} />}
         {proof.status === 'passed' && <CheckCircle2 size={15} />}
@@ -81,18 +82,30 @@ export function EngineDiagnostics() {
 
 function EngineReport({ report }: { report: VipsProofReport }) {
   return (
-    <div className="engine-report">
+    <div className="engine-report" data-testid="proof-details">
       <dl>
+        <div>
+          <dt>{strings.properties.engineVersion}</dt>
+          <dd>
+            libvips {report.engine.libvips} / Emscripten {report.engine.emscripten}
+          </dd>
+        </div>
         <div>
           <dt>{strings.properties.engineOutput}</dt>
           <dd>
             {report.output.width} × {report.output.height} px ·{' '}
-            {report.output.bitsPerSample.join('/')} bit
+            {report.output.bitsPerSample.join(' / ')} bit RGB
           </dd>
         </div>
         <div>
+          <dt>{strings.properties.engineCompression}</dt>
+          <dd>{report.output.compression}（Deflate）</dd>
+        </div>
+        <div>
           <dt>{strings.properties.enginePpi}</dt>
-          <dd>{report.output.ppiX.toFixed(0)} PPI</dd>
+          <dd>
+            {report.output.ppiX.toFixed(0)} × {report.output.ppiY.toFixed(0)} PPI
+          </dd>
         </div>
         <div>
           <dt>{strings.properties.engineIcc}</dt>

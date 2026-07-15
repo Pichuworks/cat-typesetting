@@ -1,19 +1,29 @@
 import { useState } from 'react';
 import { ChevronDown, Cpu, Info, X } from 'lucide-react';
 import { strings } from '@/app/i18n';
+import type { ProductItem, ProjectDocument } from '@/domain/project';
+import { getPrintableBoxMm } from '@/geometry/boxes';
 import { EngineDiagnostics } from './EngineDiagnostics';
 
 type PropertyTab = 'page' | 'item' | 'export';
 
+export interface PropertiesPanelProps {
+  open: boolean;
+  drawer: boolean;
+  project: ProjectDocument;
+  selectedItem?: ProductItem;
+  onChangeItemRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
+  onClose: () => void;
+}
+
 export function PropertiesPanel({
   open,
   drawer,
+  project,
+  selectedItem,
+  onChangeItemRect,
   onClose,
-}: {
-  open: boolean;
-  drawer: boolean;
-  onClose: () => void;
-}) {
+}: PropertiesPanelProps) {
   const [tab, setTab] = useState<PropertyTab>('page');
   const [engineOpen, setEngineOpen] = useState(false);
   const tabs: Array<{ id: PropertyTab; label: string }> = [
@@ -64,15 +74,18 @@ export function PropertiesPanel({
         role="tabpanel"
         aria-labelledby={`property-tab-${tab}`}
       >
-        {tab === 'page' && <PageProperties />}
-        {tab === 'item' && (
-          <div className="property-empty">
-            <Info size={22} />
-            <strong>{strings.properties.selectedNone}</strong>
-            <p>{strings.properties.selectedHint}</p>
-          </div>
-        )}
-        {tab === 'export' && <ExportProperties />}
+        {tab === 'page' && <PageProperties project={project} />}
+        {tab === 'item' &&
+          (selectedItem === undefined ? (
+            <div className="property-empty">
+              <Info size={22} />
+              <strong>{strings.properties.selectedNone}</strong>
+              <p>{strings.properties.selectedHint}</p>
+            </div>
+          ) : (
+            <ItemProperties item={selectedItem} onChangeRect={onChangeItemRect} />
+          ))}
+        {tab === 'export' && <ExportProperties project={project} />}
       </div>
       <button
         className="engine-summary"
@@ -81,7 +94,7 @@ export function PropertiesPanel({
         aria-label={
           engineOpen ? strings.properties.engineCollapse : strings.properties.engineExpand
         }
-        onClick={() => setEngineOpen((open) => !open)}
+        onClick={() => setEngineOpen((current) => !current)}
       >
         <Cpu size={17} />
         <span>
@@ -95,15 +108,17 @@ export function PropertiesPanel({
   );
 }
 
-function PageProperties() {
+function PageProperties({ project }: { project: ProjectDocument }) {
+  const printable = getPrintableBoxMm(project.printProfile);
+  const paper = project.printProfile.paper;
   return (
     <>
       <section className="property-section">
         <h3>{strings.properties.printCondition}</h3>
         <label className="field-stack">
           <span>{strings.properties.preset}</span>
-          <select defaultValue="p708">
-            <option value="p708">{strings.properties.p708}</option>
+          <select value={project.printProfile.id} onChange={() => undefined}>
+            <option value={project.printProfile.id}>{project.printProfile.name}</option>
           </select>
         </label>
         <p className="notice-text">
@@ -112,22 +127,83 @@ function PageProperties() {
         </p>
       </section>
       <section className="property-section property-grid">
-        <DataField label={strings.properties.paperSize} value="A4 · 210 × 297 mm" />
-        <DataField label={strings.properties.orientation} value={strings.properties.portrait} />
-        <DataField label={strings.properties.printableSize} value="204 × 291 mm" />
-        <DataField label={strings.properties.hardInsets} value="3 / 3 / 3 / 3 mm" />
-        <DataField label={strings.properties.impositionInsets} value="0 / 0 / 0 / 0 mm" />
+        <DataField
+          label={strings.properties.paperSize}
+          value={`${paper.name} · ${paper.widthMm} × ${paper.heightMm} mm`}
+        />
+        <DataField
+          label={strings.properties.orientation}
+          value={project.printProfile.orientation === 'portrait' ? '竖向' : '横向'}
+        />
+        <DataField
+          label={strings.properties.printableSize}
+          value={`${printable.width} × ${printable.height} mm`}
+        />
+        <DataField
+          label={strings.properties.hardInsets}
+          value={`${printable.y} / ${paper.widthMm - printable.x - printable.width} / ${paper.heightMm - printable.y - printable.height} / ${printable.x} mm`}
+        />
+        <DataField
+          label={strings.properties.impositionInsets}
+          value={Object.values(project.impositionInsetsMm).join(' / ') + ' mm'}
+        />
       </section>
     </>
   );
 }
 
-function ExportProperties() {
+function ItemProperties({
+  item,
+  onChangeRect,
+}: {
+  item: ProductItem;
+  onChangeRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
+}) {
+  const fields = [
+    ['x', strings.properties.x],
+    ['y', strings.properties.y],
+    ['width', strings.properties.width],
+    ['height', strings.properties.height],
+  ] as const;
+  return (
+    <section className="property-section">
+      <h3>{strings.properties.positionAndSize}</h3>
+      <div className="numeric-field-grid">
+        {fields.map(([field, label]) => (
+          <label className="numeric-field" key={`${item.id}-${field}`}>
+            <span>{label}</span>
+            <span>
+              <input
+                key={`${item.id}-${field}-${item.trimBoxMm[field]}`}
+                type="number"
+                step="0.1"
+                defaultValue={item.trimBoxMm[field]}
+                onBlur={(event) => {
+                  const value = event.currentTarget.valueAsNumber;
+                  if (Number.isFinite(value) && (field === 'x' || field === 'y' || value > 0)) {
+                    onChangeRect(item, { ...item.trimBoxMm, [field]: value });
+                  }
+                }}
+              />
+              <small>{strings.properties.millimetres}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <DataField label={strings.properties.locked} value={item.locked ? '是' : '否'} />
+    </section>
+  );
+}
+
+function ExportProperties({ project }: { project: ProjectDocument }) {
   return (
     <section className="property-section property-grid">
-      <DataField label={strings.properties.exportFormat} value="JPEG" />
-      <DataField label={strings.properties.exportPpi} value="600" />
-      <DataField label={strings.properties.outputPixels} value="4819 × 6874 px" />
+      <DataField
+        label={strings.properties.exportFormat}
+        value={project.export.format.toUpperCase()}
+      />
+      <DataField label={strings.properties.exportPpi} value={String(project.export.ppi)} />
+      <DataField label={strings.properties.outputPixels} value="见底部状态栏" />
     </section>
   );
 }

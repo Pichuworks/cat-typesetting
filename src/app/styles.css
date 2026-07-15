@@ -551,6 +551,17 @@ select:focus-visible {
   background: #fff;
 }
 
+.editor-canvas {
+  touch-action: none;
+  outline: 0;
+  user-select: none;
+}
+
+.editor-canvas:focus-visible {
+  outline: 2px solid rgba(63, 143, 159, 0.55);
+  outline-offset: 3px;
+}
+
 .paper-box {
   fill: #fff;
   stroke: #aebdc5;
@@ -577,6 +588,59 @@ select:focus-visible {
   stroke: var(--berry);
   stroke-width: 0.35;
   vector-effect: non-scaling-stroke;
+}
+
+.item-placeholder {
+  fill: #ffffff;
+  stroke: none;
+}
+
+.bleed-box {
+  fill: rgba(180, 72, 104, 0.06);
+  stroke: #c96d88;
+  stroke-width: 0.45;
+  stroke-dasharray: 1.5 0.8;
+  pointer-events: none;
+}
+
+.trim-box {
+  fill: none;
+  stroke: #26323d;
+  stroke-width: 0.55;
+  pointer-events: none;
+}
+
+.safe-box {
+  fill: none;
+  stroke: #5c9d7e;
+  stroke-width: 0.35;
+  stroke-dasharray: 1.2 0.8;
+  pointer-events: none;
+}
+
+.item-hit-target {
+  fill: transparent;
+  cursor: move;
+  pointer-events: all;
+}
+
+.product-item[data-locked='true'] .item-hit-target {
+  cursor: not-allowed;
+}
+
+.selection-box {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.1;
+  stroke-dasharray: 2 1;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.crop-mark {
+  stroke: #20272c;
+  fill: none;
+  pointer-events: none;
 }
 
 .canvas-empty-state {
@@ -736,6 +800,49 @@ select:focus-visible {
   font-family: var(--numeric);
   font-size: 9px;
   font-weight: 550;
+}
+
+.numeric-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.numeric-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.numeric-field > span:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+
+.numeric-field input {
+  min-width: 0;
+  height: 29px;
+  padding: 0 5px;
+  font-family: var(--numeric);
+  font-size: 9px;
+  border: 0;
+}
+
+.numeric-field small {
+  display: grid;
+  place-items: center;
+  color: var(--subtle);
+  background: var(--surface-alt);
+  border-left: 1px solid var(--line);
+  font-family: var(--numeric);
+  font-size: 8px;
 }
 
 .engine-summary {

@@ -33,7 +33,7 @@ export const moveProjectItems = (
   return {
     ...project,
     items: project.items.map((item) =>
-      ids.has(item.id)
+      ids.has(item.id) && !item.locked
         ? {
             ...item,
             trimBoxMm: moveRect(item.trimBoxMm, dxMm, dyMm),
@@ -65,7 +65,7 @@ export const resizeProjectItem = (
   return {
     ...project,
     items: project.items.map((item) => {
-      if (item.id !== itemId) return item;
+      if (item.id !== itemId || item.locked) return item;
       const trimBoxMm = { ...item.trimBoxMm, width: size.width, height: size.height };
       return {
         ...item,
@@ -78,6 +78,37 @@ export const resizeProjectItem = (
   };
 };
 
+export const setProjectItemRect = (
+  project: ProjectDocument,
+  itemId: string,
+  rect: RectMm,
+): ProjectDocument => {
+  if (
+    !Number.isFinite(rect.x) ||
+    !Number.isFinite(rect.y) ||
+    !Number.isFinite(rect.width) ||
+    !Number.isFinite(rect.height) ||
+    rect.width <= 0 ||
+    rect.height <= 0
+  ) {
+    throw new RangeError('Item rectangle must be finite with positive dimensions');
+  }
+  return {
+    ...project,
+    items: project.items.map((item) =>
+      item.id === itemId && !item.locked
+        ? {
+            ...item,
+            trimBoxMm: { ...rect },
+            ...(item.placement !== undefined && {
+              placement: { ...item.placement, frameMm: { ...rect } },
+            }),
+          }
+        : item,
+    ),
+  };
+};
+
 export const rotateProjectItems = (
   project: ProjectDocument,
   itemIds: readonly string[],
@@ -86,7 +117,7 @@ export const rotateProjectItems = (
   return {
     ...project,
     items: project.items.map((item) => {
-      if (!ids.has(item.id)) return item;
+      if (!ids.has(item.id) || item.locked) return item;
       const centerX = item.trimBoxMm.x + item.trimBoxMm.width / 2;
       const centerY = item.trimBoxMm.y + item.trimBoxMm.height / 2;
       const trimBoxMm = {
@@ -142,7 +173,10 @@ export const deleteProjectItems = (
   itemIds: readonly string[],
 ): ProjectDocument => {
   const ids = itemIdSet(itemIds);
-  return { ...project, items: project.items.filter((item) => !ids.has(item.id)) };
+  return {
+    ...project,
+    items: project.items.filter((item) => !ids.has(item.id) || item.locked),
+  };
 };
 
 export const replacePrintProfile = (
