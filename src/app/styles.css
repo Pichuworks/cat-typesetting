@@ -1102,6 +1102,14 @@ select:focus-visible {
   background: #fff0f3;
 }
 
+.studio-statusbar .status-message {
+  min-width: 0;
+  max-width: 280px;
+  overflow: hidden;
+  color: var(--berry-dark);
+  text-overflow: ellipsis;
+}
+
 .modal-backdrop {
   position: fixed;
   z-index: 50;

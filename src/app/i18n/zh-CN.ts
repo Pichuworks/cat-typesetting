@@ -164,6 +164,12 @@ export const zhCN = {
     verified: (width: number, height: number, ppi: number, bits: number) =>
       `已验证 ${width} × ${height} px · ${ppi} PPI · ${bits}-bit`,
   },
+  package: {
+    creating: '正在创建完整工程包',
+    created: '完整工程包已保存',
+    opening: '正在校验并打开工程包',
+    opened: '完整工程包已打开',
+  },
   status: {
     label: '项目状态',
     paper: 'A4 · 210 × 297 mm',

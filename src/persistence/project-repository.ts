@@ -2,7 +2,7 @@ import type { AssetRecord, IccProfileResource, ProjectDocument } from '@/domain/
 import { ProjectDocumentSchema } from '@/domain/project';
 import type { StudioDatabase } from './database';
 
-const CURRENT_PROJECT_KEY = 'current-project-id';
+export const CURRENT_PROJECT_KEY = 'current-project-id';
 
 export interface RestoredProject {
   project: ProjectDocument;

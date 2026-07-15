@@ -22,7 +22,8 @@ calibrated output pixel boundaries, image source/destination/clip rectangles,
 ICC resource selection, crop-mark snapping, draw order, PPI/containment
 preflight, and peak-memory estimates before a worker starts. The disposable
 production worker and unified verified JPEG/16-bit TIFF adapters are complete;
-project packages and an OPFS streaming target remain targets.
+complete validated project packages are also implemented. An OPFS streaming
+target remains a later task.
 The JPEG metadata adapter now replaces conflicting JFIF/EXIF density fields,
 preserves unrelated APP segments and scan bytes, and independently verifies
 that both representations match the requested integer PPI.
@@ -64,6 +65,12 @@ facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real
 local image through float XYZ D50 into both JPEG and 16-bit TIFF and reparse the
 output metadata.
+The Open/Save commands now round-trip `.imposition.zip` files containing the
+validated project, byte-identical originals, ICC profiles, and available WebP
+previews. Import rejects unsafe ZIP paths, duplicate or undeclared entries,
+size/compression anomalies, mapping mismatches, and digest failures before one
+transaction installs the project. Browser coverage clears IndexedDB and
+reopens the downloaded package.
 
 ## Execution waves
 

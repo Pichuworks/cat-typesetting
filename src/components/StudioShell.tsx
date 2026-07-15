@@ -16,6 +16,17 @@ import { PropertiesPanel } from './PropertiesPanel';
 import { StatusBar } from './StatusBar';
 import { Toolbar } from './Toolbar';
 
+const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
+
+const downloadProjectPackage = (project: ProjectDocument, blob: Blob) => {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${safeFileName(project.name) || 'imposition'}.imposition.zip`;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
 export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?: boolean }) {
   const drawerLayout = useDrawerLayout();
   const [projectStore] = useState(() => createProjectStore(createDefaultProject()));
@@ -23,6 +34,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const projectState = useStore(projectStore);
   const workspaceState = useStore(workspaceStore);
   const runtime = useStudioRuntime(projectStore, persistenceEnabled);
+  const runtimeMessage = runtime.packageMessage ?? runtime.message;
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
   const [impositionOpen, setImpositionOpen] = useState(false);
@@ -80,6 +92,18 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onToggleAssets={() => setAssetPanelOpen((open) => !open)}
         onToggleProperties={() => setPropertiesPanelOpen((open) => !open)}
         onExport={() => setExportOpen(true)}
+        projectFileBusy={runtime.packageBusy}
+        onNewProject={() => {
+          runtime.clearRuntimeResources();
+          projectState.replaceProject(createDefaultProject());
+          workspaceState.selectItems([]);
+        }}
+        onOpenProject={(file) => void runtime.openPackage(file)}
+        onSaveProject={() => {
+          void runtime.createPackage(projectState.project).then((blob) => {
+            if (blob !== undefined) downloadProjectPackage(projectState.project, blob);
+          });
+        }}
       />
       <main className="studio-workspace" aria-label={strings.app.name}>
         <AssetPanel
@@ -113,6 +137,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         project={projectState.project}
         persistenceLifecycle={runtime.lifecycle}
         {...(selectedItem !== undefined && { selectedItem })}
+        {...(runtimeMessage !== undefined && { message: runtimeMessage })}
       />
       {impositionOpen && (
         <ImpositionDialog

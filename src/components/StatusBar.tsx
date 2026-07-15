@@ -10,10 +10,12 @@ export function StatusBar({
   project,
   selectedItem,
   persistenceLifecycle,
+  message,
 }: {
   project: ProjectDocument;
   selectedItem?: ProductItem;
   persistenceLifecycle?: 'disabled' | 'initializing' | 'ready' | 'error';
+  message?: string;
 }) {
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
@@ -51,6 +53,7 @@ export function StatusBar({
               : strings.status.localError}
         </span>
       )}
+      {message !== undefined && <span className="status-message">{message}</span>}
       <span className="status-fit">
         <CheckCircle2 size={13} /> {strings.status.fit}
       </span>

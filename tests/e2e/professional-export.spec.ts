@@ -13,7 +13,7 @@ test('renders a local image through float XYZ to verified JPEG and 16-bit TIFF',
 }) => {
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[accept*="image/jpeg"]').setInputFiles({
     name: 'gray-proof.png',
     mimeType: 'image/png',
     buffer: grayAlphaPng,

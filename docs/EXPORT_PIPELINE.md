@@ -120,10 +120,12 @@ materializing multiple full byte arrays. If synchronous OPFS is unavailable,
 safe contiguous WASM/output/Blob memory budget. Target selection must not alter
 bit depth, ICC handling, PPI, or geometry.
 
-Complete project packages use a related resource strategy: stream ZIP entries
-to File System Access/OPFS where available, preserve original asset bytes, and
-store referenced ICC profiles by SHA-256. Blob download is a compatibility
-package target only after its additional memory cost passes preflight.
+Complete project packages preserve original asset bytes and referenced ICC
+profiles with a versioned SHA-256 manifest. The current implementation uses
+asynchronous fflate workers and a Blob download compatibility target, with ZIP
+directory limits checked before decompression and full manifest verification
+before atomic IndexedDB installation. Streaming ZIP entries to File System
+Access/OPFS remains the large-package extension target.
 
 ## Memory estimation and limits
 

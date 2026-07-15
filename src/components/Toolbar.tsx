@@ -14,6 +14,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { strings } from '@/app/i18n';
 
 interface ToolbarProps {
@@ -27,6 +28,10 @@ interface ToolbarProps {
   onToggleAssets: () => void;
   onToggleProperties: () => void;
   onExport: () => void;
+  onNewProject: () => void;
+  onOpenProject: (file: File) => void;
+  onSaveProject: () => void;
+  projectFileBusy: boolean;
 }
 
 const IconButton = ({
@@ -63,7 +68,12 @@ export function Toolbar({
   onToggleAssets,
   onToggleProperties,
   onExport,
+  onNewProject,
+  onOpenProject,
+  onSaveProject,
+  projectFileBusy,
 }: ToolbarProps) {
+  const packageInput = useRef<HTMLInputElement>(null);
   return (
     <div className="project-toolbar" role="toolbar" aria-label={strings.toolbar.label}>
       <div className="toolbar-group mobile-panel-tools">
@@ -87,13 +97,36 @@ export function Toolbar({
         </button>
       </div>
       <div className="toolbar-group">
-        <IconButton label={strings.toolbar.newProject}>
+        <IconButton
+          label={strings.toolbar.newProject}
+          disabled={projectFileBusy}
+          onClick={onNewProject}
+        >
           <FilePlus2 size={17} />
         </IconButton>
-        <IconButton label={strings.toolbar.openProject}>
+        <IconButton
+          label={strings.toolbar.openProject}
+          disabled={projectFileBusy}
+          onClick={() => packageInput.current?.click()}
+        >
           <FolderOpen size={17} />
         </IconButton>
-        <IconButton label={strings.toolbar.saveProject}>
+        <input
+          ref={packageInput}
+          hidden
+          type="file"
+          accept=".imposition.zip,application/zip"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file !== undefined) onOpenProject(file);
+            event.currentTarget.value = '';
+          }}
+        />
+        <IconButton
+          label={strings.toolbar.saveProject}
+          disabled={projectFileBusy}
+          onClick={onSaveProject}
+        >
           <Save size={17} />
         </IconButton>
       </div>

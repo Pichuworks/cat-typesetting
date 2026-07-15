@@ -77,10 +77,18 @@ JPEG or verified 16-bit RGB Deflate TIFF. Both adapters consume the same
 black-point compensation setting. Cancellation terminates the worker without
 mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
 depth, compression, and ICC metadata.
+The Open and Save project commands now round-trip complete `.imposition.zip`
+packages. A versioned manifest records every project, original image, ICC, and
+optional preview entry with byte length, MIME type, resource mapping, and
+SHA-256. Package opening validates ZIP paths, duplicate names, entry and total
+sizes, compression ratios, local/central header agreement, manifest coverage,
+resource mappings, and digests before one IndexedDB transaction installs the
+package and replaces the current project. A browser test clears IndexedDB and
+restores the full project from the downloaded package.
 
 Resize handles, multi-object marquee/alignment UI, maximum-quantity and
-mixed-size workflow UI, bleed-aware image-content extension, OPFS streaming
-targets, and project packages remain in development
+mixed-size workflow UI, bleed-aware image-content extension, and OPFS streaming
+targets remain in development
 and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can

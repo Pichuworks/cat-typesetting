@@ -138,13 +138,14 @@ professional worker and will serve fonts, icons, workers, WASM, profiles, and
 fixtures from the same origin. Runtime application code must not call remote
 storage, analytics, telemetry, font, or image-processing services.
 
-Complete `.imposition.zip` packages will carry `project.json`, byte-identical
+Complete `.imposition.zip` packages carry `project.json`, byte-identical
 original assets, content-addressed ICC resources, and optional non-authoritative
 previews. Package opening is staged and transactional: validation failure must
 leave the current project and its resource registry unchanged.
-[Task 21's package security contract](superpowers/plans/2026-07-15-print-imposition-studio.md#task-21-implement-complete-reusable-project-packages)
-defines path traversal, duplicate-path, entry-count, declared-size,
-compression-ratio, digest, and staging checks that preserve this invariant.
+The package reader checks path traversal, duplicate paths, local/central ZIP
+header agreement, encryption and ZIP64 exclusions, entry count, declared size,
+compression ratio, manifest coverage, resource mappings, and SHA-256 before an
+atomic IndexedDB transaction installs any entry.
 
 ## Implementation status
 
@@ -152,6 +153,7 @@ The strict domain, geometry, fixed-size layout, crop-mark, SVG editor,
 IndexedDB asset recovery, immutable RenderPlan, and unified JPEG/TIFF worker
 paths are implemented and covered by unit or browser tests. The current TIFF
 adapter uses an in-memory target guarded by a conservative preflight budget.
-Transactional `.imposition.zip` packages, OPFS streaming targets, PNG/PDF
-adapters, mixed-size packing, and the remaining advanced editor tools are not
-yet implemented.
+Transactional `.imposition.zip` packages are implemented with asynchronous
+fflate compression and decompression. They still use an in-memory compatibility
+target; OPFS streaming targets, PNG/PDF adapters, mixed-size packing, and the
+remaining advanced editor tools are not yet implemented.

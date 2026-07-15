@@ -3,6 +3,12 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createProjectAutosave, type PersistenceError } from '@/persistence/autosave';
 import { openStudioDatabase, type StudioDatabase } from '@/persistence/database';
 import { loadCurrentProject, saveCurrentProject } from '@/persistence/project-repository';
+import { strings } from './i18n';
+import {
+  createDatabasePackageResourceReader,
+  installProjectPackage,
+} from '@/persistence/package-repository';
+import type { ProjectDocument } from '@/domain/project';
 import { createDatabaseAssetImportRepositories, importAsset } from './assets/import-assets';
 import { restoreRuntimeAssetPreviews } from './assets/restore-previews';
 import { RuntimeAssetRegistry, type RuntimeAssetPreview } from './assets/runtime-registry';
@@ -13,8 +19,13 @@ export interface StudioRuntimeState {
   previews: Readonly<Record<string, RuntimeAssetPreview>>;
   importing: { completed: number; total: number; fileName: string } | undefined;
   message: string | undefined;
+  packageMessage: string | undefined;
   importFiles: (files: readonly File[]) => Promise<void>;
   cancelImport: () => void;
+  packageBusy: boolean;
+  createPackage: (project: ProjectDocument) => Promise<Blob | undefined>;
+  openPackage: (file: File) => Promise<void>;
+  clearRuntimeResources: () => void;
 }
 
 export function useStudioRuntime(
@@ -28,6 +39,8 @@ export function useStudioRuntime(
   const [previews, setPreviews] = useState<Record<string, RuntimeAssetPreview>>({});
   const [importing, setImporting] = useState<StudioRuntimeState['importing']>();
   const [message, setMessage] = useState<string>();
+  const [packageMessage, setPackageMessage] = useState<string>();
+  const [packageBusy, setPackageBusy] = useState(false);
   const [registry] = useState(() => new RuntimeAssetRegistry());
   const importController = useRef<AbortController | undefined>(undefined);
 
@@ -126,12 +139,66 @@ export function useStudioRuntime(
     [database, projectStore, registry],
   );
 
+  const createPackage = useCallback(
+    async (project: ProjectDocument) => {
+      if (database === undefined) return undefined;
+      setPackageBusy(true);
+      setPackageMessage(strings.package.creating);
+      try {
+        const { exportProjectPackage } = await import('@/persistence/project-package');
+        const blob = await exportProjectPackage(
+          project,
+          createDatabasePackageResourceReader(database),
+        );
+        setPackageMessage(strings.package.created);
+        return blob;
+      } catch (error) {
+        setPackageMessage(error instanceof Error ? error.message : String(error));
+        return undefined;
+      } finally {
+        setPackageBusy(false);
+      }
+    },
+    [database],
+  );
+
+  const openPackage = useCallback(
+    async (file: File) => {
+      if (database === undefined) return;
+      setPackageBusy(true);
+      setPackageMessage(strings.package.opening);
+      try {
+        const { importProjectPackage } = await import('@/persistence/project-package');
+        const imported = await importProjectPackage(file);
+        await installProjectPackage(database, imported);
+        registry.clear();
+        projectStore.getState().replaceProject(imported.project);
+        const restored = await restoreRuntimeAssetPreviews(database, imported.project, registry);
+        setPreviews(restored);
+        setPackageMessage(strings.package.opened);
+      } catch (error) {
+        setPackageMessage(error instanceof Error ? error.message : String(error));
+      } finally {
+        setPackageBusy(false);
+      }
+    },
+    [database, projectStore, registry],
+  );
+
   return {
     lifecycle,
     previews,
     importing,
     message,
+    packageMessage,
     importFiles,
     cancelImport: () => importController.current?.abort(),
+    packageBusy,
+    createPackage,
+    openPackage,
+    clearRuntimeResources: () => {
+      registry.clear();
+      setPreviews({});
+    },
   };
 }
