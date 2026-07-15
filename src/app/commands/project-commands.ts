@@ -1,0 +1,181 @@
+import type { InsetsMm, RectMm } from '@/domain/common';
+import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
+import type { PrintConditionProfile } from '@/domain/print-profile';
+import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
+
+const itemIdSet = (itemIds: readonly string[]) => new Set(itemIds);
+
+const moveRect = (rect: RectMm, dxMm: number, dyMm: number): RectMm => ({
+  ...rect,
+  x: rect.x + dxMm,
+  y: rect.y + dyMm,
+});
+
+const requireFinite = (value: number, label: string) => {
+  if (!Number.isFinite(value)) throw new RangeError(`${label} must be finite`);
+};
+
+export const moveProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  dxMm: number,
+  dyMm: number,
+): ProjectDocument => {
+  requireFinite(dxMm, 'Horizontal move');
+  requireFinite(dyMm, 'Vertical move');
+  const ids = itemIdSet(itemIds);
+  return {
+    ...project,
+    items: project.items.map((item) =>
+      ids.has(item.id)
+        ? {
+            ...item,
+            trimBoxMm: moveRect(item.trimBoxMm, dxMm, dyMm),
+            ...(item.placement !== undefined && {
+              placement: {
+                ...item.placement,
+                frameMm: moveRect(item.placement.frameMm, dxMm, dyMm),
+              },
+            }),
+          }
+        : item,
+    ),
+  };
+};
+
+export const resizeProjectItem = (
+  project: ProjectDocument,
+  itemId: string,
+  size: { width: number; height: number },
+): ProjectDocument => {
+  if (
+    !Number.isFinite(size.width) ||
+    !Number.isFinite(size.height) ||
+    size.width <= 0 ||
+    size.height <= 0
+  ) {
+    throw new RangeError('Item dimensions must be finite and positive');
+  }
+  return {
+    ...project,
+    items: project.items.map((item) => {
+      if (item.id !== itemId) return item;
+      const trimBoxMm = { ...item.trimBoxMm, width: size.width, height: size.height };
+      return {
+        ...item,
+        trimBoxMm,
+        ...(item.placement !== undefined && {
+          placement: { ...item.placement, frameMm: { ...trimBoxMm } },
+        }),
+      };
+    }),
+  };
+};
+
+export const rotateProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+): ProjectDocument => {
+  const ids = itemIdSet(itemIds);
+  return {
+    ...project,
+    items: project.items.map((item) => {
+      if (!ids.has(item.id)) return item;
+      const centerX = item.trimBoxMm.x + item.trimBoxMm.width / 2;
+      const centerY = item.trimBoxMm.y + item.trimBoxMm.height / 2;
+      const trimBoxMm = {
+        x: centerX - item.trimBoxMm.height / 2,
+        y: centerY - item.trimBoxMm.width / 2,
+        width: item.trimBoxMm.height,
+        height: item.trimBoxMm.width,
+      };
+      return {
+        ...item,
+        trimBoxMm,
+        ...(item.placement !== undefined && {
+          placement: {
+            ...item.placement,
+            frameMm: { ...trimBoxMm },
+            rotationDeg: ((item.placement.rotationDeg + 90) % 360) as 0 | 90 | 180 | 270,
+          },
+        }),
+      };
+    }),
+  };
+};
+
+export const addProjectItem = (project: ProjectDocument, item: ProductItem): ProjectDocument => ({
+  ...project,
+  items: [...project.items, item],
+});
+
+export const deleteProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+): ProjectDocument => {
+  const ids = itemIdSet(itemIds);
+  return { ...project, items: project.items.filter((item) => !ids.has(item.id)) };
+};
+
+export const replacePrintProfile = (
+  project: ProjectDocument,
+  printProfile: PrintConditionProfile,
+): ProjectDocument => ({ ...project, printProfile });
+
+export const replaceCropMarks = (
+  project: ProjectDocument,
+  cropMarks: CropMarkSpec,
+): ProjectDocument => ({ ...project, cropMarks });
+
+export const replaceImpositionInsets = (
+  project: ProjectDocument,
+  impositionInsetsMm: InsetsMm,
+): ProjectDocument => ({ ...project, impositionInsetsMm: { ...impositionInsetsMm } });
+
+export const updateItemBleed = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  bleedInsetsMm: InsetsMm,
+): ProjectDocument => {
+  const ids = itemIdSet(itemIds);
+  return {
+    ...project,
+    items: project.items.map((item) =>
+      ids.has(item.id) ? { ...item, bleedInsetsMm: { ...bleedInsetsMm } } : item,
+    ),
+  };
+};
+
+export const updateImageCrop = (
+  project: ProjectDocument,
+  itemId: string,
+  crop: NormalizedCrop,
+): ProjectDocument => ({
+  ...project,
+  items: project.items.map((item) =>
+    item.id === itemId && item.placement !== undefined
+      ? { ...item, placement: { ...item.placement, crop: { ...crop } } }
+      : item,
+  ),
+});
+
+export const applyLayoutToProject = (
+  project: ProjectDocument,
+  result: LayoutResult,
+): ProjectDocument => {
+  const placements = new Map(result.placements.map((placement) => [placement.itemId, placement]));
+  return {
+    ...project,
+    items: project.items.map((item) => {
+      const placement = placements.get(item.id);
+      if (placement === undefined) return item;
+      return {
+        ...item,
+        trimBoxMm: { ...placement.rectMm },
+        ...(item.placement !== undefined && {
+          placement: { ...item.placement, frameMm: { ...placement.rectMm } },
+        }),
+      };
+    }),
+  };
+};

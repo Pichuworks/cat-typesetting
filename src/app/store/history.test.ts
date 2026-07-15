@@ -1,0 +1,103 @@
+import { ProjectDocumentSchema } from '@/domain/project';
+import { layoutFixedSize } from '../../layout/fixed-size';
+import { makeProject } from '../../tests/builders';
+import { describe, expect, test } from 'vitest';
+import { HISTORY_LIMIT } from './history';
+import { createProjectStore } from './project-store';
+import { createWorkspaceStore } from './workspace-store';
+
+const findItem = (store: ReturnType<typeof createProjectStore>, itemId: string) => {
+  const item = store.getState().project.items.find((candidate) => candidate.id === itemId);
+  if (item === undefined) throw new Error(`Missing test item ${itemId}`);
+  return item;
+};
+
+test('coalesces a drag into one undo entry', () => {
+  const store = createProjectStore(makeProject());
+  const initialX = findItem(store, 'item-1').trimBoxMm.x;
+  store.getState().beginTransaction('move-items');
+  store.getState().moveItems(['item-1'], 0.1, 0);
+  store.getState().moveItems(['item-1'], 0.2, 0);
+  store.getState().commitTransaction();
+  expect(store.getState().history.past).toHaveLength(1);
+  expect(findItem(store, 'item-1').trimBoxMm.x).toBeCloseTo(initialX + 0.3, 10);
+  store.getState().undo();
+  expect(findItem(store, 'item-1').trimBoxMm.x).toBe(initialX);
+  store.getState().redo();
+  expect(findItem(store, 'item-1').trimBoxMm.x).toBeCloseTo(initialX + 0.3, 10);
+});
+
+test('cancels a transaction without adding history', () => {
+  const store = createProjectStore(makeProject());
+  const initial = findItem(store, 'item-1').trimBoxMm;
+  store.getState().beginTransaction('resize-item');
+  store.getState().resizeItem('item-1', { width: 120, height: 160 });
+  store.getState().cancelTransaction();
+  expect(store.getState().history.past).toHaveLength(0);
+  expect(findItem(store, 'item-1').trimBoxMm).toEqual(initial);
+});
+
+test('discards redo history after a new edit', () => {
+  const store = createProjectStore(makeProject());
+  store.getState().moveItems(['item-1'], 1, 0);
+  store.getState().moveItems(['item-1'], 1, 0);
+  store.getState().undo();
+  expect(store.getState().history.future).toHaveLength(1);
+  store.getState().resizeItem('item-1', { width: 110, height: 140 });
+  expect(store.getState().history.future).toHaveLength(0);
+});
+
+test('caps validated project snapshots at the history limit', () => {
+  const store = createProjectStore(makeProject());
+  for (let index = 0; index < HISTORY_LIMIT + 20; index += 1) {
+    store.getState().moveItems(['item-1'], 0.1, 0);
+  }
+  expect(store.getState().history.past).toHaveLength(HISTORY_LIMIT);
+  expect(ProjectDocumentSchema.safeParse(store.getState().project).success).toBe(true);
+  expect(
+    store
+      .getState()
+      .history.past.every((entry) => ProjectDocumentSchema.safeParse(entry.project).success),
+  ).toBe(true);
+});
+
+describe('undoable project commands', () => {
+  test('records required project commands independently', () => {
+    const store = createProjectStore(makeProject());
+    const initial = store.getState().project;
+    store.getState().setCropMarks({ ...initial.cropMarks, lengthMm: 4 });
+    store.getState().setImageCrop('item-1', { x: 0.1, y: 0.1, width: 0.8, height: 0.8 });
+    store.getState().setPrintProfile({ ...initial.printProfile, name: 'Measured P708' });
+    store.getState().setItemBleed(['item-1'], { top: 2, right: 2, bottom: 2, left: 2 });
+    store.getState().setImpositionInsets({ top: 1, right: 1, bottom: 1, left: 1 });
+    store.getState().rotateItems(['item-1']);
+    store.getState().applyLayout(
+      layoutFixedSize({
+        boundsMm: { x: 3, y: 3, width: 204, height: 291 },
+        trimWidthMm: 100,
+        trimHeightMm: 148,
+        quantity: 1,
+        gapMm: 0,
+        allowRotation: false,
+        allowScaleDown: false,
+      }),
+    );
+    store.getState().addItem({ ...initial.items[0]!, id: 'item-2', name: 'Second' });
+    store.getState().deleteItems(['item-2']);
+    expect(store.getState().history.past).toHaveLength(9);
+    for (let index = 0; index < 9; index += 1) store.getState().undo();
+    expect(store.getState().project).toEqual(initial);
+  });
+});
+
+test('keeps workspace-only state outside project history', () => {
+  const projectStore = createProjectStore(makeProject());
+  const workspaceStore = createWorkspaceStore();
+  workspaceStore.getState().selectItems(['item-1']);
+  workspaceStore.getState().setZoom(1.5);
+  workspaceStore
+    .getState()
+    .setExportProgress({ status: 'running', progress: 0.4, stage: 'encode' });
+  expect(projectStore.getState().history.past).toHaveLength(0);
+  expect(workspaceStore.getState()).toMatchObject({ selectedItemIds: ['item-1'], zoom: 1.5 });
+});

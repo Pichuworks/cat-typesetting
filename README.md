@@ -22,7 +22,10 @@ plan. Image placement resolves contain, cover, explicit stretch, 100% pixel,
 and embedded-physical-size modes through a shared rotation-aware transform;
 effective PPI uses the visible source pixels and placed millimetres. A physical
 size request without usable embedded PPI fails explicitly. These foundations
-are not yet the full editor, document renderer, or export UI.
+also include a transactional Zustand project store: drag updates coalesce into
+one validated snapshot, undo/redo is capped at 100 entries, and workspace-only
+selection, zoom, and export progress stay outside project history. They are not
+yet the full editor, document renderer, or export UI.
 
 Product editing, asset import, automatic imposition, IndexedDB recovery,
 colour-managed production export, and project packages remain in development

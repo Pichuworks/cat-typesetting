@@ -1,0 +1,183 @@
+import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
+import type { InsetsMm } from '@/domain/common';
+import type { PrintConditionProfile } from '@/domain/print-profile';
+import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
+import { createStore } from 'zustand/vanilla';
+import {
+  addProjectItem,
+  applyLayoutToProject,
+  deleteProjectItems,
+  moveProjectItems,
+  replaceCropMarks,
+  replaceImpositionInsets,
+  replacePrintProfile,
+  resizeProjectItem,
+  rotateProjectItems,
+  updateItemBleed,
+  updateImageCrop,
+} from '../commands/project-commands';
+import {
+  appendPastEntry,
+  createProjectSnapshot,
+  projectsEqual,
+  type ProjectHistory,
+  type ProjectTransaction,
+} from './history';
+
+type ProjectUpdater = (project: ProjectDocument) => ProjectDocument;
+
+export interface ProjectStoreState {
+  project: ProjectDocument;
+  history: ProjectHistory;
+  transaction: ProjectTransaction | undefined;
+  beginTransaction(label: string): void;
+  commitTransaction(): void;
+  cancelTransaction(): void;
+  updateProject(label: string, updater: ProjectUpdater): void;
+  moveItems(itemIds: readonly string[], dxMm: number, dyMm: number): void;
+  resizeItem(itemId: string, size: { width: number; height: number }): void;
+  rotateItems(itemIds: readonly string[]): void;
+  addItem(item: ProductItem): void;
+  deleteItems(itemIds: readonly string[]): void;
+  setPrintProfile(profile: PrintConditionProfile): void;
+  setCropMarks(spec: CropMarkSpec): void;
+  setImpositionInsets(insets: InsetsMm): void;
+  setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
+  setImageCrop(itemId: string, crop: NormalizedCrop): void;
+  applyLayout(result: LayoutResult): void;
+  undo(): void;
+  redo(): void;
+  replaceProject(project: ProjectDocument): void;
+}
+
+const requireLabel = (label: string) => {
+  const normalized = label.trim();
+  if (normalized.length === 0) throw new RangeError('History label must not be empty');
+  return normalized;
+};
+
+export const createProjectStore = (initialProject: ProjectDocument) =>
+  createStore<ProjectStoreState>((set, get) => {
+    const apply = (label: string, updater: ProjectUpdater) => {
+      const state = get();
+      const project = createProjectSnapshot(updater(state.project));
+      if (projectsEqual(project, state.project)) return;
+      if (state.transaction !== undefined) {
+        set({ project });
+        return;
+      }
+      set({
+        project,
+        history: {
+          past: appendPastEntry(state.history.past, {
+            label: requireLabel(label),
+            project: createProjectSnapshot(state.project),
+          }),
+          future: [],
+        },
+      });
+    };
+
+    return {
+      project: createProjectSnapshot(initialProject),
+      history: { past: [], future: [] },
+      transaction: undefined,
+      beginTransaction(label) {
+        const state = get();
+        if (state.transaction !== undefined)
+          throw new Error('A project transaction is already active');
+        set({
+          transaction: {
+            label: requireLabel(label),
+            before: createProjectSnapshot(state.project),
+          },
+        });
+      },
+      commitTransaction() {
+        const state = get();
+        const transaction = state.transaction;
+        if (transaction === undefined) return;
+        if (projectsEqual(transaction.before, state.project)) {
+          set({ transaction: undefined });
+          return;
+        }
+        set({
+          transaction: undefined,
+          history: {
+            past: appendPastEntry(state.history.past, {
+              label: transaction.label,
+              project: transaction.before,
+            }),
+            future: [],
+          },
+        });
+      },
+      cancelTransaction() {
+        const transaction = get().transaction;
+        if (transaction === undefined) return;
+        set({ project: transaction.before, transaction: undefined });
+      },
+      updateProject: apply,
+      moveItems: (itemIds, dxMm, dyMm) =>
+        apply('move-items', (project) => moveProjectItems(project, itemIds, dxMm, dyMm)),
+      resizeItem: (itemId, size) =>
+        apply('resize-item', (project) => resizeProjectItem(project, itemId, size)),
+      rotateItems: (itemIds) =>
+        apply('rotate-items', (project) => rotateProjectItems(project, itemIds)),
+      addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),
+      deleteItems: (itemIds) =>
+        apply('delete-items', (project) => deleteProjectItems(project, itemIds)),
+      setPrintProfile: (profile) =>
+        apply('print-profile', (project) => replacePrintProfile(project, profile)),
+      setCropMarks: (spec) => apply('crop-marks', (project) => replaceCropMarks(project, spec)),
+      setImpositionInsets: (insets) =>
+        apply('imposition-insets', (project) => replaceImpositionInsets(project, insets)),
+      setItemBleed: (itemIds, insets) =>
+        apply('item-bleed', (project) => updateItemBleed(project, itemIds, insets)),
+      setImageCrop: (itemId, crop) =>
+        apply('image-crop', (project) => updateImageCrop(project, itemId, crop)),
+      applyLayout: (result) =>
+        apply('automatic-layout', (project) => applyLayoutToProject(project, result)),
+      undo() {
+        const state = get();
+        if (state.transaction !== undefined)
+          throw new Error('Cannot undo during a project transaction');
+        const entry = state.history.past.at(-1);
+        if (entry === undefined) return;
+        set({
+          project: createProjectSnapshot(entry.project),
+          history: {
+            past: state.history.past.slice(0, -1),
+            future: [
+              ...state.history.future,
+              { label: entry.label, project: createProjectSnapshot(state.project) },
+            ],
+          },
+        });
+      },
+      redo() {
+        const state = get();
+        if (state.transaction !== undefined)
+          throw new Error('Cannot redo during a project transaction');
+        const entry = state.history.future.at(-1);
+        if (entry === undefined) return;
+        set({
+          project: createProjectSnapshot(entry.project),
+          history: {
+            past: appendPastEntry(state.history.past, {
+              label: entry.label,
+              project: createProjectSnapshot(state.project),
+            }),
+            future: state.history.future.slice(0, -1),
+          },
+        });
+      },
+      replaceProject(project) {
+        set({
+          project: createProjectSnapshot(project),
+          history: { past: [], future: [] },
+          transaction: undefined,
+        });
+      },
+    };
+  });

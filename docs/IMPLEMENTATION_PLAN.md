@@ -8,7 +8,7 @@ in four execution waves.
 
 ## Current position
 
-Foundation tasks 1 through 9 are complete. The strict scaffold, schemas,
+Foundation tasks 1 through 10 are complete. The strict scaffold, schemas,
 millimetre geometry, editable example profiles, and professional browser
 imaging capability gate have automated evidence. Deterministic fixed-size
 layout now covers explicit scale diagnostics, mixed small-quantity rotations,
@@ -21,7 +21,9 @@ now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
 effective PPI quality thresholds. The first-delivery editor, full `RenderPlan`
 renderer, production encoders, and project packages remain targets rather than
-current capabilities.
+current capabilities. Transactional Zustand history now stores only validated
+project snapshots, coalesces pointer interactions, supports required project
+commands, caps undo at 100 entries, and keeps workspace state separate.
 
 ## Execution waves
 
