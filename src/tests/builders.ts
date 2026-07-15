@@ -69,9 +69,9 @@ export const defaultCropMarks = (): CropMarkSpec => ({
   strategy: 'auto',
   style: 'single',
   lengthMm: 5,
-  offsetMm: 2,
-  clearanceMm: 1,
-  strokeMm: 0.2,
+  offsetMm: 3,
+  clearanceMm: 0,
+  strokeMm: 0.1,
   colorMode: 'neutral-black',
   reserveSpace: 'automatic',
   collisionPolicy: 'switch-to-shared',
@@ -87,10 +87,11 @@ export const defaultExportSpec = (): ExportSpec => ({
 });
 
 export const defaultColorManagement = (): ColorManagementSpec => ({
-  workingSpaceId: 'linear-srgb',
+  workingSpaceId: 'linear-rec2020',
+  outputProfileResourceId: 'profile-1',
   renderingIntent: 'relative-colorimetric',
   blackPointCompensation: true,
-  inputProfileAssignments: {},
+  inputProfileAssignments: { 'asset-1': 'profile-1' },
 });
 
 export const makeProject = (): ProjectDocument => ({
@@ -114,10 +115,21 @@ export const makeProject = (): ProjectDocument => ({
       embeddedPpiX: 600,
       embeddedPpiY: 600,
       blobKey: 'assets/asset-1',
+      iccProfileResourceId: 'profile-1',
       relinkState: 'linked',
     },
   ],
-  profiles: [],
+  profiles: [
+    {
+      id: 'profile-1',
+      name: 'RGB output profile',
+      blobKey: 'profiles/profile-1',
+      sha256: 'a'.repeat(64),
+      byteLength: 128,
+      colorSpace: 'rgb',
+      relinkState: 'linked',
+    },
+  ],
   items: [
     {
       id: 'item-1',

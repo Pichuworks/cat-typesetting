@@ -7,6 +7,8 @@ import {
   NameSchema,
   NonEmptyStringSchema,
   PositiveMmSchema,
+  type FeedRelativeInsetsMm,
+  type InsetsMm,
 } from './common';
 
 export const PaperSpecSchema = z
@@ -70,6 +72,45 @@ export const OutputRecipeSchema = z
 
 export type OutputRecipe = z.infer<typeof OutputRecipeSchema>;
 
+export type PrintOrientation = 'portrait' | 'landscape';
+export type FeedEdge = 'short' | 'long';
+
+export const getOrientedPaperDimensions = (
+  paper: PaperSpec,
+  orientation: PrintOrientation,
+): { widthMm: number; heightMm: number } =>
+  orientation === 'portrait'
+    ? { widthMm: paper.widthMm, heightMm: paper.heightMm }
+    : { widthMm: paper.heightMm, heightMm: paper.widthMm };
+
+export const feedRelativeToPageInsets = (
+  insets: FeedRelativeInsetsMm,
+  orientation: PrintOrientation,
+  feedEdge: FeedEdge,
+): InsetsMm => {
+  const feedsTopToBottom =
+    (orientation === 'portrait' && feedEdge === 'short') ||
+    (orientation === 'landscape' && feedEdge === 'long');
+
+  return feedsTopToBottom
+    ? {
+        top: insets.leading,
+        right: insets.crossLeft,
+        bottom: insets.trailing,
+        left: insets.crossRight,
+      }
+    : {
+        top: insets.crossLeft,
+        right: insets.trailing,
+        bottom: insets.crossRight,
+        left: insets.leading,
+      };
+};
+
+const leavesPositiveArea = (dimensions: { widthMm: number; heightMm: number }, insets: InsetsMm) =>
+  dimensions.widthMm - insets.left - insets.right > 0 &&
+  dimensions.heightMm - insets.top - insets.bottom > 0;
+
 export const PrintConditionProfileSchema = z
   .object({
     id: IdSchema,
@@ -88,6 +129,37 @@ export const PrintConditionProfileSchema = z
     exampleValueNotice: z.boolean(),
     requiresMeasurement: z.boolean(),
   })
-  .strict();
+  .strict()
+  .superRefine((profile, context) => {
+    const dimensions = getOrientedPaperDimensions(profile.paper, profile.orientation);
+    const feedEdge = profile.condition.feedEdge;
+    const candidates = [
+      ['hardInsetsFeedRelativeMm', profile.hardInsetsFeedRelativeMm],
+      ['qualityInsetsFeedRelativeMm', profile.qualityInsetsFeedRelativeMm],
+    ] as const;
+
+    for (const [field, feedInsets] of candidates) {
+      if (
+        feedInsets !== undefined &&
+        !leavesPositiveArea(
+          dimensions,
+          feedRelativeToPageInsets(feedInsets, profile.orientation, feedEdge),
+        )
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: `${field} must leave positive printable width and height`,
+          path: [field],
+        });
+      }
+    }
+  });
 
 export type PrintConditionProfile = z.infer<typeof PrintConditionProfileSchema>;
+
+export const getPrintablePageInsets = (profile: PrintConditionProfile): InsetsMm =>
+  feedRelativeToPageInsets(
+    profile.hardInsetsFeedRelativeMm,
+    profile.orientation,
+    profile.condition.feedEdge,
+  );

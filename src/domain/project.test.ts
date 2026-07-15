@@ -1,12 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import {
   AssetRecordSchema,
+  AcyclicReferenceSchema,
   CutPlanSchema,
   IccProfileResourceSchema,
   JpegExportSpecSchema,
   JsonValueSchema,
   LayoutDiagnosticSchema,
+  MAX_SERIALIZABLE_DEPTH,
+  MAX_SERIALIZABLE_NODES,
+  PrintConditionProfileSchema,
   ProjectDocumentSchema,
+  feedRelativeToPageInsets,
+  getOrientedPaperDimensions,
+  getPrintablePageInsets,
 } from '@/domain';
 import {
   defaultColorManagement,
@@ -19,6 +26,130 @@ import {
 describe('ProjectDocumentSchema', () => {
   test('parses a fully valid project document', () => {
     expect(ProjectDocumentSchema.parse(makeProject())).toEqual(makeProject());
+  });
+
+  test.each([0, 2])('rejects unsupported schema version %s', (schemaVersion) => {
+    expect(ProjectDocumentSchema.safeParse({ ...makeProject(), schemaVersion }).success).toBe(
+      false,
+    );
+  });
+
+  test.each([
+    [
+      'duplicate asset ID',
+      (project: ReturnType<typeof makeProject>) => {
+        project.assets.push({ ...project.assets[0]! });
+      },
+      'assets.1.id',
+    ],
+    [
+      'duplicate profile ID',
+      (project: ReturnType<typeof makeProject>) => {
+        project.profiles.push({ ...project.profiles[0]!, sha256: 'b'.repeat(64) });
+      },
+      'profiles.1.id',
+    ],
+    [
+      'duplicate profile digest',
+      (project: ReturnType<typeof makeProject>) => {
+        project.profiles.push({ ...project.profiles[0]!, id: 'profile-2' });
+      },
+      'profiles.1.sha256',
+    ],
+    [
+      'duplicate item ID',
+      (project: ReturnType<typeof makeProject>) => {
+        project.items.push({ ...project.items[0]! });
+      },
+      'items.1.id',
+    ],
+    [
+      'missing placement asset',
+      (project: ReturnType<typeof makeProject>) => {
+        project.items[0]!.placement!.assetId = 'asset-missing';
+      },
+      'items.0.placement.assetId',
+    ],
+    [
+      'missing asset ICC profile',
+      (project: ReturnType<typeof makeProject>) => {
+        project.assets[0]!.iccProfileResourceId = 'profile-missing';
+      },
+      'assets.0.iccProfileResourceId',
+    ],
+  ] as const)('rejects %s with an issue at %s', (_label, mutate, expectedPath) => {
+    const project = makeProject();
+    mutate(project);
+    const result = ProjectDocumentSchema.safeParse(project);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(expectedPath);
+    }
+  });
+
+  test('requires color input assignments to reference existing assets and profiles', () => {
+    const missingAsset = makeProject();
+    missingAsset.colorManagement.inputProfileAssignments = { 'asset-missing': 'profile-1' };
+    const missingProfile = makeProject();
+    missingProfile.colorManagement.inputProfileAssignments = { 'asset-1': 'profile-missing' };
+
+    for (const [project, expectedPath] of [
+      [missingAsset, 'colorManagement.inputProfileAssignments.asset-missing'],
+      [missingProfile, 'colorManagement.inputProfileAssignments.asset-1'],
+    ] as const) {
+      const result = ProjectDocumentSchema.safeParse(project);
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(expectedPath);
+      }
+    }
+  });
+
+  test('requires TIFF output profile IDs to agree and resolve to RGB', () => {
+    const makeTiffProject = () => {
+      const project = makeProject();
+      project.export = {
+        format: 'tiff',
+        ppi: 600,
+        range: 'paper-box',
+        bitsPerSample: 16,
+        colorModel: 'rgb',
+        compression: 'deflate',
+        outputProfileResourceId: 'profile-1',
+      };
+      return project;
+    };
+
+    const mismatch = makeTiffProject();
+    mismatch.profiles.push({
+      ...mismatch.profiles[0]!,
+      id: 'profile-2',
+      sha256: 'b'.repeat(64),
+    });
+    mismatch.colorManagement.outputProfileResourceId = 'profile-2';
+
+    const missing = makeTiffProject();
+    if (missing.export.format !== 'tiff') {
+      throw new Error('Expected TIFF export fixture');
+    }
+    missing.export.outputProfileResourceId = 'profile-missing';
+    missing.colorManagement.outputProfileResourceId = 'profile-missing';
+
+    const cmyk = makeTiffProject();
+    cmyk.profiles[0]!.colorSpace = 'cmyk';
+
+    for (const [project, expectedPath] of [
+      [mismatch, 'colorManagement.outputProfileResourceId'],
+      [missing, 'export.outputProfileResourceId'],
+      [cmyk, 'profiles.0.colorSpace'],
+    ] as const) {
+      const result = ProjectDocumentSchema.safeParse(project);
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(expectedPath);
+      }
+    }
   });
 
   test('rejects runtime object URLs in asset records', () => {
@@ -141,6 +272,92 @@ describe('ProjectDocumentSchema', () => {
   });
 });
 
+describe('print profile feasibility', () => {
+  const asymmetricFeedInsets = {
+    leading: 1,
+    trailing: 2,
+    crossLeft: 3,
+    crossRight: 4,
+  };
+
+  test.each([
+    ['portrait', 'short', { top: 1, right: 3, bottom: 2, left: 4 }],
+    ['portrait', 'long', { top: 3, right: 2, bottom: 4, left: 1 }],
+    ['landscape', 'short', { top: 3, right: 2, bottom: 4, left: 1 }],
+    ['landscape', 'long', { top: 1, right: 3, bottom: 2, left: 4 }],
+  ] as const)('maps %s %s-edge feed axes', (orientation, feedEdge, expected) => {
+    expect(feedRelativeToPageInsets(asymmetricFeedInsets, orientation, feedEdge)).toEqual(expected);
+  });
+
+  test('computes oriented dimensions and printable page insets', () => {
+    const profile = makeP708Profile();
+
+    expect(getOrientedPaperDimensions(profile.paper, 'portrait')).toEqual({
+      widthMm: 210,
+      heightMm: 297,
+    });
+    expect(getOrientedPaperDimensions(profile.paper, 'landscape')).toEqual({
+      widthMm: 297,
+      heightMm: 210,
+    });
+    expect(getPrintablePageInsets(profile)).toEqual({ top: 3, right: 3, bottom: 3, left: 3 });
+  });
+
+  test.each([
+    ['hard', 'hardInsetsFeedRelativeMm'],
+    ['quality', 'qualityInsetsFeedRelativeMm'],
+  ] as const)('rejects non-positive %s printable axes', (_label, field) => {
+    const profile = makeP708Profile();
+    profile[field] = { leading: 294, trailing: 3, crossLeft: 3, crossRight: 3 };
+    const result = PrintConditionProfileSchema.safeParse(profile);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(field);
+    }
+  });
+
+  test('does not include calibration in printable feasibility', () => {
+    const profile = makeP708Profile();
+    profile.calibration.offsetX = 10000;
+    profile.calibration.offsetY = -10000;
+
+    expect(PrintConditionProfileSchema.safeParse(profile).success).toBe(true);
+  });
+
+  test('rejects combined user safety and imposition insets that exhaust printable width', () => {
+    const project = makeProject();
+    project.printProfile.userSafetyInsetsMm.left = 100;
+    project.printProfile.userSafetyInsetsMm.right = 100;
+    project.impositionInsetsMm.left = 2;
+    project.impositionInsetsMm.right = 2;
+    const result = ProjectDocumentSchema.safeParse(project);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'impositionInsetsMm',
+      );
+    }
+  });
+
+  test('allows safe insets at the trim boundary and rejects values beyond it', () => {
+    const boundary = makeProject();
+    boundary.items[0]!.safeInsetsMm = { top: 74, right: 50, bottom: 74, left: 50 };
+    expect(ProjectDocumentSchema.safeParse(boundary).success).toBe(true);
+
+    const outside = makeProject();
+    outside.items[0]!.safeInsetsMm = { top: 74.1, right: 50, bottom: 74, left: 50 };
+    const result = ProjectDocumentSchema.safeParse(outside);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'items.0.safeInsetsMm',
+      );
+    }
+  });
+});
+
 describe('LayoutDiagnosticSchema', () => {
   const diagnosticWithData = (data: Record<string, unknown>) => ({
     severity: 'warning',
@@ -193,81 +410,257 @@ describe('JsonValueSchema', () => {
     expect(() => JsonValueSchema.safeParse(value)).not.toThrow();
     expect(JsonValueSchema.safeParse(value).success).toBe(false);
   });
+
+  test('exports the serialization budgets', () => {
+    expect(MAX_SERIALIZABLE_DEPTH).toBe(128);
+    expect(MAX_SERIALIZABLE_NODES).toBe(100000);
+  });
+
+  test.each([
+    [
+      'throwing',
+      () => {
+        throw new Error('getter must not run');
+      },
+    ],
+    [
+      'stateful',
+      (() => {
+        let state = 0;
+        return () => ++state;
+      })(),
+    ],
+  ])('rejects a %s getter without executing it', (_label, getter) => {
+    let calls = 0;
+    const value: Record<string, unknown> = {};
+    Object.defineProperty(value, 'unsafe', {
+      enumerable: true,
+      get() {
+        calls += 1;
+        return getter();
+      },
+    });
+
+    expect(() => JsonValueSchema.safeParse(value)).not.toThrow();
+    expect(JsonValueSchema.safeParse(value).success).toBe(false);
+    expect(calls).toBe(0);
+  });
+
+  test('enforces depth and node budgets without throwing', () => {
+    let tooDeep: unknown = null;
+    for (let depth = 0; depth < 129; depth += 1) {
+      tooDeep = { child: tooDeep };
+    }
+    const tooMany = Array.from({ length: 100001 }, (_, index) => index);
+
+    expect(() => JsonValueSchema.safeParse(tooDeep)).not.toThrow();
+    expect(JsonValueSchema.safeParse(tooDeep).success).toBe(false);
+    expect(() => JsonValueSchema.safeParse(tooMany)).not.toThrow();
+    expect(JsonValueSchema.safeParse(tooMany).success).toBe(false);
+  });
+
+  test('accepts shared DAG nodes, null-prototype objects, and own __proto__ data', () => {
+    const shared = { value: 1 };
+    const nullPrototype = Object.assign(Object.create(null) as Record<string, unknown>, {
+      shared,
+    });
+    Object.defineProperty(nullPrototype, '__proto__', {
+      value: 'preserved',
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    const value = { left: shared, right: shared, nullPrototype };
+    const result = JsonValueSchema.safeParse(value);
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toBe(value);
+      expect(Object.getOwnPropertyDescriptor(nullPrototype, '__proto__')?.value).toBe('preserved');
+    }
+  });
+
+  test('rejects sparse arrays', () => {
+    expect(JsonValueSchema.safeParse(new Array(1)).success).toBe(false);
+  });
+
+  test('the shared reference guard rejects getters and excessive depth without throwing', () => {
+    const accessor: Record<string, unknown> = {};
+    let calls = 0;
+    Object.defineProperty(accessor, 'unsafe', {
+      enumerable: true,
+      get() {
+        calls += 1;
+        throw new Error('guard must not execute getters');
+      },
+    });
+    let tooDeep: unknown = null;
+    for (let depth = 0; depth < 129; depth += 1) {
+      tooDeep = { child: tooDeep };
+    }
+
+    expect(() => AcyclicReferenceSchema.safeParse(accessor)).not.toThrow();
+    expect(AcyclicReferenceSchema.safeParse(accessor).success).toBe(false);
+    expect(calls).toBe(0);
+    expect(AcyclicReferenceSchema.safeParse(tooDeep).success).toBe(false);
+  });
 });
 
 describe('CutPlanSchema', () => {
   test('strictly validates nested cut plan nodes', () => {
     const validPlan = {
-      id: 'root',
-      operation: 'sequence',
-      itemIds: ['item-1'],
-      children: [
-        {
-          id: 'cut-1',
-          operation: 'horizontal-cut',
-          positionMm: 10,
-          itemIds: ['item-1'],
-          children: [],
-        },
-      ],
+      type: 'cut',
+      direction: 'horizontal',
+      positionMm: 50,
+      boundsMm: { x: 0, y: 0, width: 100, height: 100 },
+      first: {
+        type: 'leaf',
+        itemIds: ['item-1'],
+        boundsMm: { x: 0, y: 0, width: 100, height: 50 },
+      },
+      second: {
+        type: 'leaf',
+        itemIds: ['item-2'],
+        boundsMm: { x: 0, y: 50, width: 100, height: 50 },
+      },
     };
 
     expect(CutPlanSchema.safeParse(validPlan).success).toBe(true);
     expect(
       CutPlanSchema.safeParse({
         ...validPlan,
-        children: [{ ...validPlan.children[0], runtimeHandle: 'not-serializable' }],
+        first: { ...validPlan.first, runtimeHandle: 'not-serializable' },
+      }).success,
+    ).toBe(false);
+  });
+
+  test('enforces leaf and binary cut fields', () => {
+    const leaf = {
+      type: 'leaf',
+      itemIds: ['item-1'],
+      boundsMm: { x: 0, y: 0, width: 10, height: 10 },
+    };
+    const cut = {
+      type: 'cut',
+      direction: 'vertical',
+      positionMm: 5,
+      boundsMm: { x: 0, y: 0, width: 10, height: 10 },
+      first: leaf,
+      second: leaf,
+    };
+
+    expect(CutPlanSchema.safeParse({ ...leaf, positionMm: 5 }).success).toBe(false);
+    expect(
+      CutPlanSchema.safeParse({
+        type: cut.type,
+        direction: cut.direction,
+        boundsMm: cut.boundsMm,
+        first: cut.first,
+        second: cut.second,
+      }).success,
+    ).toBe(false);
+    expect(
+      CutPlanSchema.safeParse({
+        type: cut.type,
+        direction: cut.direction,
+        positionMm: cut.positionMm,
+        boundsMm: cut.boundsMm,
+        first: cut.first,
       }).success,
     ).toBe(false);
   });
 
   test('rejects cyclic children without throwing', () => {
-    const cycle: Record<string, unknown> = {
-      id: 'cyclic-cut-plan',
-      operation: 'sequence',
+    const leaf = {
+      type: 'leaf',
       itemIds: [],
-      children: [],
+      boundsMm: { x: 0, y: 0, width: 1, height: 1 },
     };
-    (cycle.children as unknown[]).push(cycle);
+    const cycle: Record<string, unknown> = {
+      type: 'cut',
+      direction: 'horizontal',
+      positionMm: 0.5,
+      boundsMm: { x: 0, y: 0, width: 1, height: 1 },
+      first: leaf,
+      second: leaf,
+    };
+    cycle.first = cycle;
 
     expect(() => CutPlanSchema.safeParse(cycle)).not.toThrow();
     expect(CutPlanSchema.safeParse(cycle).success).toBe(false);
   });
 });
 
+describe('builder defaults', () => {
+  test('uses the approved working space and crop-mark defaults', () => {
+    expect(defaultColorManagement().workingSpaceId).toBe('linear-rec2020');
+    expect(defaultCropMarks()).toEqual({
+      enabled: true,
+      strategy: 'auto',
+      style: 'single',
+      lengthMm: 5,
+      offsetMm: 3,
+      clearanceMm: 0,
+      strokeMm: 0.1,
+      colorMode: 'neutral-black',
+      reserveSpace: 'automatic',
+      collisionPolicy: 'switch-to-shared',
+    });
+  });
+});
+
 describe('persisted blob keys', () => {
-  const assetWithBlobKey = (blobKey: string) => ({
+  const assetResource = (relinkState: 'linked' | 'missing', blobKey?: string) => ({
     id: 'asset-1',
     name: 'asset.tif',
     mimeType: 'image/tiff',
     widthPx: 100,
     heightPx: 100,
-    blobKey,
-    relinkState: 'linked',
+    ...(blobKey === undefined ? {} : { blobKey }),
+    relinkState,
   });
 
-  const profileWithBlobKey = (blobKey: string) => ({
+  const profileResource = (relinkState: 'linked' | 'missing', blobKey?: string) => ({
     id: 'profile-1',
     name: 'Output profile',
-    blobKey,
+    ...(blobKey === undefined ? {} : { blobKey }),
     sha256: 'a'.repeat(64),
     byteLength: 128,
     colorSpace: 'rgb',
-    relinkState: 'linked',
+    relinkState,
   });
+
+  test.each([
+    ['linked with key', 'linked', 'asset:resource-1', true],
+    ['linked without key', 'linked', undefined, false],
+    ['missing without key', 'missing', undefined, true],
+    ['missing with key', 'missing', 'asset:resource-1', true],
+  ] as const)(
+    'enforces %s consistently for assets and profiles',
+    (_label, state, key, expected) => {
+      expect(AssetRecordSchema.safeParse(assetResource(state, key)).success).toBe(expected);
+      expect(IccProfileResourceSchema.safeParse(profileResource(state, key)).success).toBe(
+        expected,
+      );
+    },
+  );
 
   test.each(['blob:x', 'blob:https://example.test/runtime-id', 'BlOb:x'])(
     'rejects runtime URL key %s for assets and profiles',
     (blobKey) => {
-      expect(AssetRecordSchema.safeParse(assetWithBlobKey(blobKey)).success).toBe(false);
-      expect(IccProfileResourceSchema.safeParse(profileWithBlobKey(blobKey)).success).toBe(false);
+      expect(AssetRecordSchema.safeParse(assetResource('linked', blobKey)).success).toBe(false);
+      expect(IccProfileResourceSchema.safeParse(profileResource('linked', blobKey)).success).toBe(
+        false,
+      );
     },
   );
 
   test('accepts persisted asset and profile keys', () => {
-    expect(AssetRecordSchema.safeParse(assetWithBlobKey('asset:asset-1')).success).toBe(true);
+    expect(AssetRecordSchema.safeParse(assetResource('linked', 'asset:asset-1')).success).toBe(
+      true,
+    );
     expect(
-      IccProfileResourceSchema.safeParse(profileWithBlobKey('profile:profile-1')).success,
+      IccProfileResourceSchema.safeParse(profileResource('linked', 'profile:profile-1')).success,
     ).toBe(true);
   });
 });

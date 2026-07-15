@@ -11,23 +11,40 @@ import {
 } from './common';
 import { ColorManagementSpecSchema, ExportSpecSchema } from './export';
 import { CropMarkSpecSchema, LayoutRequestSchema } from './layout';
-import { PrintConditionProfileSchema } from './print-profile';
+import {
+  PrintConditionProfileSchema,
+  getOrientedPaperDimensions,
+  getPrintablePageInsets,
+} from './print-profile';
 
-export const AssetRecordSchema = z
-  .object({
-    id: IdSchema,
-    name: NameSchema,
-    mimeType: NonEmptyStringSchema,
-    widthPx: z.number().int().positive(),
-    heightPx: z.number().int().positive(),
-    exifOrientation: z.number().int().min(1).max(8).optional(),
-    embeddedPpiX: z.number().finite().positive().optional(),
-    embeddedPpiY: z.number().finite().positive().optional(),
-    blobKey: PersistedBlobKeySchema.optional(),
-    iccProfileResourceId: IdSchema.optional(),
-    relinkState: z.enum(['linked', 'missing']),
-  })
-  .strict();
+const AssetRecordFields = {
+  id: IdSchema,
+  name: NameSchema,
+  mimeType: NonEmptyStringSchema,
+  widthPx: z.number().int().positive(),
+  heightPx: z.number().int().positive(),
+  exifOrientation: z.number().int().min(1).max(8).optional(),
+  embeddedPpiX: z.number().finite().positive().optional(),
+  embeddedPpiY: z.number().finite().positive().optional(),
+  iccProfileResourceId: IdSchema.optional(),
+} as const;
+
+export const AssetRecordSchema = z.discriminatedUnion('relinkState', [
+  z
+    .object({
+      ...AssetRecordFields,
+      relinkState: z.literal('linked'),
+      blobKey: PersistedBlobKeySchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...AssetRecordFields,
+      relinkState: z.literal('missing'),
+      blobKey: PersistedBlobKeySchema.optional(),
+    })
+    .strict(),
+]);
 
 export type AssetRecord = z.infer<typeof AssetRecordSchema>;
 
@@ -92,23 +109,55 @@ export const ProductItemSchema = z
 
 export type ProductItem = z.infer<typeof ProductItemSchema>;
 
-export const IccProfileResourceSchema = z
-  .object({
-    id: IdSchema,
-    name: NameSchema,
-    blobKey: PersistedBlobKeySchema,
-    sha256: z.string().regex(/^[0-9a-f]{64}$/),
-    byteLength: z.number().int().positive(),
-    colorSpace: z.enum(['rgb', 'cmyk', 'gray']),
-    relinkState: z.enum(['linked', 'missing']),
-  })
-  .strict();
+const IccProfileResourceFields = {
+  id: IdSchema,
+  name: NameSchema,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  byteLength: z.number().int().positive(),
+  colorSpace: z.enum(['rgb', 'cmyk', 'gray']),
+} as const;
+
+export const IccProfileResourceSchema = z.discriminatedUnion('relinkState', [
+  z
+    .object({
+      ...IccProfileResourceFields,
+      relinkState: z.literal('linked'),
+      blobKey: PersistedBlobKeySchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...IccProfileResourceFields,
+      relinkState: z.literal('missing'),
+      blobKey: PersistedBlobKeySchema.optional(),
+    })
+    .strict(),
+]);
 
 export type IccProfileResource = z.infer<typeof IccProfileResourceSchema>;
 
+const addDuplicateIssues = (
+  values: readonly string[],
+  collection: 'assets' | 'profiles' | 'items',
+  field: 'id' | 'sha256',
+  context: z.RefinementCtx,
+) => {
+  const seen = new Set<string>();
+  values.forEach((value, index) => {
+    if (seen.has(value)) {
+      context.addIssue({
+        code: 'custom',
+        message: `Duplicate ${field}: ${value}`,
+        path: [collection, index, field],
+      });
+    }
+    seen.add(value);
+  });
+};
+
 export const ProjectDocumentSchema = z
   .object({
-    schemaVersion: z.number().int().positive(),
+    schemaVersion: z.literal(1),
     id: IdSchema,
     name: NameSchema,
     printProfile: PrintConditionProfileSchema,
@@ -121,6 +170,147 @@ export const ProjectDocumentSchema = z
     export: ExportSpecSchema,
     colorManagement: ColorManagementSpecSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((project, context) => {
+    addDuplicateIssues(
+      project.assets.map((asset) => asset.id),
+      'assets',
+      'id',
+      context,
+    );
+    addDuplicateIssues(
+      project.profiles.map((profile) => profile.id),
+      'profiles',
+      'id',
+      context,
+    );
+    addDuplicateIssues(
+      project.profiles.map((profile) => profile.sha256),
+      'profiles',
+      'sha256',
+      context,
+    );
+    addDuplicateIssues(
+      project.items.map((item) => item.id),
+      'items',
+      'id',
+      context,
+    );
+
+    const assetIds = new Set(project.assets.map((asset) => asset.id));
+    const profileIds = new Set(project.profiles.map((profile) => profile.id));
+
+    project.items.forEach((item, index) => {
+      if (item.placement !== undefined && !assetIds.has(item.placement.assetId)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Unknown placement asset: ${item.placement.assetId}`,
+          path: ['items', index, 'placement', 'assetId'],
+        });
+      }
+    });
+
+    project.assets.forEach((asset, index) => {
+      if (asset.iccProfileResourceId !== undefined && !profileIds.has(asset.iccProfileResourceId)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Unknown asset ICC profile: ${asset.iccProfileResourceId}`,
+          path: ['assets', index, 'iccProfileResourceId'],
+        });
+      }
+    });
+
+    for (const [assetId, profileId] of Object.entries(
+      project.colorManagement.inputProfileAssignments,
+    )) {
+      const path = ['colorManagement', 'inputProfileAssignments', assetId];
+      if (!assetIds.has(assetId)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Unknown assigned asset: ${assetId}`,
+          path,
+        });
+      }
+      if (!profileIds.has(profileId)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Unknown assigned ICC profile: ${profileId}`,
+          path,
+        });
+      }
+    }
+
+    if (project.export.format === 'tiff') {
+      const outputProfileId = project.export.outputProfileResourceId;
+      if (project.colorManagement.outputProfileResourceId !== outputProfileId) {
+        context.addIssue({
+          code: 'custom',
+          message: 'TIFF and color-management output profiles must match',
+          path: ['colorManagement', 'outputProfileResourceId'],
+        });
+      }
+
+      const profileIndex = project.profiles.findIndex((profile) => profile.id === outputProfileId);
+      if (profileIndex < 0) {
+        context.addIssue({
+          code: 'custom',
+          message: `Unknown TIFF output profile: ${outputProfileId}`,
+          path: ['export', 'outputProfileResourceId'],
+        });
+      } else if (project.profiles[profileIndex]!.colorSpace !== 'rgb') {
+        context.addIssue({
+          code: 'custom',
+          message: 'TIFF output profile must use RGB color space',
+          path: ['profiles', profileIndex, 'colorSpace'],
+        });
+      }
+    }
+
+    const paperDimensions = getOrientedPaperDimensions(
+      project.printProfile.paper,
+      project.printProfile.orientation,
+    );
+    const hardInsets = getPrintablePageInsets(project.printProfile);
+    const safetyInsets = project.printProfile.userSafetyInsetsMm;
+    const impositionInsets = project.impositionInsetsMm;
+    const usableWidth =
+      paperDimensions.widthMm -
+      hardInsets.left -
+      hardInsets.right -
+      safetyInsets.left -
+      safetyInsets.right -
+      impositionInsets.left -
+      impositionInsets.right;
+    const usableHeight =
+      paperDimensions.heightMm -
+      hardInsets.top -
+      hardInsets.bottom -
+      safetyInsets.top -
+      safetyInsets.bottom -
+      impositionInsets.top -
+      impositionInsets.bottom;
+
+    if (usableWidth <= 0 || usableHeight <= 0) {
+      context.addIssue({
+        code: 'custom',
+        message: 'User safety and imposition insets must leave positive usable area',
+        path: ['impositionInsetsMm'],
+      });
+    }
+
+    project.items.forEach((item, index) => {
+      const safeInsets = item.safeInsetsMm;
+      if (
+        safeInsets.left + safeInsets.right > item.trimBoxMm.width ||
+        safeInsets.top + safeInsets.bottom > item.trimBoxMm.height
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Safe insets must fit within the trim box',
+          path: ['items', index, 'safeInsetsMm'],
+        });
+      }
+    });
+  });
 
 export type ProjectDocument = z.infer<typeof ProjectDocumentSchema>;

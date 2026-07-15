@@ -142,24 +142,41 @@ export const LayoutPlacementSchema = z
 
 export type LayoutPlacement = z.infer<typeof LayoutPlacementSchema>;
 
-type CutPlanNode = {
-  id: string;
-  operation: 'sequence' | 'horizontal-cut' | 'vertical-cut';
-  positionMm?: number | undefined;
-  itemIds: string[];
-  children: CutPlanNode[];
-};
+type CutPlanNode =
+  | {
+      type: 'leaf';
+      itemIds: string[];
+      boundsMm: z.infer<typeof RectMmSchema>;
+    }
+  | {
+      type: 'cut';
+      direction: 'horizontal' | 'vertical';
+      positionMm: number;
+      boundsMm: z.infer<typeof RectMmSchema>;
+      first: CutPlanNode;
+      second: CutPlanNode;
+    };
 
 const RecursiveCutPlanSchema: z.ZodType<CutPlanNode> = z.lazy(() =>
-  z
-    .object({
-      id: IdSchema,
-      operation: z.enum(['sequence', 'horizontal-cut', 'vertical-cut']),
-      positionMm: MmSchema.optional(),
-      itemIds: z.array(IdSchema),
-      children: z.array(RecursiveCutPlanSchema),
-    })
-    .strict(),
+  z.discriminatedUnion('type', [
+    z
+      .object({
+        type: z.literal('leaf'),
+        itemIds: z.array(IdSchema),
+        boundsMm: RectMmSchema,
+      })
+      .strict(),
+    z
+      .object({
+        type: z.literal('cut'),
+        direction: z.enum(['horizontal', 'vertical']),
+        positionMm: MmSchema,
+        boundsMm: RectMmSchema,
+        first: RecursiveCutPlanSchema,
+        second: RecursiveCutPlanSchema,
+      })
+      .strict(),
+  ]),
 );
 
 export const CutPlanSchema = AcyclicReferenceSchema.pipe(RecursiveCutPlanSchema);
