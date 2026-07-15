@@ -47,9 +47,17 @@ can be selected and dragged in one undoable transaction, nudged by 0.1 mm (or
 surfaces read the same live Zustand project state, including exact output
 pixels and raw-memory estimates. Locked products reject destructive geometry
 commands.
+The fixed-size workflow now creates an exact quantity of products with an
+explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
+engine against real project item IDs. It keeps geometric and crop-processing
+fit separate: two full-size A5 products remain unchanged and report the 97.14%
+suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
+mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
+automatically enforces the minimum sum of adjacent bleed edges and displays the
+effective Trim gap.
 
-Resize handles, multi-object marquee/alignment UI, automatic imposition UI,
-IndexedDB recovery wiring,
+Resize handles, multi-object marquee/alignment UI, maximum-quantity and
+mixed-size workflow UI, IndexedDB recovery wiring,
 colour-managed production export, and project packages remain in development
 and must not be treated as implemented yet.
 

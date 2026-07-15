@@ -10,6 +10,7 @@ export interface FixedSizeLayoutInput {
   gapMm: number;
   allowRotation: boolean;
   allowScaleDown: boolean;
+  itemIds?: readonly string[];
 }
 
 export interface LayoutRowSpec {

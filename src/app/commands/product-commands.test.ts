@@ -1,0 +1,52 @@
+import { expect, test } from 'vitest';
+import { ProjectDocumentSchema } from '@/domain/project';
+import { makeProject } from '../../tests/builders';
+import { createFixedProjectProducts } from './project-commands';
+
+const spec = {
+  trimWidthMm: 100,
+  trimHeightMm: 148,
+  quantity: 3,
+  bleedMm: 0,
+  safeMm: 5,
+  gapMm: 3,
+  allowRotation: true,
+  allowScaleDown: false,
+  assetShortagePolicy: 'blank' as const,
+};
+
+test('creates blank products when assets run out', () => {
+  let nextId = 0;
+  const project = createFixedProjectProducts(makeProject(), spec, () => String(++nextId));
+  expect(project.items).toHaveLength(3);
+  expect(project.items.filter((item) => item.placement)).toHaveLength(1);
+  expect(project.layoutRequest).toMatchObject({
+    mode: 'fixed-size-fixed-quantity',
+    quantity: 3,
+    allowScaleDown: false,
+  });
+  expect(ProjectDocumentSchema.parse(project)).toEqual(project);
+});
+
+test('cycles assets only when the user selects the cycle policy', () => {
+  const project = createFixedProjectProducts(
+    makeProject(),
+    { ...spec, assetShortagePolicy: 'cycle' },
+    () => crypto.randomUUID(),
+  );
+  expect(project.items.map((item) => item.placement?.assetId)).toEqual([
+    'asset-1',
+    'asset-1',
+    'asset-1',
+  ]);
+});
+
+test('raises trim spacing to the sum of independent bleed edges', () => {
+  const project = createFixedProjectProducts(makeProject(), { ...spec, bleedMm: 3, gapMm: 2 }, () =>
+    crypto.randomUUID(),
+  );
+  expect(project.layoutRequest).toMatchObject({
+    spacingStrategy: 'independent-bleed',
+    gapMm: 6,
+  });
+});

@@ -26,6 +26,13 @@ const validateInput = (input: FixedSizeLayoutInput) => {
   if (!Number.isFinite(input.gapMm) || input.gapMm < 0) {
     throw new RangeError('Layout gap must be finite and non-negative');
   }
+  if (
+    input.itemIds !== undefined &&
+    (input.itemIds.length !== input.quantity ||
+      new Set(input.itemIds).size !== input.itemIds.length)
+  ) {
+    throw new RangeError('Layout item IDs must be unique and match quantity');
+  }
 };
 
 const candidateScale = (input: FixedSizeLayoutInput, candidate: FixedSizeCandidate) =>

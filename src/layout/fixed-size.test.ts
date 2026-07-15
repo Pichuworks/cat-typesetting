@@ -70,6 +70,23 @@ describe('deterministic fixed-size layout', () => {
     expect(result.placements[0]?.rectMm).toEqual({ x: 24.5, y: 33, width: 155, height: 225 });
   });
 
+  test('preserves caller-provided project item identifiers', () => {
+    const result = layoutFixedSize({
+      boundsMm,
+      trimWidthMm: 100,
+      trimHeightMm: 148,
+      quantity: 2,
+      gapMm: 3,
+      allowRotation: true,
+      allowScaleDown: false,
+      itemIds: ['product-alpha', 'product-beta'],
+    });
+    expect(result.placements.map((placement) => placement.itemId)).toEqual([
+      'product-alpha',
+      'product-beta',
+    ]);
+  });
+
   test('never silently scales quantities 1 through 20', () => {
     for (let quantity = 1; quantity <= 20; quantity += 1) {
       const result = layoutFixedSize({

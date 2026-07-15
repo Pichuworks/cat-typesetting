@@ -9,6 +9,7 @@ import type { ProjectDocument } from '@/domain/project';
 import { EditorCanvas, type LayerVisibility } from '@/editor';
 import { getPaperBoxMm } from '@/geometry/boxes';
 import { AssetPanel } from './AssetPanel';
+import { ImpositionDialog } from './ImpositionDialog';
 import { PropertiesPanel } from './PropertiesPanel';
 import { StatusBar } from './StatusBar';
 import { Toolbar } from './Toolbar';
@@ -21,6 +22,7 @@ export function StudioShell() {
   const workspaceState = useStore(workspaceStore);
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
+  const [impositionOpen, setImpositionOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
@@ -50,6 +52,7 @@ export function StudioShell() {
         onZoomChange={(zoom) => workspaceState.setZoom(zoom)}
         onUndo={() => projectState.undo()}
         onRedo={() => projectState.redo()}
+        onOpenLayout={() => setImpositionOpen(true)}
         onToggleAssets={() => setAssetPanelOpen((open) => !open)}
         onToggleProperties={() => setPropertiesPanelOpen((open) => !open)}
       />
@@ -77,6 +80,20 @@ export function StudioShell() {
         project={projectState.project}
         {...(selectedItem !== undefined && { selectedItem })}
       />
+      {impositionOpen && (
+        <ImpositionDialog
+          project={projectState.project}
+          onCreate={(spec) => {
+            projectState.createFixedProducts(spec);
+            workspaceState.selectItems([]);
+          }}
+          onApplyLayout={(result) => {
+            projectState.applyLayout(result);
+            workspaceState.selectItems(result.placements.map((placement) => placement.itemId));
+          }}
+          onClose={() => setImpositionOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -23,6 +23,7 @@ interface ToolbarProps {
   onZoomChange: (zoom: number) => void;
   onUndo: () => void;
   onRedo: () => void;
+  onOpenLayout: () => void;
   onToggleAssets: () => void;
   onToggleProperties: () => void;
 }
@@ -57,6 +58,7 @@ export function Toolbar({
   onZoomChange,
   onUndo,
   onRedo,
+  onOpenLayout,
   onToggleAssets,
   onToggleProperties,
 }: ToolbarProps) {
@@ -108,7 +110,7 @@ export function Toolbar({
           <Printer size={16} />
           {strings.toolbar.printCondition}
         </button>
-        <button className="command-button" type="button">
+        <button className="command-button" type="button" onClick={onOpenLayout}>
           <LayoutGrid size={16} />
           {strings.toolbar.layout}
         </button>

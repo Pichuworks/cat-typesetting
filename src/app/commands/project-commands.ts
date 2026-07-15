@@ -8,6 +8,22 @@ import type {
   ProductItem,
   ProjectDocument,
 } from '@/domain/project';
+import { getImpositionBoxMm } from '@/geometry/boxes';
+
+export interface FixedProductCreationSpec {
+  trimWidthMm: number;
+  trimHeightMm: number;
+  quantity: number;
+  bleedMm: number;
+  safeMm: number;
+  gapMm: number;
+  allowRotation: boolean;
+  allowScaleDown: boolean;
+  assetShortagePolicy: 'blank' | 'cycle';
+}
+
+export const effectiveFixedProductGapMm = (spec: FixedProductCreationSpec) =>
+  spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;
 
 const itemIdSet = (itemIds: readonly string[]) => new Set(itemIds);
 
@@ -145,6 +161,103 @@ export const addProjectItem = (project: ProjectDocument, item: ProductItem): Pro
   ...project,
   items: [...project.items, item],
 });
+
+const validateProductCreationSpec = (spec: FixedProductCreationSpec) => {
+  if (
+    !Number.isFinite(spec.trimWidthMm) ||
+    !Number.isFinite(spec.trimHeightMm) ||
+    spec.trimWidthMm <= 0 ||
+    spec.trimHeightMm <= 0 ||
+    !Number.isInteger(spec.quantity) ||
+    spec.quantity < 1 ||
+    !Number.isFinite(spec.bleedMm) ||
+    spec.bleedMm < 0 ||
+    !Number.isFinite(spec.safeMm) ||
+    spec.safeMm < 0 ||
+    !Number.isFinite(spec.gapMm) ||
+    spec.gapMm < 0 ||
+    spec.safeMm * 2 > spec.trimWidthMm ||
+    spec.safeMm * 2 > spec.trimHeightMm
+  ) {
+    throw new RangeError('Product dimensions, quantity, bleed, safe area and gap are invalid');
+  }
+};
+
+/** Replace products from one fixed-size request while keeping asset assignment explicit. */
+export const createFixedProjectProducts = (
+  project: ProjectDocument,
+  spec: FixedProductCreationSpec,
+  createId: () => string = () => crypto.randomUUID(),
+): ProjectDocument => {
+  validateProductCreationSpec(spec);
+  const effectiveGapMm = effectiveFixedProductGapMm(spec);
+  const origin = getImpositionBoxMm(project);
+  const uniformBleed = {
+    top: spec.bleedMm,
+    right: spec.bleedMm,
+    bottom: spec.bleedMm,
+    left: spec.bleedMm,
+  };
+  const uniformSafe = {
+    top: spec.safeMm,
+    right: spec.safeMm,
+    bottom: spec.safeMm,
+    left: spec.safeMm,
+  };
+  const items: ProductItem[] = Array.from({ length: spec.quantity }, (_, index) => {
+    const asset =
+      project.assets[index] ??
+      (spec.assetShortagePolicy === 'cycle' && project.assets.length > 0
+        ? project.assets[index % project.assets.length]
+        : undefined);
+    const trimBoxMm = {
+      x: origin.x,
+      y: origin.y,
+      width: spec.trimWidthMm,
+      height: spec.trimHeightMm,
+    };
+    return {
+      id: `item-${createId()}`,
+      name: `${spec.trimWidthMm} × ${spec.trimHeightMm} mm #${index + 1}`,
+      trimBoxMm,
+      bleedInsetsMm: { ...uniformBleed },
+      safeInsetsMm: { ...uniformSafe },
+      ...(asset !== undefined && {
+        placement: {
+          assetId: asset.id,
+          frameMm: { ...trimBoxMm },
+          crop: { x: 0, y: 0, width: 1, height: 1 },
+          fitMode: 'cover' as const,
+          alignment: { horizontal: 'center' as const, vertical: 'center' as const },
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+          rotationDeg: 0 as const,
+          opacity: 1,
+        },
+      }),
+      locked: false,
+      aspectRatioLocked: true,
+    };
+  });
+  return {
+    ...project,
+    items,
+    layoutRequest: {
+      mode: 'fixed-size-fixed-quantity',
+      trimWidthMm: spec.trimWidthMm,
+      trimHeightMm: spec.trimHeightMm,
+      quantity: spec.quantity,
+      allowRotation: spec.allowRotation,
+      allowScaleDown: spec.allowScaleDown,
+      gapMm: effectiveGapMm,
+      cuttingChannelMm: 0,
+      spacingStrategy:
+        spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap',
+      assetShortagePolicy: spec.assetShortagePolicy,
+    },
+  };
+};
 
 export const addProjectAsset = (
   project: ProjectDocument,

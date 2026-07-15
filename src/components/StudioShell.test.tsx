@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { StudioShell } from './StudioShell';
 
@@ -20,4 +21,19 @@ test('exposes the primary project and import commands', () => {
     if (!(button instanceof HTMLButtonElement)) throw new Error(`${name} must be a button`);
     expect(button.disabled).toBe(false);
   }
+});
+
+test('creates and automatically lays out three postcards from the imposition workflow', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<StudioShell />);
+  await user.click(screen.getByRole('button', { name: '拼版方式' }));
+  expect(screen.getByRole('dialog', { name: '固定尺寸拼版' })).toBeTruthy();
+  const quantity = screen.getByRole('spinbutton', { name: '数量' });
+  await user.clear(quantity);
+  await user.type(quantity, '3');
+  await user.click(screen.getByRole('button', { name: '创建成品' }));
+  expect(screen.getByText('当前 3 个成品')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: '自动拼版' }));
+  expect(container.querySelectorAll('.product-item')).toHaveLength(3);
+  expect(screen.getByText('几何可放置')).toBeTruthy();
 });

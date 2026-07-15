@@ -99,7 +99,7 @@ export const materializeCandidate = (
       const width = (rotated ? input.trimHeightMm : input.trimWidthMm) * scale;
       const height = (rotated ? input.trimWidthMm : input.trimHeightMm) * scale;
       const placement = {
-        itemId: `item-${itemIndex + 1}`,
+        itemId: input.itemIds?.[itemIndex] ?? `item-${itemIndex + 1}`,
         rectMm: { x, y, width, height },
         rotationDeg: rotated ? (90 as const) : (0 as const),
         scale,

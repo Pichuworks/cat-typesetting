@@ -13,6 +13,7 @@ import {
   addProjectItem,
   addProjectAsset,
   applyLayoutToProject,
+  createFixedProjectProducts,
   deleteProjectItems,
   moveProjectItems,
   replaceCropMarks,
@@ -24,6 +25,7 @@ import {
   updateItemBleed,
   updateImageCrop,
 } from '../commands/project-commands';
+import type { FixedProductCreationSpec } from '../commands/project-commands';
 import {
   appendPastEntry,
   createProjectSnapshot,
@@ -48,6 +50,7 @@ export interface ProjectStoreState {
   rotateItems(itemIds: readonly string[]): void;
   addItem(item: ProductItem): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
+  createFixedProducts(spec: FixedProductCreationSpec): void;
   deleteItems(itemIds: readonly string[]): void;
   setPrintProfile(profile: PrintConditionProfile): void;
   setCropMarks(spec: CropMarkSpec): void;
@@ -139,6 +142,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),
       addAsset: (asset, profile) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),
+      createFixedProducts: (spec) =>
+        apply('create-products', (project) => createFixedProjectProducts(project, spec)),
       deleteItems: (itemIds) =>
         apply('delete-items', (project) => deleteProjectItems(project, itemIds)),
       setPrintProfile: (profile) =>

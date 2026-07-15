@@ -43,6 +43,13 @@ project data. Pointer coordinates map through a reversible CSS-to-millimetre
 transform; each drag is one transaction, keyboard nudges use 0.1/1 mm steps,
 and toolbar undo/redo restores the entire gesture. Page and selected-product
 properties plus export pixel/memory status are live rather than static.
+The fixed-size workflow now replaces products as one undoable command, assigns
+available assets under explicit blank/cycle policy, preserves real item IDs in
+layout results, and applies only geometrically feasible layouts. UI diagnostics
+prove the no-silent-scaling A5 case and distinguish it from the geometrically
+valid three-postcard layout whose default exterior crop marks do not all fit.
+Independent bleed raises the effective Trim gap to at least both adjacent bleed
+edges and reports that adjustment in the workflow.
 
 ## Execution waves
 
