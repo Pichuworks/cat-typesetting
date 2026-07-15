@@ -121,17 +121,23 @@ const PlainObjectSchema = z.custom<Record<string, unknown>>(
   { message: 'Expected a plain JSON object' },
 );
 
-export const JsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
+const RecursiveJsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([
     z.string(),
     z.number().finite(),
     z.boolean(),
     z.null(),
-    z.array(JsonValueSchema),
-    JsonObjectSchema,
+    z.array(RecursiveJsonValueSchema),
+    RecursiveJsonObjectSchema,
   ]),
 );
 
-export const JsonObjectSchema: z.ZodType<JsonObject> = AcyclicReferenceSchema.pipe(
-  PlainObjectSchema,
-).pipe(z.record(z.string(), JsonValueSchema));
+const RecursiveJsonObjectSchema: z.ZodType<JsonObject> = PlainObjectSchema.pipe(
+  z.record(z.string(), RecursiveJsonValueSchema),
+);
+
+export const JsonValueSchema: z.ZodType<JsonValue> =
+  AcyclicReferenceSchema.pipe(RecursiveJsonValueSchema);
+
+export const JsonObjectSchema: z.ZodType<JsonObject> =
+  AcyclicReferenceSchema.pipe(RecursiveJsonObjectSchema);

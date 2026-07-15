@@ -4,6 +4,7 @@ import {
   CutPlanSchema,
   IccProfileResourceSchema,
   JpegExportSpecSchema,
+  JsonValueSchema,
   LayoutDiagnosticSchema,
   ProjectDocumentSchema,
 } from '@/domain';
@@ -181,6 +182,16 @@ describe('LayoutDiagnosticSchema', () => {
 
     expect(() => LayoutDiagnosticSchema.safeParse(diagnostic)).not.toThrow();
     expect(LayoutDiagnosticSchema.safeParse(diagnostic).success).toBe(false);
+  });
+});
+
+describe('JsonValueSchema', () => {
+  test('rejects a root cyclic array without throwing', () => {
+    const value: unknown[] = [];
+    value.push(value);
+
+    expect(() => JsonValueSchema.safeParse(value)).not.toThrow();
+    expect(JsonValueSchema.safeParse(value).success).toBe(false);
   });
 });
 
