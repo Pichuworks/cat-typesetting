@@ -18,8 +18,11 @@ explicit scale suggestions, mixed orientation for small quantities, and trim
 spacing policies without silent scaling. Shared single-line crop marks are
 generated as exterior vector geometry with Printable Box/Trim collision
 diagnostics, explicit shortening policy, and a deterministic common-cut grid
-plan. These foundations are not yet the full editor, document renderer, or
-export UI.
+plan. Image placement resolves contain, cover, explicit stretch, 100% pixel,
+and embedded-physical-size modes through a shared rotation-aware transform;
+effective PPI uses the visible source pixels and placed millimetres. A physical
+size request without usable embedded PPI fails explicitly. These foundations
+are not yet the full editor, document renderer, or export UI.
 
 Product editing, asset import, automatic imposition, IndexedDB recovery,
 colour-managed production export, and project packages remain in development

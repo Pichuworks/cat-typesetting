@@ -8,7 +8,7 @@ in four execution waves.
 
 ## Current position
 
-Foundation tasks 1 through 8 are complete. The strict scaffold, schemas,
+Foundation tasks 1 through 9 are complete. The strict scaffold, schemas,
 millimetre geometry, editable example profiles, and professional browser
 imaging capability gate have automated evidence. Deterministic fixed-size
 layout now covers explicit scale diagnostics, mixed small-quantity rotations,
@@ -16,9 +16,12 @@ trim spacing rules, and the no-silent-scaling invariant. The first-delivery
 crop-mark layer now emits unique exterior coordinate ticks, validates
 Printable Box and Trim collisions, separates geometric from processing fit,
 and creates a basic common-cut guillotine sequence. Double marks and advanced
-per-item collision treatment remain later work. The first-delivery editor,
-full `RenderPlan` renderer, production encoders, and project packages remain
-targets rather than current capabilities.
+per-item collision treatment remain later work. The image placement resolver
+now covers five explicit fit modes, quarter-turn
+source-crop mapping, nine-point alignment, immutable content panning, and
+effective PPI quality thresholds. The first-delivery editor, full `RenderPlan`
+renderer, production encoders, and project packages remain targets rather than
+current capabilities.
 
 ## Execution waves
 
