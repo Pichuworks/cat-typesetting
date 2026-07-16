@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
 import { readJpegDensity } from '../../src/metadata/jpeg-density';
 import { readPngMetadata } from '../../src/metadata/png-density';
 import { readClassicTiffMetadata } from '../../src/metadata/tiff-reader';
@@ -9,7 +10,7 @@ const grayAlphaPng = Buffer.from(
   'base64',
 );
 
-test('renders a local image through float XYZ to verified JPEG, PNG, and TIFF', async ({
+test('renders a local image through float XYZ to verified JPEG, PNG, TIFF, and PDF', async ({
   page,
 }) => {
   await page.goto('/');
@@ -113,4 +114,22 @@ test('renders a local image through float XYZ to verified JPEG, PNG, and TIFF', 
     ppiY: 72,
   });
   expect(metadata.iccProfile?.byteLength).toBeGreaterThan(0);
+
+  await page.getByRole('combobox', { name: '格式' }).selectOption('pdf');
+  await page.getByRole('combobox', { name: '导出范围' }).selectOption('paper-box');
+  await expect(
+    page.getByRole('region', { name: '导出摘要' }).getByText('595 × 842 px'),
+  ).toBeVisible();
+  const pdfDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '开始导出' }).click();
+  const pdfDownload = await pdfDownloadPromise;
+  await expect(page.getByText('已验证 595 × 842 px · 72 PPI · 8-bit')).toBeVisible({
+    timeout: 120_000,
+  });
+  const pdfPath = await pdfDownload.path();
+  if (pdfPath === null) throw new Error('PDF download path unavailable');
+  const pdf = await PDFDocument.load(await readFile(pdfPath));
+  expect(pdf.getPageCount()).toBe(1);
+  expect(pdf.getPage(0).getWidth()).toBeCloseTo((210 / 25.4) * 72, 6);
+  expect(pdf.getPage(0).getHeight()).toBeCloseTo((297 / 25.4) * 72, 6);
 });

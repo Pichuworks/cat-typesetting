@@ -43,16 +43,26 @@ export interface ProfessionalRenderVerification {
 
 /** Encoded output returned only after independent metadata verification. */
 export interface ProfessionalRenderResult {
+  kind: 'file';
   bytes: Uint8Array;
-  mimeType: 'image/jpeg' | 'image/png' | 'image/tiff';
-  extension: 'jpg' | 'png' | 'tif';
+  mimeType: 'image/jpeg' | 'image/png' | 'image/tiff' | 'application/pdf';
+  extension: 'jpg' | 'png' | 'tif' | 'pdf';
   verification: ProfessionalRenderVerification;
 }
+
+/** Internal verified sRGB raster returned before lazy PDF page wrapping. */
+export interface ProfessionalPdfRasterResult {
+  kind: 'pdf-raster';
+  bytes: Uint8Array;
+  verification: ProfessionalRenderVerification;
+}
+
+export type ProfessionalRenderWorkerResult = ProfessionalRenderResult | ProfessionalPdfRasterResult;
 
 /** Comlink surface implemented by the disposable professional render worker. */
 export interface ProfessionalRenderWorkerApi {
   render(
     job: ProfessionalRenderJob,
     onProgress: (progress: ProfessionalRenderProgress) => void,
-  ): Promise<ProfessionalRenderResult>;
+  ): Promise<ProfessionalRenderWorkerResult>;
 }

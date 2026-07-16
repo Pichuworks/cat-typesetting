@@ -1,8 +1,8 @@
 # Export Pipeline
 
-Professional JPEG, PNG, and TIFF export must share one colour-managed renderer. A
-format adapter is allowed to finalize samples and metadata, but it must not
-create a second geometry or composition implementation.
+Professional JPEG, PNG, TIFF, and PDF export must share one colour-managed
+renderer. A format adapter is allowed to finalize samples and metadata, but it
+must not create a second geometry or composition implementation.
 
 ## Pipeline invariant
 
@@ -20,8 +20,8 @@ validated ProjectDocument
 `RenderPlan` is built once from Paper-global millimetre geometry. It contains
 the output extent, independently rounded pixel boundaries, stable draw order,
 image transforms, explicit Trim/Bleed fit and clip rectangles, interpolation
-policy, and crop-mark primitives. JPEG, PNG, and TIFF adapters consume the same plan
-and may not recalculate those values. The shared plan also records whether
+policy, and crop-mark primitives. JPEG, PNG, TIFF, and PDF adapters consume the
+same plan and may not recalculate those values. The shared plan also records whether
 declared bleed is completely covered; unfilled bleed is a processing error
 exposed before worker startup.
 
@@ -129,6 +129,27 @@ match the selected output profile.
 Any mismatch fails the export instead of returning a nominally successful
 Blob.
 
+## PDF adapter
+
+PDF output uses the same composed RenderPlan raster after LittleCMS conversion
+to 8-bit sRGB. A verified, lossless PNG intermediate is passed to a separate
+on-demand PDF worker. `pdf-lib` embeds that raster exactly once on a page whose
+width and height are calculated directly from millimetres using
+`points = millimetres / 25.4 * 72`.
+
+The user explicitly selects Printable Box or Paper Box as the export extent.
+That same selected range determines RenderPlan pixels and the PDF page size; no
+format switch silently changes the physical range.
+
+The PDF worker reopens its result and verifies one page, exact point dimensions,
+and the embedded raster pixel dimensions. The professional wasm-vips worker is
+terminated before PDF packaging starts so its WASM heap is not retained beside
+the PDF worker. Cancellation terminates whichever worker is active.
+
+This first PDF adapter is an sRGB raster PDF. It does not claim a PDF
+OutputIntent, CMYK PDF generation, vector preservation of source images, or
+PDF/X conformance. Those are separate future colour/prepress extensions.
+
 ## Seekable targets and OPFS
 
 TIFF encoding requires a seekable target. In a dedicated worker, the preferred
@@ -164,6 +185,9 @@ counts:
 16-bit RGB output floor                     = width * height * 3 * 2
 full-frame float RGBA working-image equivalent = width * height * 4 * 4
 ```
+
+PDF preflight additionally reserves one 8-bit RGBA-equivalent buffer for the
+lossless intermediate and packaging copies.
 
 The full-frame working-image value is an accounting equivalent, not a claim
 that a Canvas or complete float frame is allocated. Demand-driven tiled vips
@@ -217,8 +241,11 @@ physical boundaries, resolves calibrated source/destination/clip geometry,
 selects deterministic ICC resources, snaps crop marks, and reports PPI,
 containment, and conservative memory preflight facts. A disposable Comlink
 worker decodes originals, converts inputs into float XYZ D50 with LittleCMS,
-composites images and marks, then encodes verified 8-bit sRGB JPEG or 16-bit RGB
-Deflate PNG/TIFF. Completed output is independently reparsed before delivery.
+composites images and marks, then encodes verified 8-bit sRGB JPEG, 16-bit RGB
+Deflate PNG/TIFF, or an exact-page sRGB raster PDF. Completed output is
+independently reparsed before delivery. The PDF client and PDF worker are
+separate lazy production assets; they are not included in the main bundle or
+the normal professional render worker.
 
 The current encoder uses wasm-vips memory buffers and is therefore blocked by
 the preflight budget for very large jobs. The seekable OPFS target described

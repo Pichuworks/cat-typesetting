@@ -1,21 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
+import { replaceExportFormat } from '@/app/commands/project-commands';
 import { makeProject } from '../tests/builders';
 import { ExportDialog } from './ExportDialog';
 
 const renderDialog = (project = makeProject()) => {
   const onChangeFormat = vi.fn();
   const onChangePpi = vi.fn();
+  const onChangeRange = vi.fn();
   render(
     <ExportDialog
       project={project}
       onChangeFormat={onChangeFormat}
       onChangePpi={onChangePpi}
+      onChangeRange={onChangeRange}
       onProgress={vi.fn()}
       onClose={vi.fn()}
     />,
   );
-  return { onChangeFormat, onChangePpi };
+  return { onChangeFormat, onChangePpi, onChangeRange };
 };
 
 test('shows deterministic physical, pixel, PPI and memory preflight facts', () => {
@@ -47,18 +50,27 @@ test('reports low-PPI and Printable Box preflight failures without hiding export
 test('updates format and PPI controls and blocks unsafe peak-memory jobs', () => {
   const project = makeProject();
   project.export.ppi = 1200;
-  const { onChangeFormat, onChangePpi } = renderDialog(project);
+  const { onChangeFormat, onChangePpi, onChangeRange } = renderDialog(project);
 
   fireEvent.change(screen.getByLabelText('格式'), { target: { value: 'tiff' } });
   fireEvent.change(screen.getByLabelText('格式'), { target: { value: 'png' } });
+  fireEvent.change(screen.getByLabelText('格式'), { target: { value: 'pdf' } });
   fireEvent.change(screen.getByLabelText('导出 PPI'), { target: { value: '900' } });
+  fireEvent.change(screen.getByLabelText('导出范围'), { target: { value: 'paper-box' } });
   expect(onChangeFormat).toHaveBeenCalledWith('tiff');
   expect(onChangeFormat).toHaveBeenCalledWith('png');
+  expect(onChangeFormat).toHaveBeenCalledWith('pdf');
   expect(onChangePpi).toHaveBeenCalledWith(900);
+  expect(onChangeRange).toHaveBeenCalledWith('paper-box');
 
   const start = screen.getByRole('button', { name: '开始导出' });
   expect((start as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByText('预计峰值内存').parentElement?.textContent).toContain(
     '超过保守浏览器预算',
   );
+});
+
+test('states the first-stage PDF color-management boundary honestly', () => {
+  renderDialog(replaceExportFormat(makeProject(), 'pdf'));
+  expect(screen.getByText('float XYZ D50 → 8-bit sRGB 栅格（无 PDF OutputIntent）')).toBeTruthy();
 });

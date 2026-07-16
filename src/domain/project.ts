@@ -254,10 +254,13 @@ export const ProjectDocumentSchema = z
       });
     }
 
-    if (project.export.format === 'jpeg' && colorOutputProfileId !== undefined) {
+    if (
+      (project.export.format === 'jpeg' || project.export.format === 'pdf') &&
+      colorOutputProfileId !== undefined
+    ) {
       context.addIssue({
         code: 'custom',
-        message: 'JPEG output is fixed to sRGB and cannot select an output ICC profile',
+        message: 'JPEG/PDF output is fixed to sRGB and cannot select an output ICC profile',
         path: ['colorManagement', 'outputProfileResourceId'],
       });
     }

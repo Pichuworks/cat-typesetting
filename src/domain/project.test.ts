@@ -10,6 +10,7 @@ import {
   LayoutDiagnosticSchema,
   MAX_SERIALIZABLE_DEPTH,
   MAX_SERIALIZABLE_NODES,
+  PdfExportSpecSchema,
   PngExportSpecSchema,
   PrintConditionProfileSchema,
   ProjectDocumentSchema,
@@ -908,5 +909,20 @@ describe('PngExportSpecSchema', () => {
     };
     expect(PngExportSpecSchema.safeParse(valid).success).toBe(true);
     expect(PngExportSpecSchema.safeParse({ ...valid, bitsPerSample: 8 }).success).toBe(false);
+  });
+});
+
+describe('PdfExportSpecSchema', () => {
+  test('accepts only the sRGB lossless-raster PDF contract', () => {
+    const valid = {
+      format: 'pdf',
+      ppi: 600,
+      range: 'printable-box',
+      bitsPerSample: 8,
+      colorSpace: 'srgb',
+      rasterFormat: 'png',
+    };
+    expect(PdfExportSpecSchema.safeParse(valid).success).toBe(true);
+    expect(PdfExportSpecSchema.safeParse({ ...valid, rasterFormat: 'jpeg' }).success).toBe(false);
   });
 });

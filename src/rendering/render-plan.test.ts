@@ -59,6 +59,33 @@ test('builds a 16-bit PNG adapter plan without changing geometry', () => {
     encoder: { format: 'png', compression: 'deflate' },
   });
   expect(plan.colorManagement.outputProfile).toEqual({ kind: 'builtin', profile: 'srgb' });
+  expect(plan.memory.estimatedPeakBytes).toBeGreaterThan(
+    buildRenderPlan(makeProject()).memory.estimatedPeakBytes,
+  );
+});
+
+test('builds an exact-page PDF adapter plan from the same pixel geometry', () => {
+  const project = makeProject();
+  project.export = {
+    format: 'pdf',
+    ppi: 600,
+    range: 'printable-box',
+    bitsPerSample: 8,
+    colorSpace: 'srgb',
+    rasterFormat: 'png',
+  };
+  project.colorManagement.outputProfileResourceId = undefined;
+  const plan = buildRenderPlan(project);
+  expect(plan.output).toMatchObject({
+    format: 'pdf',
+    bitsPerSample: 8,
+    widthMm: 204,
+    heightMm: 291,
+    widthPx: 4819,
+    heightPx: 6874,
+    encoder: { format: 'pdf', rasterFormat: 'png' },
+  });
+  expect(plan.colorManagement.outputProfile).toEqual({ kind: 'builtin', profile: 'srgb' });
 });
 
 test('applies measured printer calibration to every output-space boundary', () => {

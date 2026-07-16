@@ -77,11 +77,12 @@ export interface RenderPlan {
     heightMm: number;
     widthPx: number;
     heightPx: number;
-    format: 'jpeg' | 'png' | 'tiff';
+    format: 'jpeg' | 'png' | 'pdf' | 'tiff';
     bitsPerSample: 8 | 16;
     encoder:
       | Readonly<{ format: 'jpeg'; quality: number }>
       | Readonly<{ format: 'png'; compression: 'deflate' }>
+      | Readonly<{ format: 'pdf'; rasterFormat: 'png' }>
       | Readonly<{ format: 'tiff'; compression: 'deflate' }>;
   }>;
   readonly calibration: Readonly<{
@@ -217,6 +218,7 @@ const outputProfile = (
   profiles: ReadonlyMap<string, IccProfileResource>,
 ): RenderProfileReference =>
   project.export.format === 'jpeg' ||
+  project.export.format === 'pdf' ||
   project.export.outputProfileResourceId === BUILTIN_SRGB_PROFILE_ID
     ? { kind: 'builtin', profile: 'srgb' }
     : resourceProfile(project.export.outputProfileResourceId, profiles);
@@ -422,7 +424,8 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   const floatRgbaEquivalentBytes = pixelCount * 4 * 4;
   const estimatedPeakBytes =
     floatRgbaEquivalentBytes +
-    (project.export.format === 'jpeg' ? rgba8Bytes : rgb16Bytes) +
+    (project.export.bitsPerSample === 8 ? rgba8Bytes : rgb16Bytes) +
+    (project.export.format === 'pdf' ? rgba8Bytes : 0) +
     128 * 1024 * 1024;
   const memoryRisk =
     estimatedPeakBytes >= MEMORY_BLOCK_BYTES
@@ -463,9 +466,11 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       encoder:
         project.export.format === 'jpeg'
           ? { format: 'jpeg', quality: project.export.quality }
-          : project.export.format === 'png'
-            ? { format: 'png', compression: project.export.compression }
-            : { format: 'tiff', compression: project.export.compression },
+          : project.export.format === 'pdf'
+            ? { format: 'pdf', rasterFormat: project.export.rasterFormat }
+            : project.export.format === 'png'
+              ? { format: 'png', compression: project.export.compression }
+              : { format: 'tiff', compression: project.export.compression },
     },
     calibration: {
       offsetX: project.printProfile.calibration.offsetX,

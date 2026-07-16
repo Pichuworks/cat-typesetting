@@ -75,12 +75,15 @@ write matching JFIF and EXIF inch-based PPI, preserve unrelated metadata and
 compressed scan bytes, and reject output that fails independent binary reread.
 The export dialog now drives a disposable Comlink worker that decodes original
 resources with wasm-vips, converts through LittleCMS into float XYZ D50,
-composites placements and crop marks, and encodes verified 8-bit sRGB JPEG or
-verified 16-bit RGB Deflate PNG/TIFF. All three adapters consume the same
+composites placements and crop marks, and encodes verified 8-bit sRGB JPEG,
+verified 16-bit RGB Deflate PNG/TIFF, or an exact-size PDF page containing an
+8-bit sRGB lossless raster. All four adapters consume the same
 `RenderPlan`; input and output transforms use the project rendering intent and
 black-point compensation setting. Cancellation terminates the worker without
 mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
-depth, compression, and ICC metadata.
+depth, compression, ICC metadata, and PDF page geometry. The export dialog lets
+the user choose Printable Box or full Paper Box; the tested A4 PDF is exactly
+210 x 297 mm.
 The Open and Save project commands now round-trip complete `.imposition.zip`
 packages. A versioned manifest records every project, original image, ICC, and
 optional preview entry with byte length, MIME type, resource mapping, and
@@ -91,15 +94,15 @@ package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
 Resize handles, double-click content editing, multi-object marquee/alignment
-UI, maximum-quantity and mixed-size workflow UI, the PDF output adapter, and
-OPFS streaming targets remain in development
+UI, maximum-quantity and mixed-size workflow UI, and OPFS streaming targets remain in development
 and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,
 import local JPEG/PNG/TIFF resources, arrange fixed-size products in
 millimetres, inspect production geometry and effective PPI, export verified
-JPEG or 16-bit RGB TIFF output, and save a complete `.imposition.zip` package.
+JPEG, 16-bit PNG/TIFF, or exact-page PDF output, and save a complete
+`.imposition.zip` package.
 The Epson values are examples to measure and edit, not universal printer
 margins.
 

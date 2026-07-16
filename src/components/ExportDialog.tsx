@@ -14,8 +14,9 @@ import { buildRenderPlan, RenderPlanBuildError, type RenderPlan } from '@/render
 
 export interface ExportDialogProps {
   project: ProjectDocument;
-  onChangeFormat: (format: 'jpeg' | 'png' | 'tiff') => void;
+  onChangeFormat: (format: 'jpeg' | 'png' | 'pdf' | 'tiff') => void;
   onChangePpi: (ppi: number) => void;
+  onChangeRange: (range: 'printable-box' | 'paper-box') => void;
   onProgress: (progress: ProfessionalRenderProgress | undefined) => void;
   onClose: () => void;
 }
@@ -62,6 +63,7 @@ export function ExportDialog({
   project,
   onChangeFormat,
   onChangePpi,
+  onChangeRange,
   onProgress,
   onClose,
 }: ExportDialogProps) {
@@ -146,11 +148,12 @@ export function ExportDialog({
                 value={project.export.format}
                 disabled={running}
                 onChange={(event) =>
-                  onChangeFormat(event.currentTarget.value as 'jpeg' | 'png' | 'tiff')
+                  onChangeFormat(event.currentTarget.value as 'jpeg' | 'png' | 'pdf' | 'tiff')
                 }
               >
                 <option value="jpeg">JPEG · 8-bit sRGB</option>
                 <option value="png">PNG · 16-bit RGB / Deflate</option>
+                <option value="pdf">PDF · 精确物理页面 / sRGB</option>
                 <option value="tiff">TIFF · 16-bit RGB / Deflate</option>
               </select>
             </label>
@@ -169,6 +172,20 @@ export function ExportDialog({
                   if (Number.isInteger(value) && value >= 72 && value <= 2400) onChangePpi(value);
                 }}
               />
+            </label>
+            <label>
+              <span>{strings.export.rangeSetting}</span>
+              <select
+                aria-label={strings.export.rangeSetting}
+                value={project.export.range}
+                disabled={running}
+                onChange={(event) =>
+                  onChangeRange(event.currentTarget.value as 'printable-box' | 'paper-box')
+                }
+              >
+                <option value="printable-box">{strings.export.rangePrintable}</option>
+                <option value="paper-box">{strings.export.rangePaper}</option>
+              </select>
             </label>
           </section>
           {plan === undefined ? (
@@ -233,7 +250,14 @@ export function ExportDialog({
                   value={strings.export.itemCount(plan.preflight.unfilledBleedItemIds.length)}
                   warning={plan.preflight.unfilledBleedItemIds.length > 0}
                 />
-                <Summary label={strings.export.color} value="float XYZ D50 → sRGB ICC" />
+                <Summary
+                  label={strings.export.color}
+                  value={
+                    project.export.format === 'pdf'
+                      ? strings.export.pdfColorBoundary
+                      : strings.export.colorManagedRaster
+                  }
+                />
                 <Summary label={strings.export.epl} value="A4 / 有边距 / 适合可打印区域" />
                 <Summary
                   label={strings.export.processing}

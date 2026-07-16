@@ -3,6 +3,7 @@ import type {
   ProfessionalRenderJob,
   ProfessionalRenderProgress,
   ProfessionalRenderResult,
+  ProfessionalRenderWorkerResult,
   ProfessionalRenderWorkerApi,
 } from './professional-render.types';
 
@@ -27,25 +28,57 @@ export async function renderProfessionalFile(
     ...job.assets.map((resource) => resource.bytes.buffer),
     ...job.profiles.map((resource) => resource.bytes.buffer),
   ];
+  let rendered: ProfessionalRenderWorkerResult;
   try {
-    const task = remote.render(
+    const workerTask: Promise<ProfessionalRenderWorkerResult> = remote.render(
       transfer(job, transferables),
       proxy((progress) => options.onProgress?.(progress)),
     );
-    if (options.signal === undefined) return await task;
-    return await Promise.race([
-      task,
-      new Promise<never>((_resolve, reject) => {
-        options.signal?.addEventListener(
-          'abort',
-          () => reject(new DOMException('导出已取消', 'AbortError')),
-          { once: true },
-        );
-      }),
-    ]);
+    const task =
+      options.signal === undefined
+        ? workerTask
+        : Promise.race([
+            workerTask,
+            new Promise<never>((_resolve, reject) => {
+              options.signal?.addEventListener(
+                'abort',
+                () => reject(new DOMException('导出已取消', 'AbortError')),
+                { once: true },
+              );
+            }),
+          ]);
+    rendered = await task;
   } finally {
     options.signal?.removeEventListener('abort', abort);
     remote[releaseProxy]();
     worker.terminate();
   }
+  if (rendered.kind === 'file') return rendered;
+
+  const { renderPdfPage } = await import('./pdf-render-client');
+  const pdf = await renderPdfPage(
+    {
+      pngBytes: rendered.bytes,
+      widthMm: job.plan.output.widthMm,
+      heightMm: job.plan.output.heightMm,
+      expectedWidthPx: job.plan.output.widthPx,
+      expectedHeightPx: job.plan.output.heightPx,
+    },
+    options.signal,
+  );
+  options.onProgress?.({
+    stage: 'delivery',
+    progress: 1,
+    message: 'PDF 物理页面已通过验证',
+  });
+  return {
+    kind: 'file',
+    bytes: pdf.bytes,
+    mimeType: 'application/pdf',
+    extension: 'pdf',
+    verification: {
+      ...rendered.verification,
+      iccBytes: 0,
+    },
+  };
 }

@@ -8,8 +8,8 @@ import { loadVips, type VipsModule } from './vips-loader';
 import type {
   ProfessionalRenderJob,
   ProfessionalRenderProgress,
-  ProfessionalRenderResult,
   ProfessionalRenderVerification,
+  ProfessionalRenderWorkerResult,
   ProfessionalRenderWorkerApi,
   RenderBinaryResource,
 } from './professional-render.types';
@@ -242,7 +242,7 @@ const encodeResult = (
   job: ProfessionalRenderJob,
   profilePaths: ReadonlyMap<string, string>,
   profiles: ReadonlyMap<string, Uint8Array>,
-): ProfessionalRenderResult => {
+): ProfessionalRenderWorkerResult => {
   const { plan } = job;
   const pixelsPerMillimetre = plan.output.ppi / 25.4;
   const flattened = composed.flatten({ background: [...D50_XYZ], max_alpha: 1 });
@@ -262,6 +262,41 @@ const encodeResult = (
       plan.output.bitsPerSample === 16 ? vips.Interpretation.rgb16 : vips.Interpretation.srgb,
   });
   try {
+    if (plan.output.encoder.format === 'pdf') {
+      const eightBit = withResolution.cast(vips.BandFormat.uchar).copy({
+        interpretation: vips.Interpretation.srgb,
+      });
+      try {
+        const bytes = eightBit.pngsaveBuffer({
+          compression: 6,
+          interlace: false,
+          bitdepth: 8,
+          keep: vips.ForeignKeep.icc,
+          profile: 'srgb',
+        });
+        const iccProfile = verifyDimensions(vips, bytes, plan.output.widthPx, plan.output.heightPx);
+        const expectedProfile = vips.Image.profileLoad('srgb');
+        if (iccProfile === undefined || !equalBytes(iccProfile, expectedProfile)) {
+          throw new Error('PDF 中间栅格的 sRGB ICC 验证失败。');
+        }
+        return {
+          kind: 'pdf-raster',
+          bytes,
+          verification: {
+            widthPx: plan.output.widthPx,
+            heightPx: plan.output.heightPx,
+            ppiX: plan.output.ppi,
+            ppiY: plan.output.ppi,
+            bitsPerSample: [8, 8, 8],
+            colorModel: 'rgb',
+            iccBytes: iccProfile.byteLength,
+          },
+        };
+      } finally {
+        eightBit.delete();
+      }
+    }
+
     if (plan.output.encoder.format === 'jpeg') {
       const encoded = withResolution.jpegsaveBuffer({
         Q: plan.output.encoder.quality,
@@ -274,6 +309,7 @@ const encodeResult = (
       const iccProfile = verifyDimensions(vips, bytes, plan.output.widthPx, plan.output.heightPx);
       if (iccProfile === undefined) throw new Error('JPEG 编码结果缺少 sRGB ICC 配置。');
       return {
+        kind: 'file',
         bytes,
         mimeType: 'image/jpeg',
         extension: 'jpg',
@@ -323,6 +359,7 @@ const encodeResult = (
           throw new Error('16-bit RGB PNG 二进制验证失败。');
         }
         return {
+          kind: 'file',
           bytes,
           mimeType: 'image/png',
           extension: 'png',
@@ -389,7 +426,7 @@ const encodeResult = (
         colorModel: 'rgb',
         iccBytes: iccProfile.byteLength,
       };
-      return { bytes, mimeType: 'image/tiff', extension: 'tif', verification };
+      return { kind: 'file', bytes, mimeType: 'image/tiff', extension: 'tif', verification };
     } finally {
       sixteenBit.delete();
     }
@@ -467,8 +504,15 @@ const api: ProfessionalRenderWorkerApi = {
       composed.onProgress = (percent) =>
         report(onProgress, 'encoding', 0.72 + (percent / 100) * 0.18, `编码中 ${percent}%`);
       const result = encodeResult(vips, composed, job, profilePaths, profileBytes);
-      report(onProgress, 'verification', 0.94, '正在进行二进制元数据验证');
-      report(onProgress, 'delivery', 1, '导出文件已通过验证');
+      report(
+        onProgress,
+        'verification',
+        0.94,
+        result.kind === 'pdf-raster'
+          ? 'PDF 栅格已验证，正在封装物理页面'
+          : '正在进行二进制元数据验证',
+      );
+      if (result.kind === 'file') report(onProgress, 'delivery', 1, '导出文件已通过验证');
       return transfer(result, [result.bytes.buffer]);
     } finally {
       [...handles].reverse().forEach((image) => {

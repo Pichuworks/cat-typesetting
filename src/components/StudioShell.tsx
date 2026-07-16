@@ -164,6 +164,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           project={projectState.project}
           onChangeFormat={(format) => projectState.setExportFormat(format)}
           onChangePpi={(ppi) => projectState.setExportPpi(ppi)}
+          onChangeRange={(range) => projectState.setExportRange(range)}
           onProgress={(progress) =>
             workspaceState.setExportProgress(
               progress === undefined

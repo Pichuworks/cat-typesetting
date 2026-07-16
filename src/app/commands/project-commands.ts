@@ -388,7 +388,7 @@ export const applyLayoutToProject = (
 /** Switch encoder contracts while keeping PPI/range and color settings consistent. */
 export const replaceExportFormat = (
   project: ProjectDocument,
-  format: 'jpeg' | 'png' | 'tiff',
+  format: 'jpeg' | 'png' | 'pdf' | 'tiff',
 ): ProjectDocument => {
   const common = { ppi: project.export.ppi, range: project.export.range };
   return ProjectDocumentSchema.parse({
@@ -402,23 +402,31 @@ export const replaceExportFormat = (
             colorSpace: 'srgb',
             bitsPerSample: 8,
           }
-        : format === 'png'
+        : format === 'pdf'
           ? {
-              format: 'png',
+              format: 'pdf',
               ...common,
-              bitsPerSample: 16,
-              colorModel: 'rgb',
-              compression: 'deflate',
-              outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+              bitsPerSample: 8,
+              colorSpace: 'srgb',
+              rasterFormat: 'png',
             }
-          : {
-              format: 'tiff',
-              ...common,
-              bitsPerSample: 16,
-              colorModel: 'rgb',
-              compression: 'deflate',
-              outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
-            },
+          : format === 'png'
+            ? {
+                format: 'png',
+                ...common,
+                bitsPerSample: 16,
+                colorModel: 'rgb',
+                compression: 'deflate',
+                outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+              }
+            : {
+                format: 'tiff',
+                ...common,
+                bitsPerSample: 16,
+                colorModel: 'rgb',
+                compression: 'deflate',
+                outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+              },
     colorManagement: {
       ...project.colorManagement,
       ...(format === 'tiff' || format === 'png'
@@ -433,4 +441,14 @@ export const replaceExportPpi = (project: ProjectDocument, ppi: number): Project
   ProjectDocumentSchema.parse({
     ...project,
     export: { ...project.export, ppi },
+  });
+
+/** Change the physical export extent without changing page or item geometry. */
+export const replaceExportRange = (
+  project: ProjectDocument,
+  range: 'printable-box' | 'paper-box',
+): ProjectDocument =>
+  ProjectDocumentSchema.parse({
+    ...project,
+    export: { ...project.export, range },
   });

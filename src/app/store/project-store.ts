@@ -27,6 +27,7 @@ import {
   updateImagePlacementControls,
   replaceExportFormat,
   replaceExportPpi,
+  replaceExportRange,
 } from '../commands/project-commands';
 import type {
   FixedProductCreationSpec,
@@ -64,8 +65,9 @@ export interface ProjectStoreState {
   setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
   setImageCrop(itemId: string, crop: NormalizedCrop): void;
   setImagePlacementControls(itemId: string, patch: Partial<ImagePlacementControls>): void;
-  setExportFormat(format: 'jpeg' | 'png' | 'tiff'): void;
+  setExportFormat(format: 'jpeg' | 'png' | 'pdf' | 'tiff'): void;
   setExportPpi(ppi: number): void;
+  setExportRange(range: 'printable-box' | 'paper-box'): void;
   applyLayout(result: LayoutResult): void;
   undo(): void;
   redo(): void;
@@ -169,6 +171,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       setExportFormat: (format) =>
         apply('export-format', (project) => replaceExportFormat(project, format)),
       setExportPpi: (ppi) => apply('export-ppi', (project) => replaceExportPpi(project, ppi)),
+      setExportRange: (range) =>
+        apply('export-range', (project) => replaceExportRange(project, range)),
       applyLayout: (result) =>
         apply('automatic-layout', (project) => applyLayoutToProject(project, result)),
       undo() {
