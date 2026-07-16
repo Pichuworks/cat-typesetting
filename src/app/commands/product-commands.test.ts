@@ -10,6 +10,7 @@ import {
   deleteProjectAsset,
   replaceProjectAsset,
   replaceProjectProfile,
+  rotateProjectItems,
   replaceAssetInputProfile,
   replaceItemAsset,
   updateImagePlacementControls,
@@ -193,6 +194,31 @@ test('updates safe insets without changing Trim or Bleed geometry', () => {
   expect(next.items[0]?.trimBoxMm).toEqual(project.items[0]?.trimBoxMm);
   expect(next.items[0]?.bleedInsetsMm).toEqual(project.items[0]?.bleedInsetsMm);
   expect(ProjectDocumentSchema.parse(next)).toEqual(next);
+});
+
+test('rotates Trim, image content, Bleed, and Safe as one physical product', () => {
+  const project = makeProject();
+  project.items[0] = {
+    ...project.items[0]!,
+    bleedInsetsMm: { top: 1, right: 2, bottom: 3, left: 4 },
+    safeInsetsMm: { top: 5, right: 6, bottom: 7, left: 8 },
+  };
+  const original = project.items[0];
+  const rotated = rotateProjectItems(project, ['item-1']).items[0]!;
+
+  expect(rotated.trimBoxMm).toEqual({ x: -14, y: 34, width: 148, height: 100 });
+  expect(rotated.bleedInsetsMm).toEqual({ top: 4, right: 1, bottom: 2, left: 3 });
+  expect(rotated.safeInsetsMm).toEqual({ top: 8, right: 5, bottom: 6, left: 7 });
+  expect(rotated.placement).toMatchObject({
+    frameMm: rotated.trimBoxMm,
+    rotationDeg: 90,
+  });
+
+  let fourTurns = project;
+  for (let turn = 0; turn < 4; turn += 1) {
+    fourTurns = rotateProjectItems(fourTurns, ['item-1']);
+  }
+  expect(fourTurns.items[0]).toEqual(original);
 });
 
 test('deletes an asset by detaching placements and input profile assignments', () => {

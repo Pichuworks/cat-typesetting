@@ -118,6 +118,10 @@ entry; Safe input is bounded by opposing Trim dimensions, locked products are
 read-only, and invalid values revert without a silent clamp. Unit, component,
 history, and browser coverage prove independent geometry, SVG updates,
 undo/redo, and IndexedDB restoration.
+Product rotation now treats Trim, image frame/content, Bleed, and Safe as one
+physical object. A shared geometry function rotates asymmetric sides clockwise;
+four-turn unit coverage proves reversibility, while Edge coverage proves the
+side values, one-step undo/redo, and IndexedDB recovery.
 The toolbar fit-page command now measures the live canvas viewport, accounts
 for ruler and paper-stage insets, and resolves the largest complete-paper zoom
 inside the existing 25%-400% editor range. It uses the same centralized CSS

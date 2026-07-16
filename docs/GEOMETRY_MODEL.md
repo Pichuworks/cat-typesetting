@@ -64,6 +64,11 @@ outside it is invalid; the system must not reinterpret Paper Box as printable
 space. Bleed, Trim, and Safe boxes are siblings derived for each item, not
 nested storage authorities.
 
+Bleed and Safe insets are product-relative sides. A clockwise product
+quarter-turn maps old left to new top, old top to new right, old right to new
+bottom, and old bottom to new left. They are not page-relative margins and must
+not remain fixed while the Trim Box rotates.
+
 ## Image content and bleed
 
 Image content is resolved against a derived render frame; it never becomes the

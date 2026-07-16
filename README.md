@@ -116,7 +116,10 @@ can be selected and dragged in one undoable transaction, nudged by 0.1 mm (or
 1 mm with Shift), deleted, and edited numerically. Product width/height edits
 can preserve the stored aspect ratio, the ratio lock is an undoable project
 setting, and a product can be rotated by 90 degrees without conflating product
-geometry with image-content controls. A single unlocked product also exposes
+geometry with image-content controls. The same command rotates asymmetric
+product-relative Bleed and Safe sides (`top <- left`, `right <- top`) so the
+physical edge treatment follows the product rather than staying attached to
+the page. A single unlocked product also exposes
 four SVG corner handles: dragging resizes its Trim Box in Paper-space
 millimetres around the opposite fixed corner, respects the stored aspect-ratio
 lock, clamps at a 1 mm minimum, and commits the whole gesture as one undoable

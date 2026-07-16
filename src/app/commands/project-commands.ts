@@ -14,6 +14,7 @@ import type {
 } from '@/domain/project';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getImpositionBoxMm, getPaperBoxMm } from '@/geometry/boxes';
+import { rotateInsetsClockwise } from '@/geometry/rect';
 import {
   alignRects,
   centerRectsInBounds,
@@ -289,6 +290,8 @@ export const rotateProjectItems = (
       return {
         ...item,
         trimBoxMm,
+        bleedInsetsMm: rotateInsetsClockwise(item.bleedInsetsMm),
+        safeInsetsMm: rotateInsetsClockwise(item.safeInsetsMm),
         ...(item.placement !== undefined && {
           placement: {
             ...item.placement,

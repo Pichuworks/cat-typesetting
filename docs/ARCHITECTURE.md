@@ -227,6 +227,12 @@ project schema independently enforces the same opposing-side sums. Bleed and
 Safe have separate history labels so undo restores the exact previous physical
 box without moving Trim or image placement.
 
+Product quarter-turn rotation is one document command. It swaps Trim width and
+height around the unchanged centre, rotates the image frame and content angle,
+and rotates product-relative Bleed/Safe sides clockwise. Crop marks are then
+regenerated from the resulting Trim and Bleed geometry. Four turns return the
+complete item exactly, and one history entry covers each turn.
+
 A fixed-size automatic solve crosses the document boundary through one atomic
 command. It requires a successful placement for every current item ID, validates
 Safe against the solved Trim dimensions, then commits Trim rectangles, the

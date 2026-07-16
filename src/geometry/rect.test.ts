@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { centerRect, insetRect, outsetRect, uniformInsets } from './rect';
+import { centerRect, insetRect, outsetRect, rotateInsetsClockwise, uniformInsets } from './rect';
 
 describe('rectangle geometry', () => {
   test('centres 155 x 225 mm in printable-local coordinates', () => {
@@ -24,5 +24,16 @@ describe('rectangle geometry', () => {
     expect(() =>
       insetRect({ x: 0, y: 0, width: 10, height: 10 }, { top: 6, right: 6, bottom: 6, left: 6 }),
     ).toThrow(RangeError);
+  });
+
+  test('rotates asymmetric physical sides clockwise and returns after four turns', () => {
+    const original = { top: 1, right: 2, bottom: 3, left: 4 };
+    const once = rotateInsetsClockwise(original);
+    expect(once).toEqual({ top: 4, right: 1, bottom: 2, left: 3 });
+    expect(
+      rotateInsetsClockwise(
+        rotateInsetsClockwise(rotateInsetsClockwise(rotateInsetsClockwise(original))),
+      ),
+    ).toEqual(original);
   });
 });

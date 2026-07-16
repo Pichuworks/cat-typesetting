@@ -14,6 +14,14 @@ export const addInsets = (first: InsetsMm, second: InsetsMm): InsetsMm => ({
   left: first.left + second.left,
 });
 
+/** Rotate product-relative physical sides by one clockwise quarter turn. */
+export const rotateInsetsClockwise = (insets: InsetsMm): InsetsMm => ({
+  top: insets.left,
+  right: insets.top,
+  bottom: insets.right,
+  left: insets.bottom,
+});
+
 export const insetRect = (rect: RectMm, insets: InsetsMm): RectMm => {
   const width = rect.width - insets.left - insets.right;
   const height = rect.height - insets.top - insets.bottom;
