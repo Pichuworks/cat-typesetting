@@ -38,6 +38,14 @@ Browser preview proxies and Canvas pixels are never professional export inputs.
 The serializable project stores resource identifiers, while IndexedDB or a
 validated `.imposition.zip` package supplies the bytes.
 
+Format selection is routed through the `ExportEncoder` registry. Every adapter
+accepts the same `ExportJob`, reports support before allocation, derives raw and
+peak-memory estimates from the immutable RenderPlan, and exposes a public
+Blob-returning encode operation. The application uses the verified extension
+of that contract so downloaded files retain independently parsed metadata and
+temporary OPFS ownership. Adding another format must register an adapter; it
+must not add a component-level branch or recompute geometry.
+
 ## Source decoding and ICC rules
 
 The planned first-delivery professional decoder accepts:

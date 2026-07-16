@@ -228,6 +228,11 @@ mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
 depth, compression, ICC metadata, and PDF page geometry. The export dialog lets
 the user choose Printable Box or full Paper Box; the tested A4 PDF is exactly
 210 x 297 mm.
+Format selection, browser support checks, memory estimates, and encoding now
+enter through one `ExportEncoder` registry. The public encoder boundary returns
+a Blob, while the application extension retains independent verification,
+progress, cancellation, and OPFS cleanup without adding format branches to the
+React dialog.
 The Open and Save project commands now round-trip complete `.imposition.zip`
 packages. A versioned manifest records every project, original image, ICC, and
 optional preview entry with byte length, MIME type, resource mapping, and

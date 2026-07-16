@@ -4,8 +4,9 @@ import { strings } from '@/app/i18n';
 import { PpiThresholdsSchema, type PpiThresholds } from '@/domain/ppi';
 import type { ProjectDocument } from '@/domain/project';
 import {
+  exportEncoders,
+  getExportEncoder,
   loadProfessionalRenderJob,
-  renderProfessionalFile,
   type ProfessionalRenderProgress,
   type ProfessionalRenderResult,
 } from '@/export';
@@ -77,6 +78,9 @@ export function ExportDialog({
 }: ExportDialogProps) {
   const planned = useMemo(() => planFor(project), [project]);
   const plan = 'plan' in planned ? planned.plan : undefined;
+  const encoder = getExportEncoder(project.export.format);
+  const estimate = plan === undefined ? undefined : encoder.estimate({ plan });
+  const encoderSupported = encoder.isSupported();
   const [progress, setProgress] = useState<ProfessionalRenderProgress>();
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<ProfessionalRenderResult>();
@@ -116,7 +120,8 @@ export function ExportDialog({
       database = await openStudioDatabase();
       const job = await loadProfessionalRenderJob(database, currentPlan);
       if (nextController.signal.aborted) throw new DOMException('导出已取消', 'AbortError');
-      const rendered = await renderProfessionalFile(job, {
+      const rendered = await getExportEncoder(currentPlan.output.format).encodeVerified({
+        ...job,
         signal: nextController.signal,
         onProgress: updateProgress,
       });
@@ -169,10 +174,15 @@ export function ExportDialog({
                   onChangeFormat(event.currentTarget.value as 'jpeg' | 'png' | 'pdf' | 'tiff')
                 }
               >
-                <option value="jpeg">JPEG · 8-bit sRGB</option>
-                <option value="png">PNG · 16-bit RGB / Deflate</option>
-                <option value="pdf">PDF · 精确物理页面 / sRGB</option>
-                <option value="tiff">TIFF · 16-bit RGB / Deflate</option>
+                {exportEncoders.map((candidate) => (
+                  <option
+                    key={candidate.id}
+                    value={candidate.id}
+                    disabled={!candidate.isSupported()}
+                  >
+                    {strings.export.formatLabels[candidate.id]}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -283,7 +293,7 @@ export function ExportDialog({
                 />
                 <Summary
                   label={strings.export.memory8}
-                  value={formatBytes(plan.memory.rgba8Bytes)}
+                  value={formatBytes(estimate?.estimatedRawBytes ?? 0)}
                 />
                 <Summary
                   label={strings.export.memory16}
@@ -295,14 +305,19 @@ export function ExportDialog({
                 />
                 <Summary
                   label={strings.export.memoryPeak}
-                  value={`${formatBytes(plan.memory.estimatedPeakBytes)} · ${
-                    plan.memory.risk === 'normal'
+                  value={`${formatBytes(estimate?.estimatedPeakBytes ?? 0)} · ${
+                    estimate?.memoryRisk === 'normal'
                       ? strings.export.memoryNormal
-                      : plan.memory.risk === 'warning'
+                      : estimate?.memoryRisk === 'warning'
                         ? strings.export.memoryWarning
                         : strings.export.memoryBlocked
                   }`}
-                  warning={plan.memory.risk !== 'normal'}
+                  warning={estimate?.memoryRisk !== 'normal'}
+                />
+                <Summary
+                  label={strings.export.encoder}
+                  value={`${encoder.label} · ${encoderSupported ? strings.export.encoderSupported : strings.export.encoderUnsupported}`}
+                  warning={!encoderSupported}
                 />
                 <Summary
                   label={strings.export.lowPpi}
@@ -399,7 +414,9 @@ export function ExportDialog({
             <button
               className="primary-button"
               type="button"
-              disabled={plan === undefined || plan.memory.risk === 'blocked'}
+              disabled={
+                plan === undefined || estimate?.memoryRisk === 'blocked' || !encoderSupported
+              }
               onClick={() => plan !== undefined && void start(plan)}
             >
               <Download size={15} />

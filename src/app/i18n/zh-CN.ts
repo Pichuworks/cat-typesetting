@@ -324,6 +324,15 @@ export const zhCN = {
   export: {
     title: '导出拼版文件',
     subtitle: '根据毫米文档重新渲染并验证输出元数据',
+    formatLabels: {
+      jpeg: 'JPEG · 8-bit sRGB',
+      png: 'PNG · 16-bit RGB / Deflate',
+      pdf: 'PDF · 精确物理页面 / sRGB',
+      tiff: 'TIFF · 16-bit RGB / Deflate',
+    },
+    encoder: '编码器',
+    encoderSupported: '浏览器支持',
+    encoderUnsupported: '当前浏览器不支持',
     close: '关闭',
     settings: '导出设置',
     rangeSetting: '导出范围',

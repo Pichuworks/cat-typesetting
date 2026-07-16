@@ -208,6 +208,11 @@ facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real
 local image through float XYZ D50 into JPEG, 16-bit PNG, 16-bit TIFF, and an
 exact-size PDF page and reparse the output metadata/page geometry.
+All four formats now enter that pipeline through a single `ExportEncoder`
+registry. Its public contract returns Blob output and exposes support plus
+RenderPlan-derived estimates; the verified application extension retains
+parsed metadata, cancellation, progress, and OPFS cleanup. The export dialog no
+longer selects a worker path directly.
 The export dialog now exposes Printable Box/Paper Box range selection, with a
 browser-tested 210 x 297 mm full-paper A4 PDF.
 The Open/Save commands now round-trip `.imposition.zip` files containing the

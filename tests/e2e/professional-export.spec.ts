@@ -54,6 +54,9 @@ test('renders a local image through float XYZ to verified JPEG, PNG, TIFF, and P
   await expect(
     summary.locator('.export-summary-row').filter({ hasText: '未填满出血' }),
   ).toContainText('0 项');
+  await expect(summary.locator('.export-summary-row').filter({ hasText: '编码器' })).toContainText(
+    'JPEG · 浏览器支持',
+  );
   await page.getByRole('spinbutton', { name: '导出 PPI' }).fill('72');
   await expect(
     page.getByRole('region', { name: '导出摘要' }).getByText('578 × 825 px'),

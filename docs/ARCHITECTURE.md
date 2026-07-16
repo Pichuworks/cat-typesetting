@@ -16,6 +16,10 @@ layout decisions.
   domain geometry and `RenderPlan`; the editor is not an export raster source.
 - A format adapter may encode pixels and metadata but may not recompute layout,
   placement, crop marks, or pixel boundaries.
+- JPEG, PNG, PDF, and TIFF are registered behind one `ExportEncoder` contract.
+  The registry owns capability reporting, conservative estimates, and encoding
+  dispatch; its verified application extension preserves metadata evidence and
+  OPFS cleanup without changing the public Blob-returning boundary.
 - Capability or memory failure must produce a structured failure. It must not
   silently reduce bit depth, drop ICC conversion, change physical size, or
   select a different renderer.
