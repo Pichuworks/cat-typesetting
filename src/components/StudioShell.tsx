@@ -222,6 +222,8 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onEditPrintProfile={() => setPrintProfileOpen(true)}
           onBeginImageEdit={() => projectState.beginTransaction('image-placement')}
           onCommitImageEdit={() => projectState.commitTransaction()}
+          relinkingProfileId={runtime.relinkingProfileId}
+          onRelinkProfile={(profileId, file) => void runtime.relinkProfile(profileId, file)}
           onClose={() => setPropertiesPanelOpen(false)}
         />
       </main>

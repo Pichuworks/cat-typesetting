@@ -225,6 +225,11 @@ descriptors but no image or ICC bytes. Opening one resolves stable Blob keys
 against the current browser; unavailable originals remain explicit relink
 records while product geometry and placements are preserved. `Ctrl/Cmd+S`
 saves the complete package rather than the lightweight file.
+The export properties list every project ICC resource and expose exact
+relinking for missing profiles. A replacement must match the recorded byte
+length, ICC `acsp` header, device colour space, and SHA-256 before it is written
+to IndexedDB; successful relinking is one undoable project command and survives
+local recovery.
 
 OPFS streaming targets remain in development and must not be treated as
 implemented yet. Exhaustive mixed-size search and non-common-cut channel

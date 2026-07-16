@@ -699,6 +699,24 @@ export const replaceProjectAsset = (
   };
 };
 
+/** Restore one ICC descriptor without changing any asset or output-profile references. */
+export const replaceProjectProfile = (
+  project: ProjectDocument,
+  profile: IccProfileResource,
+): ProjectDocument => {
+  const existing = project.profiles.find((candidate) => candidate.id === profile.id);
+  if (existing === undefined) throw new Error(`Cannot replace unknown ICC profile: ${profile.id}`);
+  if (existing.sha256 !== profile.sha256) {
+    throw new Error(`ICC profile digest mismatch: ${profile.id}`);
+  }
+  return ProjectDocumentSchema.parse({
+    ...project,
+    profiles: project.profiles.map((candidate) =>
+      candidate.id === profile.id ? profile : candidate,
+    ),
+  });
+};
+
 /** Remove a logical asset and detach every placement/assignment that references it. */
 export const deleteProjectAsset = (project: ProjectDocument, assetId: string): ProjectDocument => {
   if (!project.assets.some((asset) => asset.id === assetId)) return project;

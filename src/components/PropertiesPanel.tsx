@@ -13,6 +13,7 @@ import {
 } from '@/geometry/image-placement';
 import { EngineDiagnostics } from './EngineDiagnostics';
 import { CropMarkProperties } from './CropMarkProperties';
+import { ColorProfileResources } from './ColorProfileResources';
 
 type PropertyTab = 'page' | 'item' | 'export';
 
@@ -35,6 +36,8 @@ export interface PropertiesPanelProps {
   onEditPrintProfile: () => void;
   onBeginImageEdit: () => void;
   onCommitImageEdit: () => void;
+  relinkingProfileId: string | undefined;
+  onRelinkProfile: (profileId: string, file: File) => void;
   onClose: () => void;
 }
 
@@ -57,6 +60,8 @@ export function PropertiesPanel({
   onEditPrintProfile,
   onBeginImageEdit,
   onCommitImageEdit,
+  relinkingProfileId,
+  onRelinkProfile,
   onClose,
 }: PropertiesPanelProps) {
   const [tab, setTab] = useState<PropertyTab>('page');
@@ -141,7 +146,13 @@ export function PropertiesPanel({
               onCommitImageEdit={onCommitImageEdit}
             />
           ))}
-        {tab === 'export' && <ExportProperties project={project} />}
+        {tab === 'export' && (
+          <ExportProperties
+            project={project}
+            relinkingProfileId={relinkingProfileId}
+            onRelinkProfile={onRelinkProfile}
+          />
+        )}
       </div>
       <button
         className="engine-summary"
@@ -747,16 +758,31 @@ function RangeControl({
   );
 }
 
-function ExportProperties({ project }: { project: ProjectDocument }) {
+function ExportProperties({
+  project,
+  relinkingProfileId,
+  onRelinkProfile,
+}: {
+  project: ProjectDocument;
+  relinkingProfileId: string | undefined;
+  onRelinkProfile: (profileId: string, file: File) => void;
+}) {
   return (
-    <section className="property-section property-grid">
-      <DataField
-        label={strings.properties.exportFormat}
-        value={project.export.format.toUpperCase()}
+    <>
+      <section className="property-section property-grid">
+        <DataField
+          label={strings.properties.exportFormat}
+          value={project.export.format.toUpperCase()}
+        />
+        <DataField label={strings.properties.exportPpi} value={String(project.export.ppi)} />
+        <DataField label={strings.properties.outputPixels} value="见底部状态栏" />
+      </section>
+      <ColorProfileResources
+        profiles={project.profiles}
+        relinkingProfileId={relinkingProfileId}
+        onRelink={onRelinkProfile}
       />
-      <DataField label={strings.properties.exportPpi} value={String(project.export.ppi)} />
-      <DataField label={strings.properties.outputPixels} value="见底部状态栏" />
-    </section>
+    </>
   );
 }
 

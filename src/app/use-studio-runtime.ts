@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
 import { createProjectAutosave, type PersistenceError } from '@/persistence/autosave';
 import { openStudioDatabase, type StudioDatabase } from '@/persistence/database';
+import { removeProfileBlob, saveProfileBlob } from '@/persistence/blob-repository';
 import {
   loadCurrentProject,
   resolveProjectResources,
@@ -26,6 +27,8 @@ export interface StudioRuntimeState {
   packageMessage: string | undefined;
   importFiles: (files: readonly File[]) => Promise<void>;
   relinkAsset: (assetId: string, file: File) => Promise<void>;
+  relinkProfile: (profileId: string, file: File) => Promise<void>;
+  relinkingProfileId: string | undefined;
   cancelImport: () => void;
   packageBusy: boolean;
   createPackage: (project: ProjectDocument) => Promise<Blob | undefined>;
@@ -44,6 +47,7 @@ export function useStudioRuntime(
   );
   const [previews, setPreviews] = useState<Record<string, RuntimeAssetPreview>>({});
   const [importing, setImporting] = useState<StudioRuntimeState['importing']>();
+  const [relinkingProfileId, setRelinkingProfileId] = useState<string>();
   const [message, setMessage] = useState<string>();
   const [packageMessage, setPackageMessage] = useState<string>();
   const [packageBusy, setPackageBusy] = useState(false);
@@ -188,6 +192,42 @@ export function useStudioRuntime(
     [database, projectStore, registry],
   );
 
+  const relinkProfile = useCallback(
+    async (profileId: string, file: File) => {
+      if (database === undefined) return;
+      const existing = projectStore
+        .getState()
+        .project.profiles.find((profile) => profile.id === profileId);
+      if (existing === undefined || existing.relinkState !== 'missing') {
+        setMessage(strings.profiles.relinkUnavailable);
+        return;
+      }
+      setRelinkingProfileId(profileId);
+      setMessage(undefined);
+      const fallbackKey = existing.blobKey ?? `profile:${existing.sha256}`;
+      let alreadyStored = false;
+      try {
+        alreadyStored = (await database.getKey('profiles', fallbackKey)) !== undefined;
+        const { relinkIccProfile } = await import('./color/relink-icc-profile');
+        const profile = await relinkIccProfile(file, existing, {
+          saveProfile: (key, blob) => saveProfileBlob(database, key, blob),
+        });
+        try {
+          projectStore.getState().replaceProfile(profile);
+        } catch (error) {
+          if (!alreadyStored) await removeProfileBlob(database, profile.blobKey);
+          throw error;
+        }
+        setMessage(strings.profiles.relinked(profile.name));
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : String(error));
+      } finally {
+        setRelinkingProfileId(undefined);
+      }
+    },
+    [database, projectStore],
+  );
+
   const createPackage = useCallback(
     async (project: ProjectDocument) => {
       if (database === undefined) return undefined;
@@ -275,6 +315,8 @@ export function useStudioRuntime(
     packageMessage,
     importFiles,
     relinkAsset,
+    relinkProfile,
+    relinkingProfileId,
     cancelImport: () => importController.current?.abort(),
     packageBusy,
     createPackage,

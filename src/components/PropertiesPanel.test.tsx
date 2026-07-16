@@ -19,6 +19,7 @@ const renderPanel = (project = makeProject()) => {
   const onChangeItemSafe = vi.fn();
   const onBeginImageEdit = vi.fn();
   const onCommitImageEdit = vi.fn();
+  const onRelinkProfile = vi.fn();
   render(
     <PropertiesPanel
       open
@@ -39,6 +40,8 @@ const renderPanel = (project = makeProject()) => {
       onEditPrintProfile={onEditPrintProfile}
       onBeginImageEdit={onBeginImageEdit}
       onCommitImageEdit={onCommitImageEdit}
+      relinkingProfileId={undefined}
+      onRelinkProfile={onRelinkProfile}
       onClose={vi.fn()}
     />,
   );
@@ -57,6 +60,7 @@ const renderPanel = (project = makeProject()) => {
     onChangeItemSafe,
     onBeginImageEdit,
     onCommitImageEdit,
+    onRelinkProfile,
   };
 };
 

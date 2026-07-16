@@ -347,6 +347,19 @@ export const zhCN = {
         ? '轻量工程 JSON 已打开，本地资源均可用'
         : `轻量工程 JSON 已打开；${missingAssets} 个图片资源、${missingProfiles} 个 ICC 配置需要重新链接`,
   },
+  profiles: {
+    title: 'ICC 资源',
+    count: (count: number) => `${count} 个配置`,
+    empty: '当前项目仅使用内置 sRGB。',
+    chooseFile: '选择 ICC 配置文件',
+    linked: 'ICC 已链接',
+    missing: 'ICC 文件缺失',
+    metadata: (colorSpace: string, bytes: number) => `${colorSpace} · ${bytes} bytes`,
+    relink: (name: string) => `重新链接 ICC ${name}`,
+    relinkHint: '重新链接必须与工程记录的文件长度、色彩空间和 SHA-256 完全一致。',
+    relinkUnavailable: '只能重新链接当前标记为缺失的 ICC 配置。',
+    relinked: (name: string) => `ICC 已重新链接：${name}`,
+  },
   printProfile: {
     title: '纸张与打印条件',
     subtitle: '机械进纸边距、介质条件和实测校准',

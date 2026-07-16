@@ -294,6 +294,13 @@ against IndexedDB before replacing the project: available local resources stay
 linked, while unavailable descriptors become explicit missing records without
 discarding placements or physical geometry.
 
+Missing ICC profiles are restored independently from image resources. The
+runtime accepts only an exact binary match for an existing descriptor: file and
+declared ICC lengths, `acsp` signature, device colour-space signature, and
+SHA-256 are verified before persistence. The stable profile ID and all asset,
+input-assignment, and output-profile references remain unchanged. Project state
+switches to `linked` only after the Blob write succeeds.
+
 ## Implementation status
 
 The strict domain, geometry, fixed-size, optimized fixed-product, Guillotine,

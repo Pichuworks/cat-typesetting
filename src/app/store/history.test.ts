@@ -327,6 +327,21 @@ describe('undoable project commands', () => {
     expect(store.getState().history.past).toHaveLength(1);
   });
 
+  test('relinks a missing ICC resource as one undoable project command', () => {
+    const project = makeProject();
+    const existing = project.profiles[0]!;
+    if (existing.relinkState !== 'linked') throw new Error('Test ICC must start linked');
+    project.profiles = [{ ...existing, relinkState: 'missing' }];
+    const store = createProjectStore(project);
+
+    store.getState().replaceProfile({ ...existing, relinkState: 'linked' });
+    expect(store.getState().project.profiles[0]?.relinkState).toBe('linked');
+    expect(store.getState().history.past).toHaveLength(1);
+
+    store.getState().undo();
+    expect(store.getState().project.profiles[0]?.relinkState).toBe('missing');
+  });
+
   test('undoes and redoes logical asset deletion without losing product geometry', () => {
     const store = createProjectStore(makeProject());
     const initial = store.getState().project;

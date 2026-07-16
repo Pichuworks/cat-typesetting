@@ -5,6 +5,7 @@ import {
   createFixedProjectProducts,
   deleteProjectAsset,
   replaceProjectAsset,
+  replaceProjectProfile,
   updateImagePlacementControls,
   updateItemSafe,
 } from './project-commands';
@@ -133,4 +134,18 @@ test('relinking an asset restores its matching missing embedded ICC resource', (
   expect(next.profiles[0]).toEqual(restoredProfile);
   expect(next.items[0]?.placement?.assetId).toBe(replacement.id);
   expect(ProjectDocumentSchema.parse(next)).toEqual(next);
+});
+
+test('relinks an ICC descriptor without changing its project references', () => {
+  const project = makeProject();
+  const existing = project.profiles[0]!;
+  if (existing.relinkState !== 'linked') throw new Error('Test ICC must start linked');
+  project.profiles = [{ ...existing, relinkState: 'missing' }];
+  const linked = { ...existing, relinkState: 'linked' as const };
+
+  const next = replaceProjectProfile(project, linked);
+
+  expect(next.profiles[0]).toEqual(linked);
+  expect(next.assets[0]?.iccProfileResourceId).toBe(linked.id);
+  expect(next.colorManagement.inputProfileAssignments['asset-1']).toBe(linked.id);
 });

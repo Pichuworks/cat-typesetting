@@ -29,6 +29,7 @@ import {
   replaceImpositionInsets,
   replacePrintProfile,
   replaceProjectAsset,
+  replaceProjectProfile,
   resizeProjectItem,
   setProjectItemRect,
   rotateProjectItems,
@@ -87,6 +88,7 @@ export interface ProjectStoreState {
   deleteGuide(guideId: string): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   replaceAsset(asset: AssetRecord, profile?: IccProfileResource): void;
+  replaceProfile(profile: IccProfileResource): void;
   deleteAsset(assetId: string): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
   createOptimizedProducts(
@@ -229,6 +231,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),
       replaceAsset: (asset, profile) =>
         apply('relink-asset', (project) => replaceProjectAsset(project, asset, profile)),
+      replaceProfile: (profile) =>
+        apply('relink-profile', (project) => replaceProjectProfile(project, profile)),
       deleteAsset: (assetId) =>
         apply('delete-asset', (project) => deleteProjectAsset(project, assetId)),
       createFixedProducts: (spec) =>

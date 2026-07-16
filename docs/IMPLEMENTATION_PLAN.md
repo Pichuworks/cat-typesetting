@@ -195,6 +195,10 @@ project before mutation, resolves referenced Blobs against IndexedDB, preserves
 placement geometry, and exposes absent images as relinkable resources. Browser
 coverage proves the cross-storage relink workflow, while `Ctrl/Cmd+S` remains
 the complete-package shortcut.
+The export properties now expose linked and missing ICC resources. Exact ICC
+relinking validates binary length, header signature, colour space, and SHA-256,
+writes the Blob before one undoable descriptor replacement, and persists across
+refresh without changing any image or output-profile reference.
 
 ## Execution waves
 
