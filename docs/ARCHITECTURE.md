@@ -101,6 +101,14 @@ and crop marks. Image-content edits change only crop, zoom, offset, alignment,
 fit mode, rotation, or opacity. They must not move Trim, Bleed, Safe, or crop
 marks.
 
+Corner resizing is split across the same boundary. `editor/resize-geometry`
+is a pure Paper-space millimetre function that fixes the opposite corner,
+applies the persisted ratio lock, and enforces a positive minimum size. The SVG
+handle only converts pointer coordinates and opens a project-store transaction.
+Repeated pointer moves replace the validated item rectangle inside that
+transaction; pointer-up records one history entry, while Escape or pointer
+cancellation restores the captured project snapshot.
+
 ## Rendering boundary
 
 There is one professional rendering path:

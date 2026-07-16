@@ -64,7 +64,10 @@ project data. Pointer coordinates map through a reversible CSS-to-millimetre
 transform; each drag is one transaction, keyboard nudges use 0.1/1 mm steps,
 and toolbar undo/redo restores the entire gesture. Selected-product numeric
 resizing now honors an explicit persisted aspect-ratio lock, and product
-rotation is separate from image-content rotation. Page and selected-product
+rotation is separate from image-content rotation. Single-selection SVG corner
+handles now resize the Trim Box directly in Paper-space millimetres, preserve
+the opposite corner and optional aspect ratio, and coalesce the complete
+pointer gesture into one undo entry with Escape cancellation. Page and selected-product
 properties plus export pixel/memory status are live rather than static.
 The fixed-size workflow now replaces products as one undoable command, assigns
 available assets under explicit blank/cycle policy, preserves real item IDs in

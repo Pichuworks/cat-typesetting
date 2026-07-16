@@ -275,6 +275,10 @@ function CanvasRegion({
             onMove={(ids, dx, dy) => projectState.moveItems(ids, dx, dy)}
             onCommitMove={() => projectState.commitTransaction()}
             onCancelMove={() => projectState.cancelTransaction()}
+            onBeginResize={() => projectState.beginTransaction('resize-item')}
+            onResize={(itemId, rect) => projectState.setItemRect(itemId, rect)}
+            onCommitResize={() => projectState.commitTransaction()}
+            onCancelResize={() => projectState.cancelTransaction()}
             onDelete={(ids) => projectState.deleteItems(ids)}
             onUndo={() => projectState.undo()}
             onRedo={() => projectState.redo()}

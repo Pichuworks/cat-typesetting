@@ -8,6 +8,7 @@ import {
   getPrintableBoxMm,
   getQualityBoxMm,
 } from '@/geometry/boxes';
+import type { ResizeHandle } from './resize-geometry';
 
 export interface LayerVisibility {
   trim: boolean;
@@ -22,6 +23,11 @@ export interface GeometryLayersProps {
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
   onItemPointerDown?: (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => void;
+  onResizeHandlePointerDown?: (
+    event: ReactPointerEvent<SVGGElement>,
+    item: ProductItem,
+    handle: ResizeHandle,
+  ) => void;
 }
 
 const RectShape = ({
@@ -48,6 +54,7 @@ export function GeometryLayers({
   layers,
   selectedItemIds,
   onItemPointerDown,
+  onResizeHandlePointerDown,
 }: GeometryLayersProps) {
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
@@ -143,6 +150,14 @@ export function GeometryLayers({
                 height={boxes.trim.height}
               />
               {selected.has(item.id) && <RectShape className="selection-box" rect={boxes.trim} />}
+              {selectedItemIds.length === 1 && selected.has(item.id) && !item.locked && (
+                <ResizeHandles
+                  item={item}
+                  onPointerDown={(event, handle) =>
+                    onResizeHandlePointerDown?.(event, item, handle)
+                  }
+                />
+              )}
             </g>
           );
         })}
@@ -164,5 +179,53 @@ export function GeometryLayers({
         </g>
       )}
     </>
+  );
+}
+
+const HANDLE_TARGET_MM = 6;
+const HANDLE_VISUAL_MM = 3;
+
+function ResizeHandles({
+  item,
+  onPointerDown,
+}: {
+  item: ProductItem;
+  onPointerDown: (event: ReactPointerEvent<SVGGElement>, handle: ResizeHandle) => void;
+}) {
+  const rect = item.trimBoxMm;
+  const corners: Array<{ handle: ResizeHandle; x: number; y: number }> = [
+    { handle: 'north-west', x: rect.x, y: rect.y },
+    { handle: 'north-east', x: rect.x + rect.width, y: rect.y },
+    { handle: 'south-east', x: rect.x + rect.width, y: rect.y + rect.height },
+    { handle: 'south-west', x: rect.x, y: rect.y + rect.height },
+  ];
+  return (
+    <g className="selection-handles" data-testid={`resize-handles-${item.id}`}>
+      {corners.map(({ handle, x, y }) => (
+        <g
+          key={handle}
+          className="resize-handle-target"
+          data-handle={handle}
+          data-testid={`resize-handle-${handle}-${item.id}`}
+          onPointerDown={(event) => onPointerDown(event, handle)}
+        >
+          <rect
+            className="resize-handle-hit"
+            x={x - HANDLE_TARGET_MM / 2}
+            y={y - HANDLE_TARGET_MM / 2}
+            width={HANDLE_TARGET_MM}
+            height={HANDLE_TARGET_MM}
+          />
+          <rect
+            className="resize-handle-visual"
+            x={x - HANDLE_VISUAL_MM / 2}
+            y={y - HANDLE_VISUAL_MM / 2}
+            width={HANDLE_VISUAL_MM}
+            height={HANDLE_VISUAL_MM}
+            vectorEffect="non-scaling-stroke"
+          />
+        </g>
+      ))}
+    </g>
   );
 }

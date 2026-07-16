@@ -5,6 +5,7 @@ import { getPaperBoxMm } from '@/geometry/boxes';
 import { createViewportTransform } from './viewport-transform';
 import { GeometryLayers, type LayerVisibility } from './GeometryLayers';
 import { usePointerTransaction } from './usePointerTransaction';
+import { resizeRectFromCorner, type ResizeHandle } from './resize-geometry';
 
 export interface EditorCanvasProps {
   project: ProjectDocument;
@@ -17,6 +18,10 @@ export interface EditorCanvasProps {
   onMove: (itemIds: readonly string[], dxMm: number, dyMm: number) => void;
   onCommitMove: () => void;
   onCancelMove: () => void;
+  onBeginResize: () => void;
+  onResize: (itemId: string, rect: ProductItem['trimBoxMm']) => void;
+  onCommitResize: () => void;
+  onCancelResize: () => void;
   onDelete: (itemIds: readonly string[]) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -30,12 +35,44 @@ const editableTarget = (target: EventTarget | null) =>
 export function EditorCanvas(props: EditorCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const dragIds = useRef<string[]>([]);
+  const resizeState = useRef<
+    | {
+        itemId: string;
+        handle: ResizeHandle;
+        startRectMm: ProductItem['trimBoxMm'];
+        pointerMm: { x: number; y: number };
+        aspectRatioLocked: boolean;
+      }
+    | undefined
+  >(undefined);
   const paper = getPaperBoxMm(props.project.printProfile);
   const transaction = usePointerTransaction({
     begin: props.onBeginMove,
     update: ({ x, y }) => props.onMove(dragIds.current, x, y),
     commit: props.onCommitMove,
     cancel: props.onCancelMove,
+  });
+  const resizeTransaction = usePointerTransaction({
+    begin: props.onBeginResize,
+    update: (delta) => {
+      const state = resizeState.current;
+      if (state === undefined) return;
+      state.pointerMm = {
+        x: state.pointerMm.x + delta.x,
+        y: state.pointerMm.y + delta.y,
+      };
+      props.onResize(
+        state.itemId,
+        resizeRectFromCorner({
+          startRectMm: state.startRectMm,
+          handle: state.handle,
+          pointerMm: state.pointerMm,
+          aspectRatioLocked: state.aspectRatioLocked,
+        }),
+      );
+    },
+    commit: props.onCommitResize,
+    cancel: props.onCancelResize,
   });
 
   const screenToPaper = (event: ReactPointerEvent) => {
@@ -51,7 +88,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
 
   const startItemDrag = (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => {
     event.stopPropagation();
-    if (item.locked || transaction.active()) return;
+    if (item.locked || transaction.active() || resizeTransaction.active()) return;
     const current = props.selectedItemIds;
     const selected = event.shiftKey
       ? current.includes(item.id)
@@ -70,6 +107,26 @@ export function EditorCanvas(props: EditorCanvasProps) {
     svgRef.current?.setPointerCapture?.(event.pointerId);
   };
 
+  const startResize = (
+    event: ReactPointerEvent<SVGGElement>,
+    item: ProductItem,
+    handle: ResizeHandle,
+  ) => {
+    event.stopPropagation();
+    if (item.locked || transaction.active() || resizeTransaction.active()) return;
+    props.onSelect([item.id]);
+    const pointerMm = screenToPaper(event);
+    resizeState.current = {
+      itemId: item.id,
+      handle,
+      startRectMm: { ...item.trimBoxMm },
+      pointerMm,
+      aspectRatioLocked: item.aspectRatioLocked,
+    };
+    resizeTransaction.start(event.pointerId, pointerMm);
+    svgRef.current?.setPointerCapture?.(event.pointerId);
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<SVGSVGElement>) => {
     if (editableTarget(event.target)) return;
     const command = event.ctrlKey || event.metaKey;
@@ -81,6 +138,8 @@ export function EditorCanvas(props: EditorCanvasProps) {
     }
     if (event.key === 'Escape') {
       transaction.cancel();
+      resizeTransaction.cancel();
+      resizeState.current = undefined;
       return;
     }
     if ((event.key === 'Delete' || event.key === 'Backspace') && props.selectedItemIds.length > 0) {
@@ -111,9 +170,21 @@ export function EditorCanvas(props: EditorCanvasProps) {
       role="application"
       aria-label="拼版画布"
       tabIndex={0}
-      onPointerMove={(event) => transaction.move(event.pointerId, screenToPaper(event))}
-      onPointerUp={(event) => transaction.commit(event.pointerId)}
-      onPointerCancel={() => transaction.cancel()}
+      onPointerMove={(event) => {
+        const point = screenToPaper(event);
+        transaction.move(event.pointerId, point);
+        resizeTransaction.move(event.pointerId, point);
+      }}
+      onPointerUp={(event) => {
+        transaction.commit(event.pointerId);
+        resizeTransaction.commit(event.pointerId);
+        resizeState.current = undefined;
+      }}
+      onPointerCancel={() => {
+        transaction.cancel();
+        resizeTransaction.cancel();
+        resizeState.current = undefined;
+      }}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) props.onSelect([]);
       }}
@@ -126,6 +197,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         layers={props.layers}
         selectedItemIds={props.selectedItemIds}
         onItemPointerDown={startItemDrag}
+        onResizeHandlePointerDown={startResize}
       />
     </svg>
   );

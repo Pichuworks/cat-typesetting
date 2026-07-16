@@ -694,6 +694,28 @@ select:focus-visible {
   vector-effect: non-scaling-stroke;
 }
 
+.resize-handle-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.resize-handle-visual {
+  fill: var(--surface);
+  stroke: var(--cyan-dark);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.resize-handle-target[data-handle='north-west'],
+.resize-handle-target[data-handle='south-east'] {
+  cursor: nwse-resize;
+}
+
+.resize-handle-target[data-handle='north-east'],
+.resize-handle-target[data-handle='south-west'] {
+  cursor: nesw-resize;
+}
+
 .crop-mark {
   stroke: #20272c;
   fill: none;
