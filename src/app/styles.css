@@ -967,6 +967,16 @@ select:focus-visible {
   vector-effect: non-scaling-stroke;
 }
 
+.image-crop-move-target {
+  fill: transparent;
+  cursor: move;
+  pointer-events: all;
+}
+
+.image-crop-move-target:active {
+  cursor: grabbing;
+}
+
 .crop-resize-handle-target {
   cursor: nwse-resize;
   pointer-events: all;

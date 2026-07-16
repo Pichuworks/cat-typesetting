@@ -172,7 +172,9 @@ empty-paper click. Product geometry locking does not block content adjustment.
 The same mode now shows the complete source proxy and its normalized crop
 window with four draggable corner handles. A drag is one `image-crop` history
 transaction, may preserve the current crop ratio, and is clamped to the source
-bounds. Exact percentage fields use the same geometry helper, expose a
+bounds. Once the crop is smaller than the full source, its interior can be
+dragged to move the complete window without changing size; a full-source drag
+continues to pan image content. Exact percentage fields use the same geometry helper, expose a
 persistent ratio lock, and can reset to the complete source. The ordinary SVG
 preview maps the resolved source rectangle, quarter-turn rotation, and
 millimetre destination through a deterministic matrix matching `RenderPlan`,

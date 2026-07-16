@@ -55,6 +55,7 @@ export interface GeometryLayersProps {
     item: ProductItem,
     handle: CropResizeHandle,
   ) => void;
+  onCropWindowPointerDown?: (event: ReactPointerEvent<SVGRectElement>, item: ProductItem) => void;
 }
 
 const RectShape = ({
@@ -90,6 +91,7 @@ export function GeometryLayers({
   onItemAssetDrop,
   onResizeHandlePointerDown,
   onCropHandlePointerDown,
+  onCropWindowPointerDown,
 }: GeometryLayersProps) {
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
@@ -232,6 +234,17 @@ export function GeometryLayers({
                     />
                   )}
                   <RectShape className="image-crop-window" rect={cropPreview} />
+                  {(placement.crop.width < 1 || placement.crop.height < 1) && (
+                    <rect
+                      className="image-crop-move-target"
+                      data-testid={`crop-move-target-${item.id}`}
+                      x={cropPreview.x}
+                      y={cropPreview.y}
+                      width={cropPreview.width}
+                      height={cropPreview.height}
+                      onPointerDown={(event) => onCropWindowPointerDown?.(event, item)}
+                    />
+                  )}
                   <CropResizeHandles
                     item={item}
                     cropRectMm={cropPreview}

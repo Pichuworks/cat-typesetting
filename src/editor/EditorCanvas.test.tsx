@@ -254,6 +254,46 @@ test('resizes the normalized crop window in one image-crop transaction', () => {
   expect(handlers.onBeginImageMove).not.toHaveBeenCalled();
 });
 
+test('moves the normalized crop window in one image-crop transaction', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = makeProject();
+  const item = project.items[0]!;
+  item.placement = {
+    ...item.placement!,
+    crop: { x: 0.2, y: 0.2, width: 0.5, height: 0.5 },
+  };
+  const { handlers } = renderCanvas({
+    project,
+    selectedItemIds: [item.id],
+    imageEditItemId: item.id,
+  });
+  const target = screen.getByTestId(`crop-move-target-${item.id}`);
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(target, { pointerId: 19, clientX: 50, clientY: 70 });
+  fireEvent.pointerMove(canvas, { pointerId: 19, clientX: 60, clientY: 80 });
+  fireEvent.pointerUp(canvas, { pointerId: 19 });
+
+  expect(handlers.onBeginImageCrop).toHaveBeenCalledOnce();
+  const changedCrop = handlers.onChangeImageCrop.mock.calls[0]?.[1] as NormalizedCrop | undefined;
+  expect(changedCrop?.x).toBeGreaterThan(0.2);
+  expect(changedCrop?.y).toBeGreaterThan(0.2);
+  expect(changedCrop?.width).toBe(0.5);
+  expect(changedCrop?.height).toBe(0.5);
+  expect(handlers.onCommitImageCrop).toHaveBeenCalledOnce();
+  expect(handlers.onBeginImageMove).not.toHaveBeenCalled();
+});
+
 test('snaps a dragged Trim edge to Printable Box and clears the guide on commit', () => {
   vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
     x: 0,

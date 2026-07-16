@@ -73,9 +73,36 @@ test('edits image content independently from Trim and crop marks', async ({ page
   await page.mouse.up();
   await expect.poll(() => cropWindow.getAttribute('width')).not.toBe(cropWidthBefore);
   await expect.poll(() => cropWindow.getAttribute('height')).not.toBe(cropHeightBefore);
+  const resizedWidth = await cropWindow.getAttribute('width');
+  const resizedHeight = await cropWindow.getAttribute('height');
+  const cropXBeforeMove = await cropWindow.getAttribute('x');
+  const cropYBeforeMove = await cropWindow.getAttribute('y');
+
+  const cropMoveTarget = product.locator('[data-testid^="crop-move-target-"]');
+  const cropMoveBounds = await cropMoveTarget.boundingBox();
+  expect(cropMoveBounds).not.toBeNull();
+  if (cropMoveBounds === null) return;
+  await page.mouse.move(
+    cropMoveBounds.x + cropMoveBounds.width / 2,
+    cropMoveBounds.y + cropMoveBounds.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    cropMoveBounds.x + cropMoveBounds.width / 2 + 15,
+    cropMoveBounds.y + cropMoveBounds.height / 2 + 10,
+    { steps: 5 },
+  );
+  await page.mouse.up();
+  await expect.poll(() => cropWindow.getAttribute('x')).not.toBe(cropXBeforeMove);
+  await expect.poll(() => cropWindow.getAttribute('y')).not.toBe(cropYBeforeMove);
   await expect(trim).toHaveAttribute('x', trimXBefore ?? '');
   expect(await cropMark.first().getAttribute('x1')).toBe(cropXBefore);
 
+  await page.getByRole('application', { name: '拼版画布' }).press('Control+z');
+  await expect(cropWindow).toHaveAttribute('x', cropXBeforeMove ?? '');
+  await expect(cropWindow).toHaveAttribute('y', cropYBeforeMove ?? '');
+  await expect(cropWindow).toHaveAttribute('width', resizedWidth ?? '');
+  await expect(cropWindow).toHaveAttribute('height', resizedHeight ?? '');
   await page.getByRole('application', { name: '拼版画布' }).press('Control+z');
   await expect(cropWindow).toHaveAttribute('width', cropWidthBefore ?? '');
   await expect(cropWindow).toHaveAttribute('height', cropHeightBefore ?? '');

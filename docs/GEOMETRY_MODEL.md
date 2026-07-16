@@ -87,7 +87,9 @@ editor source preview is a contain-fit view of the complete decoded asset; each
 corner maps reversibly between Paper-space millimetres and normalized source
 space. Unlocked corners clamp independently to `[0, 1]`. When crop-ratio lock
 is enabled, the opposite corner remains fixed and width/height scale together
-at the crop's current normalized ratio. Reset is exactly
+at the crop's current normalized ratio. Translating the crop preserves width
+and height while applying `deltaMm / sourcePreviewSizeMm` to normalized `x/y`,
+then clamps to `1 - width` and `1 - height`. Reset is exactly
 `{ x: 0, y: 0, width: 1, height: 1 }`.
 
 ## Paper-global and Printable-local conversion

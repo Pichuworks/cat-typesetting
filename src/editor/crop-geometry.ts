@@ -41,6 +41,22 @@ export const normalizedCropRectMm = (crop: NormalizedCrop, sourcePreviewMm: Rect
   height: crop.height * sourcePreviewMm.height,
 });
 
+/** Translate a normalized crop by a Paper-space drag without changing its size. */
+export function translateNormalizedCrop(
+  startCrop: NormalizedCrop,
+  totalDeltaMm: { x: number; y: number },
+  sourcePreviewMm: RectMm,
+): NormalizedCrop {
+  if (!Number.isFinite(totalDeltaMm.x) || !Number.isFinite(totalDeltaMm.y)) {
+    throw new RangeError('Crop translation must be finite');
+  }
+  return {
+    ...startCrop,
+    x: clamp(startCrop.x + totalDeltaMm.x / sourcePreviewMm.width, 0, 1 - startCrop.width),
+    y: clamp(startCrop.y + totalDeltaMm.y / sourcePreviewMm.height, 0, 1 - startCrop.height),
+  };
+}
+
 const normalizedPoint = (pointMm: { x: number; y: number }, sourcePreviewMm: RectMm) => ({
   x: clamp((pointMm.x - sourcePreviewMm.x) / sourcePreviewMm.width, 0, 1),
   y: clamp((pointMm.y - sourcePreviewMm.y) / sourcePreviewMm.height, 0, 1),

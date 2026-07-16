@@ -107,6 +107,7 @@ test('shows the complete source crop map and four crop handles in image-edit mod
 
   expect(container.querySelector('.image-crop-source-preview')).not.toBeNull();
   expect(container.querySelector('.image-crop-window')).not.toBeNull();
+  expect(screen.getByTestId(`crop-move-target-${item.id}`)).toBeTruthy();
   expect(
     screen.getByTestId(`crop-resize-handles-${item.id}`).querySelectorAll('circle'),
   ).toHaveLength(8);

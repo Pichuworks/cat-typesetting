@@ -24,6 +24,7 @@ import {
 import {
   fitCropSourcePreviewMm,
   resizeNormalizedCropFromCorner,
+  translateNormalizedCrop,
   type CropResizeHandle,
 } from './crop-geometry';
 
@@ -119,14 +120,21 @@ export function EditorCanvas(props: EditorCanvasProps) {
       }
     | undefined
   >(undefined);
-  const cropResizeState = useRef<
+  const cropEditState = useRef<
     | {
+        mode: 'resize';
         itemId: string;
         handle: CropResizeHandle;
         startCrop: NormalizedCrop;
         pointerMm: { x: number; y: number };
         sourcePreviewMm: ProductItem['trimBoxMm'];
         aspectRatioLocked: boolean;
+      }
+    | {
+        mode: 'move';
+        itemId: string;
+        startCrop: NormalizedCrop;
+        sourcePreviewMm: ProductItem['trimBoxMm'];
       }
     | undefined
   >(undefined);
@@ -244,11 +252,18 @@ export function EditorCanvas(props: EditorCanvasProps) {
       props.onCancelImageMove();
     },
   });
-  const cropResizeTransaction = usePointerTransaction({
+  const cropEditTransaction = usePointerTransaction({
     begin: props.onBeginImageCrop,
-    update: (delta) => {
-      const state = cropResizeState.current;
+    update: (delta, totalDelta) => {
+      const state = cropEditState.current;
       if (state === undefined) return;
+      if (state.mode === 'move') {
+        props.onChangeImageCrop(
+          state.itemId,
+          translateNormalizedCrop(state.startCrop, totalDelta, state.sourcePreviewMm),
+        );
+        return;
+      }
       state.pointerMm = {
         x: state.pointerMm.x + delta.x,
         y: state.pointerMm.y + delta.y,
@@ -265,11 +280,11 @@ export function EditorCanvas(props: EditorCanvasProps) {
       );
     },
     commit: () => {
-      cropResizeState.current = undefined;
+      cropEditState.current = undefined;
       props.onCommitImageCrop();
     },
     cancel: () => {
-      cropResizeState.current = undefined;
+      cropEditState.current = undefined;
       props.onCancelImageCrop();
     },
   });
@@ -322,7 +337,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.active() ||
       resizeTransaction.active() ||
       imageTransaction.active() ||
-      cropResizeTransaction.active() ||
+      cropEditTransaction.active() ||
       guideTransaction.active()
     )
       return;
@@ -373,7 +388,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.active() ||
       resizeTransaction.active() ||
       imageTransaction.active() ||
-      cropResizeTransaction.active() ||
+      cropEditTransaction.active() ||
       guideTransaction.active()
     )
       return;
@@ -454,7 +469,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.active() ||
       resizeTransaction.active() ||
       imageTransaction.active() ||
-      cropResizeTransaction.active() ||
+      cropEditTransaction.active() ||
       guideTransaction.active() ||
       props.imageEditItemId !== undefined
     )
@@ -481,7 +496,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.active() ||
       resizeTransaction.active() ||
       imageTransaction.active() ||
-      cropResizeTransaction.active() ||
+      cropEditTransaction.active() ||
       guideTransaction.active()
     )
       return;
@@ -512,7 +527,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.active() ||
       resizeTransaction.active() ||
       imageTransaction.active() ||
-      cropResizeTransaction.active() ||
+      cropEditTransaction.active() ||
       guideTransaction.active()
     )
       return;
@@ -521,7 +536,8 @@ export function EditorCanvas(props: EditorCanvasProps) {
     );
     if (asset === undefined) return;
     const pointerMm = screenToPaper(event);
-    cropResizeState.current = {
+    cropEditState.current = {
+      mode: 'resize',
       itemId: item.id,
       handle,
       startCrop: { ...item.placement.crop },
@@ -529,7 +545,35 @@ export function EditorCanvas(props: EditorCanvasProps) {
       sourcePreviewMm: fitCropSourcePreviewMm(item.trimBoxMm, asset.widthPx, asset.heightPx),
       aspectRatioLocked: item.placement.cropAspectRatioLocked ?? false,
     };
-    cropResizeTransaction.start(event.pointerId, pointerMm);
+    cropEditTransaction.start(event.pointerId, pointerMm);
+    svgRef.current?.focus();
+    svgRef.current?.setPointerCapture?.(event.pointerId);
+  };
+
+  const startCropMove = (event: ReactPointerEvent<SVGRectElement>, item: ProductItem) => {
+    event.stopPropagation();
+    if (
+      item.placement === undefined ||
+      props.imageEditItemId !== item.id ||
+      transaction.active() ||
+      resizeTransaction.active() ||
+      imageTransaction.active() ||
+      cropEditTransaction.active() ||
+      guideTransaction.active()
+    )
+      return;
+    const asset = props.project.assets.find(
+      (candidate) => candidate.id === item.placement?.assetId,
+    );
+    if (asset === undefined) return;
+    const pointerMm = screenToPaper(event);
+    cropEditState.current = {
+      mode: 'move',
+      itemId: item.id,
+      startCrop: { ...item.placement.crop },
+      sourcePreviewMm: fitCropSourcePreviewMm(item.trimBoxMm, asset.widthPx, asset.heightPx),
+    };
+    cropEditTransaction.start(event.pointerId, pointerMm);
     svgRef.current?.focus();
     svgRef.current?.setPointerCapture?.(event.pointerId);
   };
@@ -556,7 +600,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.cancel();
       resizeTransaction.cancel();
       imageTransaction.cancel();
-      cropResizeTransaction.cancel();
+      cropEditTransaction.cancel();
       guideTransaction.cancel();
       cancelMarquee();
       resizeState.current = undefined;
@@ -628,7 +672,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         transaction.move(event.pointerId, point);
         resizeTransaction.move(event.pointerId, point);
         imageTransaction.move(event.pointerId, point);
-        cropResizeTransaction.move(event.pointerId, point);
+        cropEditTransaction.move(event.pointerId, point);
         guideTransaction.move(event.pointerId, point);
         updateMarquee(event);
       }}
@@ -637,7 +681,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         transaction.commit(event.pointerId);
         resizeTransaction.commit(event.pointerId);
         imageTransaction.commit(event.pointerId);
-        cropResizeTransaction.commit(event.pointerId);
+        cropEditTransaction.commit(event.pointerId);
         guideTransaction.commit(event.pointerId);
         finishMarquee(event.pointerId);
         resizeState.current = undefined;
@@ -647,7 +691,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         transaction.cancel();
         resizeTransaction.cancel();
         imageTransaction.cancel();
-        cropResizeTransaction.cancel();
+        cropEditTransaction.cancel();
         guideTransaction.cancel();
         cancelMarquee();
         resizeState.current = undefined;
@@ -672,6 +716,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         onItemAssetDrop={handleAssetDrop}
         onResizeHandlePointerDown={startResize}
         onCropHandlePointerDown={startCropResize}
+        onCropWindowPointerDown={startCropMove}
       />
       {props.layers.guides && (
         <g className="project-guides" data-testid="project-guides">

@@ -136,7 +136,11 @@ editor fits a complete source proxy into the selected Trim frame, maps the
 stored crop into that source view, and converts handle pointer positions back
 to normalized coordinates through pure geometry. The optional crop-ratio lock
 preserves the current normalized width/height ratio for handle and numeric
-size changes. Each pointer gesture is one `image-crop` transaction. Normal
+size changes. A crop-window drag derives normalized `x/y` from the gesture's
+total Paper-space delta and clamps without accumulating pointermove rounding.
+The move hit target is enabled only for a crop smaller than the complete source,
+so full-source dragging retains the independent image-offset interaction. Each
+pointer gesture is one `image-crop` transaction. Normal
 preview rendering resolves the same source rectangle and destination used by
 `RenderPlan`, then applies an explicit source-pixel-to-Paper-space SVG matrix
 for 0/90/180/270 degree rotation; it never screenshots the editor for export.

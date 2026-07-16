@@ -158,7 +158,9 @@ unchanged and are asserted by unit and browser tests.
 The overlay now includes a complete-source proxy, the normalized crop window,
 and four corner handles. Pure crop geometry supports bounded free resizing and
 a persisted current-ratio lock shared by handle and percentage edits; reset
-restores the full source. The normal SVG preview also consumes the same resolved
+restores the full source. A reduced crop can also be translated as one bounded
+transaction from total pointer displacement, while the full-source state leaves
+the existing image-content pan target available. The normal SVG preview also consumes the same resolved
 source rectangle and destination as RenderPlan through tested rotation-aware
 matrices. History tests prove pointer updates coalesce, and browser coverage
 drags and undoes a crop while Trim and crop marks remain byte-for-byte stable.

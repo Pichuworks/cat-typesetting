@@ -3,6 +3,7 @@ import {
   fitCropSourcePreviewMm,
   normalizedCropRectMm,
   resizeNormalizedCropFromCorner,
+  translateNormalizedCrop,
   updateNormalizedCropField,
 } from './crop-geometry';
 
@@ -30,6 +31,22 @@ describe('crop editor geometry', () => {
     expect(crop.y).toBeCloseTo(0.3, 10);
     expect(crop.width).toBeCloseTo(0.8, 10);
     expect(crop.height).toBeCloseTo(0.5, 10);
+  });
+
+  test('moves the crop window without changing size and clamps both axes', () => {
+    const crop = { x: 0.2, y: 0.3, width: 0.4, height: 0.5 };
+    const moved = translateNormalizedCrop(
+      crop,
+      { x: 20, y: -50 },
+      { x: 10, y: 20, width: 100, height: 200 },
+    );
+    expect(moved.x).toBeCloseTo(0.4, 10);
+    expect(moved.y).toBeCloseTo(0.05, 10);
+    expect(moved.width).toBe(0.4);
+    expect(moved.height).toBe(0.5);
+    expect(
+      translateNormalizedCrop(crop, { x: 1000, y: 1000 }, { x: 0, y: 0, width: 100, height: 100 }),
+    ).toEqual({ x: 0.6, y: 0.5, width: 0.4, height: 0.5 });
   });
 
   test('preserves the starting normalized ratio when locked', () => {
