@@ -32,12 +32,33 @@ test('builds one immutable P708 printable-area plan with independent pixel bound
   expect(plan.memory.risk).toBe('normal');
   expect(plan.preflight).toEqual({
     lowPpiImageIds: [],
+    outsideImpositionItemIds: [],
     outsidePrintableItemIds: [],
     unfilledBleedItemIds: [],
   });
   expect(plan.images[0]?.effectivePpi.x).toBeCloseTo(575.0943396, 6);
   expect(Object.isFrozen(plan)).toBe(true);
   expect(Object.isFrozen(plan.images[0])).toBe(true);
+});
+
+test('rejects Bleed outside Imposition even when it remains inside Printable', () => {
+  const project = makeProject();
+  project.cropMarks.enabled = false;
+  project.printProfile.userSafetyInsetsMm = { top: 5, right: 5, bottom: 5, left: 5 };
+  project.items[0] = {
+    ...project.items[0]!,
+    trimBoxMm: { x: 4, y: 10, width: 100, height: 148 },
+    bleedInsetsMm: { top: 0, right: 0, bottom: 0, left: 0 },
+    placement: undefined,
+  };
+
+  const plan = buildRenderPlan(project);
+  expect(plan.preflight.outsideImpositionItemIds).toEqual(['item-1']);
+  expect(plan.preflight.outsidePrintableItemIds).toEqual([]);
+  expect(plan.processingFit).toBe(false);
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'RENDER_CONTENT_OUTSIDE_IMPOSITION',
+  );
 });
 
 test('builds a 16-bit PNG adapter plan without changing geometry', () => {

@@ -2,7 +2,7 @@ import type { ProductItem, ProjectDocument } from '@/domain/project';
 import type { PrintConditionProfile } from '@/domain/print-profile';
 import type { RectMm } from '@/domain/common';
 import { feedRelativeToPageInsets, getOrientedPaperDimensions } from './feed-insets';
-import { insetRect, outsetRect } from './rect';
+import { containsRect, insetRect, outsetRect } from './rect';
 
 export type ItemBoxesMm = {
   trim: RectMm;
@@ -47,3 +47,11 @@ export const getItemBoxesMm = (item: ProductItem): ItemBoxesMm => ({
   bleed: outsetRect(item.trimBoxMm, item.bleedInsetsMm),
   safe: insetRect(item.trimBoxMm, item.safeInsetsMm),
 });
+
+/** Items whose complete Bleed Box leaves the authoritative Imposition Box. */
+export const getItemsOutsideImpositionIds = (project: ProjectDocument): string[] => {
+  const imposition = getImpositionBoxMm(project);
+  return project.items
+    .filter((item) => !containsRect(imposition, outsetRect(item.trimBoxMm, item.bleedInsetsMm)))
+    .map((item) => item.id);
+};

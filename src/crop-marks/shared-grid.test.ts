@@ -198,3 +198,22 @@ test.each([
   expect(result.segments).toEqual([]);
   expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(code);
 });
+
+test('names an Imposition boundary distinctly from calibrated Printable checks', () => {
+  const result = generateCropMarks(
+    [{ id: 'a', trimBoxMm: { x: 4, y: 20, width: 40, height: 60 }, bleedInsetsMm: zeroBleed }],
+    { x: 3, y: 3, width: 74, height: 94 },
+    defaultCropMarks(),
+    'imposition',
+  );
+  expect(result.processingFit).toBe(false);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARK_OUTSIDE_IMPOSITION_BOX',
+  );
+  expect(result.diagnostics.map((diagnostic) => diagnostic.message).join(' ')).toContain(
+    'Imposition Box',
+  );
+  expect(result.diagnostics.map((diagnostic) => diagnostic.message).join(' ')).not.toContain(
+    'Printable Box',
+  );
+});

@@ -125,6 +125,9 @@ handles now resize the Trim Box directly in Paper-space millimetres, preserve
 the opposite corner and optional aspect ratio, and coalesce the complete
 pointer gesture into one undo entry with Escape cancellation. Page and selected-product
 properties plus export pixel/memory status are live rather than static.
+The status bar now derives geometric and processing fit from shared preflight.
+RenderPlan enforces Imposition containment for manual Bleed and initial crop
+marks, followed by the existing calibrated Printable and pixel checks.
 Selected-product properties now provide linked or asymmetric four-side Bleed
 and Safe millimetre editors. Each accepted blur creates one validated history
 entry; Safe input is bounded by opposing Trim dimensions, locked products are

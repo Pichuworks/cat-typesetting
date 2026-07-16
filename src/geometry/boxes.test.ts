@@ -3,6 +3,7 @@ import { makeP708Profile, makeProject } from '../tests/builders';
 import {
   getImpositionBoxMm,
   getImpositionAvailableBoxMm,
+  getItemsOutsideImpositionIds,
   getItemBoxesMm,
   getPaperBoxMm,
   getPrintableBoxMm,
@@ -46,5 +47,13 @@ describe('print and item boxes', () => {
       bleed: { x: 14, y: 27, width: 110, height: 156 },
       safe: { x: 30, y: 37, width: 82, height: 132 },
     });
+  });
+
+  test('reports complete Bleed Boxes that leave the Imposition Box', () => {
+    const project = makeProject();
+    project.printProfile.userSafetyInsetsMm = { top: 5, right: 5, bottom: 5, left: 5 };
+    expect(getItemsOutsideImpositionIds(project)).toEqual(['item-1']);
+    project.items[0]!.trimBoxMm = { x: 12, y: 12, width: 100, height: 148 };
+    expect(getItemsOutsideImpositionIds(project)).toEqual([]);
   });
 });

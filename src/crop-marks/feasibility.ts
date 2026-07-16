@@ -3,6 +3,10 @@ import type { LayoutDiagnostic } from '@/domain/layout';
 import type { CropMarkFeasibility, CropMarkItem, CropMarkSegment, PointMm } from './types';
 
 const EPSILON_MM = 1e-9;
+export type CropMarkBoundaryKind = 'printable' | 'imposition';
+
+const boundaryLabel = (kind: CropMarkBoundaryKind) =>
+  kind === 'printable' ? 'Printable Box' : 'Imposition Box';
 
 const pointInsideWithStroke = (point: PointMm, bounds: RectMm, halfStroke: number) =>
   point.x - halfStroke >= bounds.x - EPSILON_MM &&
@@ -31,11 +35,12 @@ export const cropMarkCrossesTrimInterior = (segment: CropMarkSegment, trim: Rect
   return low < trim.x + trim.width - EPSILON_MM && high > trim.x + EPSILON_MM;
 };
 
-/** Verify Printable Box containment and Trim-interior exclusion. */
+/** Verify the named production boundary and Trim-interior exclusion. */
 export function evaluateCropMarkFeasibility(
   segments: readonly CropMarkSegment[],
   printableBoxMm: RectMm,
   items: readonly CropMarkItem[],
+  boundary: CropMarkBoundaryKind = 'printable',
 ): CropMarkFeasibility {
   const outside = segments.filter((segment) => !containsCropMarkSegment(printableBoxMm, segment));
   const crossing = segments.filter((segment) =>
@@ -46,8 +51,11 @@ export function evaluateCropMarkFeasibility(
   if (outside.length > 0) {
     diagnostics.push({
       severity: 'error',
-      code: 'CROP_MARK_OUTSIDE_PRINTABLE_BOX',
-      message: `${outside.length} 条裁切标记超出 Printable Box，未进入可输出标记层。`,
+      code:
+        boundary === 'printable'
+          ? 'CROP_MARK_OUTSIDE_PRINTABLE_BOX'
+          : 'CROP_MARK_OUTSIDE_IMPOSITION_BOX',
+      message: `${outside.length} 条裁切标记超出 ${boundaryLabel(boundary)}，未进入可输出标记层。`,
       data: { segmentIds: outside.map((segment) => segment.id) },
     });
   }

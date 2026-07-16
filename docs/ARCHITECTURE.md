@@ -328,6 +328,13 @@ persists the discriminated mixed request in one undo snapshot.
 
 ## Rendering boundary
 
+RenderPlan treats the Imposition Box as the document-space geometry boundary.
+Every complete Item Bleed Box and every initially generated crop-mark segment
+must fit there, including manual placements. Printer calibration is applied
+after that check, and calibrated content/marks are independently checked against
+Printable Box. This keeps user safety margins authoritative without mistaking
+calibration correction for a document edit.
+
 Crop-mark feasibility has three stages. The crop-mark module resolves document-
 space collisions and policies first. RenderPlan then calibrates accepted
 segments and Trim rectangles together, repeats Printable/Trim feasibility, and

@@ -4,7 +4,12 @@ import type { LayoutDiagnostic } from '@/domain/layout';
 import type { AssetRecord, IccProfileResource, ProjectDocument } from '@/domain/project';
 import type { PrintCalibration } from '@/domain/print-profile';
 import { ProjectDocumentSchema } from '@/domain/project';
-import { getPaperBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
+import {
+  getImpositionBoxMm,
+  getItemsOutsideImpositionIds,
+  getPaperBoxMm,
+  getPrintableBoxMm,
+} from '@/geometry/boxes';
 import { calculateEffectivePpi, classifyEffectivePpi } from '@/geometry/effective-ppi';
 import { resolveProductImagePlacement } from '@/geometry/image-placement';
 import { containsRect, outsetRect } from '@/geometry/rect';
@@ -62,6 +67,7 @@ export interface RenderMemoryEstimate {
 /** Preflight facts displayed before the renderer allocates browser memory. */
 export interface RenderPreflight {
   readonly lowPpiImageIds: readonly string[];
+  readonly outsideImpositionItemIds: readonly string[];
   readonly outsidePrintableItemIds: readonly string[];
   readonly unfilledBleedItemIds: readonly string[];
 }
@@ -341,6 +347,8 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   });
 
   const printable = getPrintableBoxMm(project.printProfile);
+  const imposition = getImpositionBoxMm(project);
+  const outsideImpositionItemIds = getItemsOutsideImpositionIds(project);
   const outsidePrintableItemIds = project.items
     .filter((item) => {
       const calibratedBleed = calibratedRect(
@@ -357,8 +365,9 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       trimBoxMm: item.trimBoxMm,
       bleedInsetsMm: item.bleedInsetsMm,
     })),
-    printable,
+    imposition,
     project.cropMarks,
+    'imposition',
   );
   const calibratedCropSegments = cropResult.segments.map((segment) => ({
     ...segment,
@@ -454,6 +463,16 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
             code: 'RENDER_CROP_MARK_CROSSES_TRIM_PIXELS',
             message: `${pixelCrossingCropMarks.length} 条裁切标记在像素吸附后进入 Trim Box，已从输出层移除。`,
             data: { segmentIds: pixelCrossingCropMarks.map((mark) => mark.id) },
+          },
+        ]
+      : []),
+    ...(outsideImpositionItemIds.length > 0
+      ? [
+          {
+            severity: 'error' as const,
+            code: 'RENDER_CONTENT_OUTSIDE_IMPOSITION',
+            message: `${outsideImpositionItemIds.length} 个成品的 Bleed Box 超出 Imposition Box。`,
+            relatedItemIds: outsideImpositionItemIds,
           },
         ]
       : []),
@@ -553,11 +572,13 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       cropResult.processingFit &&
       calibratedCropFeasibility.processingFit &&
       invalidPixelCropMarkIds.size === 0 &&
+      outsideImpositionItemIds.length === 0 &&
       outsidePrintableItemIds.length === 0 &&
       unfilledBleedItemIds.length === 0,
     diagnostics,
     preflight: {
       lowPpiImageIds,
+      outsideImpositionItemIds,
       outsidePrintableItemIds,
       unfilledBleedItemIds,
     },

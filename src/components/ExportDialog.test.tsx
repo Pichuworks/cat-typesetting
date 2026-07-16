@@ -114,6 +114,7 @@ test('reports low-PPI and Printable Box preflight failures without hiding export
   renderDialog(project);
 
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('1 项');
+  expect(screen.getByText('超出 Imposition Box').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('超出 Printable Box').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText(/校准后出血范围超出 Printable Box/)).toBeTruthy();

@@ -192,7 +192,8 @@ from the current Bleed and gap values. An independent cutting channel is used
 only after explicit selection and requires a positive physical width. The
 resolved strategy, effective Trim gap, and channel width are persisted in the
 layout request. Crop marks must remain outside Trim Boxes, avoid other products,
-respect bleed-derived offsets, and remain inside Printable Box. Conflicts
+respect bleed-derived offsets, and remain inside the document Imposition Box.
+After printer calibration they must still remain inside Printable Box. Conflicts
 produce structured processing diagnostics; marks are never silently clipped.
 
 Shared marks place unique Trim and optional Bleed coordinate ticks only around
@@ -231,6 +232,11 @@ An arrangement can therefore have `geometricFit = true` and
 `processingFit = false`. Such a result must not be presented as export-ready.
 Deterministic layout tie-breaking evaluates processing feasibility before
 utilization, cut simplicity, and stable top-left ordering.
+
+RenderPlan enforces the same distinction for manual documents. An Item Bleed
+Box outside Imposition produces `RENDER_CONTENT_OUTSIDE_IMPOSITION`; calibration
+is then checked separately against Printable. The persistent status bar derives
+both facts from the same pure preflight instead of displaying a fixed success.
 
 When crop-mark space reservation is `automatic`, automatic layout algorithms
 solve inside the intersection of the Imposition Box and the Printable Box inset

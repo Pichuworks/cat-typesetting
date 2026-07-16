@@ -1,6 +1,6 @@
 import type { RectMm } from '@/domain/common';
 import type { CropMarkSpec, LayoutDiagnostic } from '@/domain/layout';
-import { evaluateCropMarkFeasibility } from './feasibility';
+import { evaluateCropMarkFeasibility, type CropMarkBoundaryKind } from './feasibility';
 import type { CropMarkItem, CropMarkResult, CropMarkSegment } from './types';
 
 const KEY_EPSILON_MM = 1e-6;
@@ -56,10 +56,14 @@ const makeSegment = (
 const maximumBleed = (items: readonly CropMarkItem[], side: keyof CropMarkItem['bleedInsetsMm']) =>
   Math.max(0, ...items.map((item) => item.bleedInsetsMm[side]));
 
-const cropMarkSpaceDiagnostic = (invalidCount: number, spec: CropMarkSpec): LayoutDiagnostic => ({
+const cropMarkSpaceDiagnostic = (
+  invalidCount: number,
+  spec: CropMarkSpec,
+  boundary: CropMarkBoundaryKind,
+): LayoutDiagnostic => ({
   severity: 'error',
   code: 'CROP_MARK_SPACE_INSUFFICIENT',
-  message: `当前 Printable Box 无法容纳 ${invalidCount} 条完整外置裁切标记。可增加整版余量、缩短标记或减小偏移。`,
+  message: `当前 ${boundary === 'printable' ? 'Printable Box' : 'Imposition Box'} 无法容纳 ${invalidCount} 条完整外置裁切标记。可增加整版余量、缩短标记或减小偏移。`,
   data: {
     invalidCount,
     requestedLengthMm: spec.lengthMm,
@@ -274,8 +278,9 @@ const resolveCandidates = (
   items: readonly CropMarkItem[],
   spec: CropMarkSpec,
   baseDiagnostics: readonly LayoutDiagnostic[],
+  boundary: CropMarkBoundaryKind,
 ): CropMarkResult => {
-  const feasibility = evaluateCropMarkFeasibility(segments, printableBoxMm, items);
+  const feasibility = evaluateCropMarkFeasibility(segments, printableBoxMm, items, boundary);
   if (feasibility.processingFit) {
     return { processingFit: true, segments: [...segments], diagnostics: [...baseDiagnostics] };
   }
@@ -286,7 +291,12 @@ const resolveCandidates = (
       const replacement = shortenToPrintableBox(segment, printableBoxMm);
       return replacement === undefined ? [] : [replacement];
     });
-    const shortenedFeasibility = evaluateCropMarkFeasibility(shortened, printableBoxMm, items);
+    const shortenedFeasibility = evaluateCropMarkFeasibility(
+      shortened,
+      printableBoxMm,
+      items,
+      boundary,
+    );
     if (shortenedFeasibility.processingFit && shortened.length === segments.length) {
       return {
         processingFit: true,
@@ -307,7 +317,7 @@ const resolveCandidates = (
   const diagnostics: LayoutDiagnostic[] = [
     ...baseDiagnostics,
     ...feasibility.diagnostics,
-    cropMarkSpaceDiagnostic(feasibility.invalidSegmentIds.length, spec),
+    cropMarkSpaceDiagnostic(feasibility.invalidSegmentIds.length, spec, boundary),
   ];
   if (spec.collisionPolicy === 'hide-conflicting') {
     diagnostics.push({
@@ -324,6 +334,7 @@ export function generateCropMarks(
   items: readonly CropMarkItem[],
   printableBoxMm: RectMm,
   spec: CropMarkSpec,
+  boundary: CropMarkBoundaryKind = 'printable',
 ): CropMarkResult {
   if (!spec.enabled || items.length === 0) {
     return { processingFit: true, segments: [], diagnostics: [] };
@@ -350,11 +361,12 @@ export function generateCropMarks(
       items,
       spec,
       baseDiagnostics,
+      boundary,
     );
   }
 
   const perItem = perItemCandidates(items, spec);
-  const feasibility = evaluateCropMarkFeasibility(perItem, printableBoxMm, items);
+  const feasibility = evaluateCropMarkFeasibility(perItem, printableBoxMm, items, boundary);
   if (!feasibility.processingFit && spec.collisionPolicy === 'switch-to-shared') {
     const shared = resolveCandidates(
       sharedCandidates(items, spec),
@@ -362,6 +374,7 @@ export function generateCropMarks(
       items,
       spec,
       baseDiagnostics,
+      boundary,
     );
     return {
       ...shared,
@@ -376,7 +389,7 @@ export function generateCropMarks(
       ],
     };
   }
-  return resolveCandidates(perItem, printableBoxMm, items, spec, baseDiagnostics);
+  return resolveCandidates(perItem, printableBoxMm, items, spec, baseDiagnostics, boundary);
 }
 
 /** Generate shared exterior coordinate marks regardless of the stored strategy. */
@@ -384,6 +397,7 @@ export function generateSharedCropMarks(
   items: readonly CropMarkItem[],
   printableBoxMm: RectMm,
   spec: CropMarkSpec,
+  boundary: CropMarkBoundaryKind = 'printable',
 ): CropMarkResult {
-  return generateCropMarks(items, printableBoxMm, { ...spec, strategy: 'shared-grid' });
+  return generateCropMarks(items, printableBoxMm, { ...spec, strategy: 'shared-grid' }, boundary);
 }
