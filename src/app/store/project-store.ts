@@ -1,6 +1,7 @@
 import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
 import type { InsetsMm } from '@/domain/common';
 import type { PrintConditionProfile } from '@/domain/print-profile';
+import type { PpiThresholds } from '@/domain/ppi';
 import type {
   AssetRecord,
   IccProfileResource,
@@ -49,6 +50,7 @@ import {
   replaceExportOutputProfile,
   replaceAssetInputProfile,
   replaceItemAsset,
+  replacePpiThresholds,
 } from '../commands/project-commands';
 import type { AlignmentMode, CenterAxis } from '@/editor/alignment';
 import type {
@@ -115,6 +117,7 @@ export interface ProjectStoreState {
   setImagePlacementControls(itemId: string, patch: Partial<ImagePlacementControls>): void;
   setExportFormat(format: 'jpeg' | 'png' | 'pdf' | 'tiff'): void;
   setExportPpi(ppi: number): void;
+  setPpiThresholds(thresholds: PpiThresholds): void;
   setExportRange(range: 'printable-box' | 'paper-box'): void;
   setExportOutputProfile(profileId: string): void;
   setAssetInputProfile(assetId: string, profileId: string | undefined): void;
@@ -291,6 +294,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       setExportFormat: (format) =>
         apply('export-format', (project) => replaceExportFormat(project, format)),
       setExportPpi: (ppi) => apply('export-ppi', (project) => replaceExportPpi(project, ppi)),
+      setPpiThresholds: (thresholds) =>
+        apply('ppi-thresholds', (project) => replacePpiThresholds(project, thresholds)),
       setExportRange: (range) =>
         apply('export-range', (project) => replaceExportRange(project, range)),
       setExportOutputProfile: (profileId) =>

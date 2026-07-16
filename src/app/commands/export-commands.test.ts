@@ -6,6 +6,7 @@ import {
   replaceExportOutputProfile,
   replaceExportPpi,
   replaceExportRange,
+  replacePpiThresholds,
 } from './project-commands';
 
 test('switches between strict JPEG, PNG, PDF, and TIFF contracts', () => {
@@ -59,6 +60,14 @@ test('requires an integer export PPI without changing millimetre geometry', () =
   expect(replaceExportPpi(project, 72).export.ppi).toBe(72);
   expect(replaceExportPpi(project, 72).items).toEqual(project.items);
   expect(() => replaceExportPpi(project, 72.5)).toThrow();
+});
+
+test('replaces ordered PPI thresholds without changing placement geometry', () => {
+  const project = makeProject();
+  const next = replacePpiThresholds(project, { high: 500, normal: 250, low: 150 });
+  expect(next.ppiThresholds).toEqual({ high: 500, normal: 250, low: 150 });
+  expect(next.items).toEqual(project.items);
+  expect(() => replacePpiThresholds(project, { high: 300, normal: 500, low: 150 })).toThrow();
 });
 
 test('switches export extent without changing paper or item geometry', () => {

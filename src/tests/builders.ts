@@ -6,6 +6,7 @@ import type {
   ProjectDocument,
 } from '@/domain';
 import { WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
+import { DEFAULT_PPI_THRESHOLDS } from '@/domain/ppi';
 
 export const makeP708Profile = (): PrintConditionProfile => ({
   id: 'epson-p708-a4-example',
@@ -158,5 +159,6 @@ export const makeProject = (): ProjectDocument => ({
   layoutRequest: { mode: 'manual' },
   cropMarks: defaultCropMarks(),
   export: defaultExportSpec(),
+  ppiThresholds: { ...DEFAULT_PPI_THRESHOLDS },
   colorManagement: defaultColorManagement(),
 });

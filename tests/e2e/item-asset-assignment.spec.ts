@@ -1,9 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 const onePixelPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
   'base64',
 );
+
+const dragAssetToProduct = async (source: Locator, target: Locator) => {
+  const targetHandle = await target.elementHandle();
+  if (targetHandle === null) throw new Error('Product drop target is missing');
+  await source.evaluate((sourceElement, targetElement) => {
+    if (!(targetElement instanceof Element)) throw new Error('Product drop target is invalid');
+    const dataTransfer = new DataTransfer();
+    const dispatch = (element: Element, type: string) =>
+      element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+    dispatch(sourceElement, 'dragstart');
+    dispatch(targetElement, 'dragenter');
+    dispatch(targetElement, 'dragover');
+    dispatch(targetElement, 'drop');
+    dispatch(sourceElement, 'dragend');
+  }, targetHandle);
+};
 
 test('assigns, replaces, clears, undoes, and restores product image content', async ({ page }) => {
   await page.goto('/');
@@ -34,7 +50,7 @@ test('assigns, replaces, clears, undoes, and restores product image content', as
     });
   const before = await productionGeometry();
   const firstAsset = page.getByTestId(/asset-/).filter({ hasText: 'assignment-one.png' });
-  await firstAsset.dragTo(product);
+  await dragAssetToProduct(firstAsset, product);
   await expect(product.locator('.item-preview')).toHaveCount(1);
   expect(await productionGeometry()).toEqual(before);
 

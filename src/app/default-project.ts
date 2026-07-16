@@ -1,5 +1,6 @@
 import { ProjectDocumentSchema, type ProjectDocument } from '@/domain/project';
 import { WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
+import { DEFAULT_PPI_THRESHOLDS } from '@/domain/ppi';
 import { getFactoryPrintProfile } from '@/presets';
 
 /** Create the validated local document shown when no autosave is available. */
@@ -44,6 +45,7 @@ export const createDefaultProject = (): ProjectDocument =>
       colorSpace: 'srgb',
       bitsPerSample: 8,
     },
+    ppiThresholds: { ...DEFAULT_PPI_THRESHOLDS },
     colorManagement: {
       workingSpaceId: WORKING_SPACE_XYZ_D50_FLOAT,
       renderingIntent: 'relative-colorimetric',

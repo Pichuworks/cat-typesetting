@@ -33,7 +33,10 @@ and embedded-physical-size modes through a shared rotation-aware transform;
 the item properties expose fit, Bleed/Trim clipping, alignment, zoom, offsets,
 quarter-turn rotation, opacity, and normalized source cropping without moving
 Trim or crop-mark geometry. Effective PPI uses the visible source pixels and
-placed millimetres. A physical size request without usable embedded PPI fails
+placed millimetres. Its high/normal/low boundaries are validated project data,
+editable in the export dialog, and shared by the selected-item label and the
+RenderPlan low-resolution preflight. Older version-one projects receive the
+documented 600/300/200 PPI defaults when opened. A physical size request without usable embedded PPI fails
 explicitly, while an image that does not cover declared bleed is reported as
 a processing error. These foundations
 also include a transactional Zustand project store: drag updates coalesce into

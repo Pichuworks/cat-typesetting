@@ -435,7 +435,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
         : 'normal';
   const lowPpiImageIds = images
     .filter((image) => {
-      const quality = classifyEffectivePpi(image.effectivePpi);
+      const quality = classifyEffectivePpi(image.effectivePpi, project.ppiThresholds);
       return quality === 'low' || quality === 'warning';
     })
     .map((image) => image.id);

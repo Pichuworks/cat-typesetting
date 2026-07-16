@@ -20,6 +20,11 @@ now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
 effective PPI quality thresholds. Item properties expose these controls plus
 Bleed/Trim clipping, zoom, offsets, opacity, and normalized crop bounds. The
+600/300/200 defaults are now user-configurable validated project settings.
+The export dialog edits them with an ordered constraint, while item labels and
+RenderPlan low-PPI preflight consume the same values; history, IndexedDB, JSON,
+and complete packages preserve the setting, and older version-one projects are
+migrated to the defaults.
 SVG preview and professional renderer derive the same Bleed-aware frame while
 Trim, Safe, and crop-mark geometry remain unchanged. Uncovered declared bleed
 is a structured processing failure. The immutable `RenderPlan` builder now fixes

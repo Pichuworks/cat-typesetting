@@ -1,6 +1,7 @@
 import type { InsetsMm, RectMm } from '@/domain/common';
 import type { CropMarkSpec, LayoutResult, MixedSizeGroup } from '@/domain/layout';
 import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
+import { PpiThresholdsSchema, type PpiThresholds } from '@/domain/ppi';
 import type { PrintConditionProfile } from '@/domain/print-profile';
 import type {
   AssetRecord,
@@ -1114,6 +1115,15 @@ export const replaceExportPpi = (project: ProjectDocument, ppi: number): Project
     ...project,
     export: { ...project.export, ppi },
   });
+
+/** Replace the persisted effective-resolution quality boundaries. */
+export const replacePpiThresholds = (
+  project: ProjectDocument,
+  thresholds: PpiThresholds,
+): ProjectDocument => ({
+  ...project,
+  ppiThresholds: PpiThresholdsSchema.parse(thresholds),
+});
 
 /** Change the physical export extent without changing page or item geometry. */
 export const replaceExportRange = (

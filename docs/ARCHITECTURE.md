@@ -119,6 +119,13 @@ and crop marks. Image-content edits change only crop, zoom, offset, alignment,
 fit mode, rotation, or opacity. They must not move Trim, Bleed, Safe, or crop
 marks.
 
+Effective-resolution thresholds are validated project state rather than UI
+constants. `domain/ppi` owns their strict ordering and legacy defaults;
+`geometry/effective-ppi` classifies the weaker image axis, while selected-item
+properties and RenderPlan preflight consume the same parsed values. Threshold
+edits enter history as one snapshot and therefore travel unchanged through
+IndexedDB, lightweight JSON, and complete project packages.
+
 `CropMarkSpec` remains serializable project state and is changed through the
 same validated command/history path as other production geometry. The current
 generator implements automatic/shared-grid and per-item strategies plus

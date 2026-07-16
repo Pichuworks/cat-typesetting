@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, LoaderCircle, Square, TriangleAlert, X } from 'lucide-react';
 import { strings } from '@/app/i18n';
+import { PpiThresholdsSchema, type PpiThresholds } from '@/domain/ppi';
 import type { ProjectDocument } from '@/domain/project';
 import {
   loadProfessionalRenderJob,
@@ -16,6 +17,7 @@ export interface ExportDialogProps {
   project: ProjectDocument;
   onChangeFormat: (format: 'jpeg' | 'png' | 'pdf' | 'tiff') => void;
   onChangePpi: (ppi: number) => void;
+  onChangePpiThresholds: (thresholds: PpiThresholds) => void;
   onChangeRange: (range: 'printable-box' | 'paper-box') => void;
   onChangeOutputProfile: (profileId: string) => void;
   onProgress: (progress: ProfessionalRenderProgress | undefined) => void;
@@ -67,6 +69,7 @@ export function ExportDialog({
   project,
   onChangeFormat,
   onChangePpi,
+  onChangePpiThresholds,
   onChangeRange,
   onChangeOutputProfile,
   onProgress,
@@ -81,6 +84,16 @@ export function ExportDialog({
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
   const running = progress !== undefined && progress.progress < 1;
+  const commitPpiThreshold = (key: keyof PpiThresholds, element: HTMLInputElement) => {
+    const value = element.valueAsNumber;
+    const next = { ...project.ppiThresholds, [key]: value };
+    const parsed = PpiThresholdsSchema.safeParse(next);
+    if (!parsed.success) {
+      element.value = String(project.ppiThresholds[key]);
+      return;
+    }
+    onChangePpiThresholds(parsed.data);
+  };
 
   const updateProgress = (next: ProfessionalRenderProgress | undefined) => {
     setProgress(next);
@@ -192,6 +205,34 @@ export function ExportDialog({
                 <option value="paper-box">{strings.export.rangePaper}</option>
               </select>
             </label>
+            <fieldset className="export-ppi-thresholds">
+              <legend>{strings.export.ppiThresholds}</legend>
+              <div>
+                {(
+                  [
+                    ['high', strings.export.ppiThresholdHigh],
+                    ['normal', strings.export.ppiThresholdNormal],
+                    ['low', strings.export.ppiThresholdLow],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key}>
+                    <span>{label}</span>
+                    <input
+                      key={`${key}-${project.ppiThresholds[key]}`}
+                      aria-label={label}
+                      type="number"
+                      min="1"
+                      max="2400"
+                      step="1"
+                      disabled={running}
+                      defaultValue={project.ppiThresholds[key]}
+                      onBlur={(event) => commitPpiThreshold(key, event.currentTarget)}
+                    />
+                  </label>
+                ))}
+              </div>
+              <p>{strings.export.ppiThresholdHint}</p>
+            </fieldset>
             {(project.export.format === 'png' || project.export.format === 'tiff') && (
               <label>
                 <span>{strings.export.outputProfile}</span>

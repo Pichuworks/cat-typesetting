@@ -7,6 +7,7 @@ import { ExportDialog } from './ExportDialog';
 const renderDialog = (project = makeProject()) => {
   const onChangeFormat = vi.fn();
   const onChangePpi = vi.fn();
+  const onChangePpiThresholds = vi.fn();
   const onChangeRange = vi.fn();
   const onChangeOutputProfile = vi.fn();
   render(
@@ -14,13 +15,20 @@ const renderDialog = (project = makeProject()) => {
       project={project}
       onChangeFormat={onChangeFormat}
       onChangePpi={onChangePpi}
+      onChangePpiThresholds={onChangePpiThresholds}
       onChangeRange={onChangeRange}
       onChangeOutputProfile={onChangeOutputProfile}
       onProgress={vi.fn()}
       onClose={vi.fn()}
     />,
   );
-  return { onChangeFormat, onChangePpi, onChangeRange, onChangeOutputProfile };
+  return {
+    onChangeFormat,
+    onChangePpi,
+    onChangePpiThresholds,
+    onChangeRange,
+    onChangeOutputProfile,
+  };
 };
 
 test('shows deterministic physical, pixel, PPI and memory preflight facts', () => {
@@ -31,6 +39,19 @@ test('shows deterministic physical, pixel, PPI and memory preflight facts', () =
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('0 项');
   expect(screen.getByText('预计峰值内存').parentElement?.textContent).toContain('预算内');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('0 项');
+});
+
+test('commits only ordered effective-PPI thresholds', () => {
+  const { onChangePpiThresholds } = renderDialog();
+  const normal = screen.getByRole('spinbutton', { name: '正常起点' });
+  fireEvent.change(normal, { target: { value: '580' } });
+  fireEvent.blur(normal);
+  expect(onChangePpiThresholds).toHaveBeenCalledWith({ high: 600, normal: 580, low: 200 });
+
+  fireEvent.change(normal, { target: { value: '700' } });
+  fireEvent.blur(normal);
+  expect(onChangePpiThresholds).toHaveBeenCalledTimes(1);
+  expect((normal as HTMLInputElement).valueAsNumber).toBe(300);
 });
 
 test('offers only available RGB profiles for PNG/TIFF output', () => {

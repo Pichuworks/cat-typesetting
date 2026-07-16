@@ -188,6 +188,15 @@ test('edits image fit and bleed independently from product geometry', async () =
   expect(screen.getByText(/575\.09 × 575\.09 PPI · 正常/)).toBeTruthy();
 });
 
+test('classifies effective PPI with the persisted project thresholds', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.ppiThresholds = { high: 700, normal: 600, low: 580 };
+  renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+  expect(screen.getByText(/575\.09 × 575\.09 PPI · 警告/)).toBeTruthy();
+});
+
 test('edits linked Bleed and independent Safe insets without accepting impossible Safe values', async () => {
   const user = userEvent.setup();
   const project = makeProject();

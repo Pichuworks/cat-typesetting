@@ -39,6 +39,16 @@ describe('ProjectDocumentSchema', () => {
     expect(ProjectDocumentSchema.parse(legacy).guidesMm).toEqual([]);
   });
 
+  test('adds default PPI thresholds when opening an older version-one project', () => {
+    const legacy = { ...makeProject() };
+    delete (legacy as Partial<typeof legacy>).ppiThresholds;
+    expect(ProjectDocumentSchema.parse(legacy).ppiThresholds).toEqual({
+      high: 600,
+      normal: 300,
+      low: 200,
+    });
+  });
+
   test('validates guide IDs and Paper-global positions', () => {
     const duplicate = makeProject();
     duplicate.guidesMm = [

@@ -123,6 +123,15 @@ test('centres a product in the Imposition Box as one undoable command', () => {
   expect(findItem(store, 'item-1').trimBoxMm).toEqual(before);
 });
 
+test('records PPI threshold configuration as one undoable project command', () => {
+  const store = createProjectStore(makeProject());
+  store.getState().setPpiThresholds({ high: 500, normal: 250, low: 150 });
+  expect(store.getState().project.ppiThresholds).toEqual({ high: 500, normal: 250, low: 150 });
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(store.getState().project.ppiThresholds).toEqual({ high: 600, normal: 300, low: 200 });
+});
+
 test('creates and applies an optimized layout as one undoable command', () => {
   const store = createProjectStore(makeProject());
   const initial = store.getState().project;

@@ -324,7 +324,7 @@ function ItemProperties({
   const metrics = resolveImageMetrics(project, item, asset);
   const resolved = metrics.resolved;
   const effectivePpi = resolved && calculatePlacementEffectivePpi(resolved);
-  const ppiQuality = effectivePpi && classifyEffectivePpi(effectivePpi);
+  const ppiQuality = effectivePpi && classifyEffectivePpi(effectivePpi, project.ppiThresholds);
   const qualityLabel =
     ppiQuality === 'high'
       ? strings.properties.ppiHigh

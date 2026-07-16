@@ -11,6 +11,7 @@ import {
 } from './common';
 import { BUILTIN_SRGB_PROFILE_ID, ColorManagementSpecSchema, ExportSpecSchema } from './export';
 import { CropMarkSpecSchema, LayoutRequestSchema } from './layout';
+import { DEFAULT_PPI_THRESHOLDS, PpiThresholdsSchema } from './ppi';
 import { getOrientedPaperDimensions, getPrintablePageInsets } from '@/geometry/feed-insets';
 import { PrintConditionProfileSchema } from './print-profile';
 
@@ -182,6 +183,7 @@ export const ProjectDocumentSchema = z
     layoutRequest: LayoutRequestSchema,
     cropMarks: CropMarkSpecSchema,
     export: ExportSpecSchema,
+    ppiThresholds: PpiThresholdsSchema.default(DEFAULT_PPI_THRESHOLDS),
     colorManagement: ColorManagementSpecSchema,
   })
   .strict()

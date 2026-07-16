@@ -126,6 +126,13 @@ test('reports placements below the normal effective PPI threshold', () => {
   expect(plan.preflight.lowPpiImageIds).toEqual(['image:item-1']);
 });
 
+test('uses the project PPI thresholds for export preflight', () => {
+  const project = makeProject();
+  expect(buildRenderPlan(project).preflight.lowPpiImageIds).toEqual([]);
+  project.ppiThresholds = { high: 700, normal: 600, low: 580 };
+  expect(buildRenderPlan(project).preflight.lowPpiImageIds).toEqual(['image:item-1']);
+});
+
 test('reports declared bleed that image placement does not fill', () => {
   const project = makeProject();
   project.items[0]!.placement = {
