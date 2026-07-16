@@ -47,6 +47,7 @@ import {
   replaceExportRange,
   replaceExportOutputProfile,
   replaceAssetInputProfile,
+  replaceItemAsset,
 } from '../commands/project-commands';
 import type { AlignmentMode } from '@/editor/alignment';
 import type {
@@ -108,6 +109,7 @@ export interface ProjectStoreState {
   setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
   setItemSafe(itemIds: readonly string[], insets: InsetsMm): void;
   setImageCrop(itemId: string, crop: NormalizedCrop): void;
+  setItemAsset(itemId: string, assetId: string | undefined): void;
   setImagePlacementControls(itemId: string, patch: Partial<ImagePlacementControls>): void;
   setExportFormat(format: 'jpeg' | 'png' | 'pdf' | 'tiff'): void;
   setExportPpi(ppi: number): void;
@@ -276,6 +278,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('item-safe', (project) => updateItemSafe(project, itemIds, insets)),
       setImageCrop: (itemId, crop) =>
         apply('image-crop', (project) => updateImageCrop(project, itemId, crop)),
+      setItemAsset: (itemId, assetId) =>
+        apply('item-asset', (project) => replaceItemAsset(project, itemId, assetId)),
       setImagePlacementControls: (itemId, patch) =>
         apply('image-placement', (project) => updateImagePlacementControls(project, itemId, patch)),
       setExportFormat: (format) =>

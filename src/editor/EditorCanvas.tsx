@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type {
   KeyboardEvent as ReactKeyboardEvent,
+  DragEvent as ReactDragEvent,
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -12,6 +13,7 @@ import { GeometryLayers, type LayerVisibility } from './GeometryLayers';
 import { usePointerTransaction } from './usePointerTransaction';
 import { resizeRectFromCorner, type ResizeHandle } from './resize-geometry';
 import { appendSelection, itemIdsInMarquee, marqueeRectFromPoints } from './marquee-selection';
+import { hasAssetDragData, readAssetDragData } from './asset-drag';
 import {
   createProjectSnapCandidates,
   snapPointToCandidates,
@@ -50,6 +52,7 @@ export interface EditorCanvasProps {
   onMoveImage: (itemId: string, dxMm: number, dyMm: number) => void;
   onCommitImageMove: () => void;
   onCancelImageMove: () => void;
+  onAssignAsset?: (itemId: string, assetId: string) => void;
   onDelete: (itemIds: readonly string[]) => void;
   onDuplicate: (itemIds: readonly string[]) => readonly string[];
   onUndo: () => void;
@@ -65,6 +68,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [marqueeRectMm, setMarqueeRectMm] = useState<ProductItem['trimBoxMm']>();
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
+  const [assetDropItemId, setAssetDropItemId] = useState<string>();
   const dragIds = useRef<string[]>([]);
   const imageDragItemId = useRef<string | undefined>(undefined);
   const doubleClickItemId = useRef<string | undefined>(undefined);
@@ -107,6 +111,26 @@ export function EditorCanvas(props: EditorCanvasProps) {
     | undefined
   >(undefined);
   const paper = getPaperBoxMm(props.project.printProfile);
+  const handleAssetDragEnter = (event: ReactDragEvent<SVGGElement>, item: ProductItem) => {
+    if (!hasAssetDragData(event.dataTransfer)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    setAssetDropItemId(item.id);
+  };
+  const handleAssetDragLeave = (event: ReactDragEvent<SVGGElement>, item: ProductItem) => {
+    if (assetDropItemId !== item.id) return;
+    const related = event.relatedTarget;
+    if (related instanceof Node && event.currentTarget.contains(related)) return;
+    setAssetDropItemId(undefined);
+  };
+  const handleAssetDrop = (event: ReactDragEvent<SVGGElement>, item: ProductItem) => {
+    if (!hasAssetDragData(event.dataTransfer)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setAssetDropItemId(undefined);
+    const assetId = readAssetDragData(event.dataTransfer);
+    if (assetId !== undefined) props.onAssignAsset?.(item.id, assetId);
+  };
   const transaction = usePointerTransaction({
     begin: props.onBeginMove,
     update: (_delta, totalDelta) => {
@@ -548,8 +572,13 @@ export function EditorCanvas(props: EditorCanvasProps) {
         layers={props.layers}
         selectedItemIds={props.selectedItemIds}
         imageEditItemId={props.imageEditItemId}
+        assetDropItemId={assetDropItemId}
         onItemPointerDown={startItemDrag}
         onItemDoubleClick={startImageEdit}
+        onItemAssetDragEnter={handleAssetDragEnter}
+        onItemAssetDragOver={handleAssetDragEnter}
+        onItemAssetDragLeave={handleAssetDragLeave}
+        onItemAssetDrop={handleAssetDrop}
         onResizeHandlePointerDown={startResize}
       />
       {props.layers.guides && (

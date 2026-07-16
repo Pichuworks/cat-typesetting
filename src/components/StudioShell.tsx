@@ -233,6 +233,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onRotateItem={(itemId) => projectState.rotateItems([itemId])}
           onChangeItemBleed={(itemId, insets) => projectState.setItemBleed([itemId], insets)}
           onChangeItemSafe={(itemId, insets) => projectState.setItemSafe([itemId], insets)}
+          onChangeItemAsset={(itemId, assetId) => projectState.setItemAsset(itemId, assetId)}
           onChangeImagePlacement={(itemId, patch) =>
             projectState.setImagePlacementControls(itemId, patch)
           }
@@ -488,6 +489,10 @@ function CanvasRegion({
             onMoveImage={(itemId, dxMm, dyMm) => projectState.moveImageContent(itemId, dxMm, dyMm)}
             onCommitImageMove={() => projectState.commitTransaction()}
             onCancelImageMove={() => projectState.cancelTransaction()}
+            onAssignAsset={(itemId, assetId) => {
+              projectState.setItemAsset(itemId, assetId);
+              workspaceState.selectItems([itemId]);
+            }}
             onDelete={(ids) => projectState.deleteItems(ids)}
             onDuplicate={(ids) => projectState.duplicateItems(ids)}
             onUndo={() => projectState.undo()}

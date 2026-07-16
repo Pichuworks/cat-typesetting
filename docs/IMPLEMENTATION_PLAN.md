@@ -135,6 +135,12 @@ the placement's millimetre offsets inside one undoable transaction, and Escape
 exits or rolls back the active gesture. A dedicated overlay replaces product
 resize handles while the mode is active; Trim and crop-mark geometry remain
 unchanged and are asserted by unit and browser tests.
+The resource library now assigns linked images directly to existing products by
+HTML drag/drop, with a keyboard-equivalent resource select in item properties.
+The shared command supports first assignment, replacement, clearing, undo/redo,
+autosave, and recovery. Replacement resets source-specific crop/offset state but
+does not move Trim, Bleed, Safe, the image frame, or crop marks; browser coverage
+compares the SVG geometry before and after every content change.
 The fixed-size workflow now replaces products as one undoable command, assigns
 available assets under explicit blank/cycle policy, preserves real item IDs in
 layout results, and applies only geometrically feasible layouts. UI diagnostics

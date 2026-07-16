@@ -88,6 +88,27 @@ test('coalesces direct image-content dragging without changing Trim geometry', (
   });
 });
 
+test('records item asset replacement as one undoable content command', () => {
+  const project = makeProject();
+  project.assets.push({
+    ...project.assets[0]!,
+    id: 'asset-2',
+    name: 'replacement.png',
+    blobKey: 'asset:asset-2',
+  });
+  const store = createProjectStore(project);
+  const geometry = { ...findItem(store, 'item-1').trimBoxMm };
+
+  store.getState().setItemAsset('item-1', 'asset-2');
+  expect(findItem(store, 'item-1').placement?.assetId).toBe('asset-2');
+  expect(findItem(store, 'item-1').trimBoxMm).toEqual(geometry);
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(findItem(store, 'item-1').placement?.assetId).toBe('asset-1');
+  store.getState().redo();
+  expect(findItem(store, 'item-1').placement?.assetId).toBe('asset-2');
+});
+
 test('creates and applies an optimized layout as one undoable command', () => {
   const store = createProjectStore(makeProject());
   const initial = store.getState().project;

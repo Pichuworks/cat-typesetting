@@ -8,6 +8,7 @@ import {
   replaceProjectAsset,
   replaceProjectProfile,
   replaceAssetInputProfile,
+  replaceItemAsset,
   updateImagePlacementControls,
   updateItemSafe,
 } from './project-commands';
@@ -78,6 +79,53 @@ test('updates image controls without moving Trim or crop-mark authority', () => 
     offsetX: 2,
     alignment: { horizontal: 'end', vertical: 'start' },
   });
+});
+
+test('assigns, replaces, and clears item content without moving production geometry', () => {
+  const project = makeProject();
+  const original = project.items[0]!;
+  project.assets.push({
+    ...project.assets[0]!,
+    id: 'asset-2',
+    name: 'replacement.tif',
+    blobKey: 'asset:asset-2',
+  });
+  project.items[0] = {
+    ...original,
+    placement: {
+      ...original.placement!,
+      fitMode: 'contain',
+      crop: { x: 0.2, y: 0.1, width: 0.6, height: 0.7 },
+      zoom: 1.8,
+      offsetX: 4,
+      offsetY: -2,
+      rotationDeg: 90,
+    },
+  };
+  const geometry = {
+    trim: project.items[0].trimBoxMm,
+    bleed: project.items[0].bleedInsetsMm,
+    safe: project.items[0].safeInsetsMm,
+  };
+
+  const replaced = replaceItemAsset(project, 'item-1', 'asset-2');
+  expect(replaced.items[0]?.placement).toMatchObject({
+    assetId: 'asset-2',
+    fitMode: 'contain',
+    crop: { x: 0, y: 0, width: 1, height: 1 },
+    zoom: 1,
+    offsetX: 0,
+    offsetY: 0,
+    rotationDeg: 0,
+  });
+  expect(replaced.items[0]).toMatchObject({
+    trimBoxMm: geometry.trim,
+    bleedInsetsMm: geometry.bleed,
+    safeInsetsMm: geometry.safe,
+  });
+  const cleared = replaceItemAsset(replaced, 'item-1', undefined);
+  expect(cleared.items[0]?.placement).toBeUndefined();
+  expect(ProjectDocumentSchema.parse(cleared)).toEqual(cleared);
 });
 
 test('updates safe insets without changing Trim or Bleed geometry', () => {

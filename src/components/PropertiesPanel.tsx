@@ -29,6 +29,7 @@ export interface PropertiesPanelProps {
   onRotateItem: (itemId: string) => void;
   onChangeItemBleed: (itemId: string, insets: InsetsMm) => void;
   onChangeItemSafe: (itemId: string, insets: InsetsMm) => void;
+  onChangeItemAsset: (itemId: string, assetId: string | undefined) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
@@ -56,6 +57,7 @@ export function PropertiesPanel({
   onRotateItem,
   onChangeItemBleed,
   onChangeItemSafe,
+  onChangeItemAsset,
   onChangeImagePlacement,
   onChangeImageCrop,
   onChangeCropMarks,
@@ -146,6 +148,7 @@ export function PropertiesPanel({
               onRotate={onRotateItem}
               onChangeBleed={onChangeItemBleed}
               onChangeSafe={onChangeItemSafe}
+              onChangeItemAsset={onChangeItemAsset}
               onChangeImagePlacement={onChangeImagePlacement}
               onChangeImageCrop={onChangeImageCrop}
               onBeginImageEdit={onBeginImageEdit}
@@ -280,6 +283,7 @@ function ItemProperties({
   onRotate,
   onChangeBleed,
   onChangeSafe,
+  onChangeItemAsset,
   onChangeImagePlacement,
   onChangeImageCrop,
   onBeginImageEdit,
@@ -294,6 +298,7 @@ function ItemProperties({
   onRotate: (itemId: string) => void;
   onChangeBleed: (itemId: string, insets: InsetsMm) => void;
   onChangeSafe: (itemId: string, insets: InsetsMm) => void;
+  onChangeItemAsset: (itemId: string, assetId: string | undefined) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onBeginImageEdit: () => void;
@@ -425,10 +430,30 @@ function ItemProperties({
           />
         </div>
       </section>
+      <section className="property-section image-resource-section">
+        <h3>{strings.properties.imagePlacement}</h3>
+        <label className="field-stack">
+          <span>{strings.properties.imageResource}</span>
+          <select
+            aria-label={strings.properties.imageResource}
+            value={placement?.assetId ?? ''}
+            onChange={(event) => onChangeItemAsset(item.id, event.currentTarget.value || undefined)}
+          >
+            <option value="">{strings.properties.blankResource}</option>
+            {project.assets
+              .filter((candidate) => candidate.relinkState === 'linked')
+              .map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.name}
+                </option>
+              ))}
+          </select>
+        </label>
+      </section>
       {placement !== undefined && (
         <>
           <section className="property-section image-controls">
-            <h3>{strings.properties.imagePlacement}</h3>
+            <h3>{strings.properties.imageTransform}</h3>
             <div className="image-select-grid">
               <label className="field-stack">
                 <span>{strings.properties.fitMode}</span>

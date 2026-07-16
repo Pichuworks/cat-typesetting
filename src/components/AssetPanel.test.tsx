@@ -1,8 +1,23 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { makeProject } from '../tests/builders';
 import { AssetPanel } from './AssetPanel';
+import { ASSET_DRAG_MIME } from '@/editor/asset-drag';
+
+const dataTransfer = () => {
+  const values = new Map<string, string>();
+  return {
+    effectAllowed: 'none',
+    dropEffect: 'none',
+    types: [] as string[],
+    setData(type: string, value: string) {
+      values.set(type, value);
+      this.types = [...values.keys()];
+    },
+    getData: (type: string) => values.get(type) ?? '',
+  };
+};
 
 test('shows persisted asset metadata, preview, and usage state', () => {
   const asset = makeProject().assets[0]!;
@@ -32,6 +47,34 @@ test('shows persisted asset metadata, preview, and usage state', () => {
   expect(container.querySelector('.asset-thumbnail img')?.getAttribute('src')).toBe(
     'blob:preview-1',
   );
+});
+
+test('publishes linked assets as an application drag payload', () => {
+  const asset = makeProject().assets[0]!;
+  render(
+    <AssetPanel
+      open
+      drawer={false}
+      assets={[{ asset, usedCount: 0 }]}
+      lifecycle="ready"
+      importing={undefined}
+      message={undefined}
+      profiles={[]}
+      inputProfileAssignments={{}}
+      onFiles={vi.fn()}
+      onRelinkAsset={vi.fn()}
+      onDeleteAsset={vi.fn()}
+      onChangeInputProfile={vi.fn()}
+      onCancelImport={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  const transfer = dataTransfer();
+  const row = screen.getByTestId('asset-asset-1');
+  expect(row.getAttribute('draggable')).toBe('true');
+  fireEvent.dragStart(row, { dataTransfer: transfer });
+  expect(transfer.getData(ASSET_DRAG_MIME)).toBe('asset-1');
+  expect(transfer.effectAllowed).toBe('copy');
 });
 
 test('makes missing assets explicit without manufacturing a preview URL', () => {

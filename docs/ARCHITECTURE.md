@@ -208,6 +208,15 @@ The item's Trim rectangle, derived Bleed/Safe rectangles, image frame, and crop
 marks are not rewritten. Escape cancels an active gesture and leaves the mode;
 pointer-up commits exactly one history entry.
 
+Asset-to-product assignment uses the same content boundary. The resource
+library writes only an application-specific asset ID into HTML drag data; the
+SVG accepts that MIME on a product hit target and calls the same validated
+command as the item-properties resource select. Assigning a first asset creates
+a standard full-crop placement. Replacing an asset resets source-specific crop
+and transforms while preserving frame policies; clearing deletes only the
+placement. None of these commands rewrites product or crop-mark geometry, and
+each produces one project-history entry.
+
 Automatic fixed-product optimization is a pure `layout/` concern. The
 maximum-quantity and maximum-size modes share one shelf-capacity predicate so
 the UI cannot preview one feasibility rule and commit another. The former

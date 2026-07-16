@@ -883,6 +883,62 @@ export const updateImageCrop = (
   ),
 });
 
+const defaultImagePlacement = (item: ProductItem, assetId: string): ImagePlacement => ({
+  assetId,
+  frameMm: { ...item.trimBoxMm },
+  crop: { x: 0, y: 0, width: 1, height: 1 },
+  fitMode: 'cover',
+  bleedMode: 'fill',
+  alignment: { horizontal: 'center', vertical: 'center' },
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotationDeg: 0,
+  opacity: 1,
+});
+
+/** Assign or clear image content without changing any product geometry. */
+export const replaceItemAsset = (
+  project: ProjectDocument,
+  itemId: string,
+  assetId: string | undefined,
+): ProjectDocument => {
+  const item = project.items.find((candidate) => candidate.id === itemId);
+  if (item === undefined) throw new Error(`Unknown product item: ${itemId}`);
+  if (assetId !== undefined) {
+    const asset = project.assets.find((candidate) => candidate.id === assetId);
+    if (asset === undefined) throw new Error(`Unknown image asset: ${assetId}`);
+    if (asset.relinkState !== 'linked')
+      throw new Error(`Image asset requires relinking: ${assetId}`);
+  }
+  return {
+    ...project,
+    items: project.items.map((candidate) => {
+      if (candidate.id !== itemId) return candidate;
+      if (assetId === undefined) {
+        if (candidate.placement === undefined) return candidate;
+        const next = { ...candidate };
+        delete next.placement;
+        return next;
+      }
+      if (candidate.placement?.assetId === assetId) return candidate;
+      const placement =
+        candidate.placement === undefined
+          ? defaultImagePlacement(candidate, assetId)
+          : {
+              ...candidate.placement,
+              assetId,
+              crop: { x: 0, y: 0, width: 1, height: 1 },
+              zoom: 1,
+              offsetX: 0,
+              offsetY: 0,
+              rotationDeg: 0 as const,
+            };
+      return { ...candidate, placement };
+    }),
+  };
+};
+
 export type ImagePlacementControls = Pick<
   ImagePlacement,
   'fitMode' | 'bleedMode' | 'alignment' | 'zoom' | 'offsetX' | 'offsetY' | 'rotationDeg' | 'opacity'

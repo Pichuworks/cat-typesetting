@@ -158,6 +158,12 @@ Trim, Bleed, Safe, and crop-mark geometry remain fixed. The editor shows a
 separate content frame, suppresses product resize handles while active, lets
 the configured arrow-key step nudge image content, and exits with Escape or an
 empty-paper click. Product geometry locking does not block content adjustment.
+Imported resources can now be assigned independently of layout creation. A
+linked asset can be dragged from the resource library onto any SVG product, or
+selected/cleared from the keyboard-accessible item properties. Replacement
+preserves fit, bleed, alignment, and opacity policy while resetting the old
+image's crop, zoom, offset, and content rotation. The command is undoable and
+autosaved, and it never changes Trim, Bleed, Safe, or crop-mark geometry.
 The fixed-size workflow now creates an exact quantity of products with an
 explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
 engine against real project item IDs. It keeps geometric and crop-processing

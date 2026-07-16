@@ -1,4 +1,8 @@
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type {
+  DragEvent as ReactDragEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from 'react';
 import { generateCropMarks } from '@/crop-marks';
 import type { ProductItem, ProjectDocument } from '@/domain/project';
 import {
@@ -24,8 +28,13 @@ export interface GeometryLayersProps {
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
   imageEditItemId: string | undefined;
+  assetDropItemId?: string | undefined;
   onItemPointerDown?: (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => void;
   onItemDoubleClick?: (event: ReactMouseEvent<SVGGElement>, item: ProductItem) => void;
+  onItemAssetDragEnter?: (event: ReactDragEvent<SVGGElement>, item: ProductItem) => void;
+  onItemAssetDragOver?: (event: ReactDragEvent<SVGGElement>, item: ProductItem) => void;
+  onItemAssetDragLeave?: (event: ReactDragEvent<SVGGElement>, item: ProductItem) => void;
+  onItemAssetDrop?: (event: ReactDragEvent<SVGGElement>, item: ProductItem) => void;
   onResizeHandlePointerDown?: (
     event: ReactPointerEvent<SVGGElement>,
     item: ProductItem,
@@ -57,8 +66,13 @@ export function GeometryLayers({
   layers,
   selectedItemIds,
   imageEditItemId,
+  assetDropItemId,
   onItemPointerDown,
   onItemDoubleClick,
+  onItemAssetDragEnter,
+  onItemAssetDragOver,
+  onItemAssetDragLeave,
+  onItemAssetDrop,
   onResizeHandlePointerDown,
 }: GeometryLayersProps) {
   const paper = getPaperBoxMm(project.printProfile);
@@ -113,8 +127,13 @@ export function GeometryLayers({
               data-selected={selected.has(item.id)}
               data-locked={item.locked}
               data-image-editing={editingImage}
+              data-asset-drop-target={assetDropItemId === item.id}
               onPointerDown={(event) => onItemPointerDown?.(event, item)}
               onDoubleClick={(event) => onItemDoubleClick?.(event, item)}
+              onDragEnter={(event) => onItemAssetDragEnter?.(event, item)}
+              onDragOver={(event) => onItemAssetDragOver?.(event, item)}
+              onDragLeave={(event) => onItemAssetDragLeave?.(event, item)}
+              onDrop={(event) => onItemAssetDrop?.(event, item)}
             >
               <RectShape className="item-placeholder" rect={boxes.trim} />
               {previewUrl !== undefined && placement !== undefined && (

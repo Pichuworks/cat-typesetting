@@ -17,6 +17,7 @@ const renderPanel = (project = makeProject()) => {
   const onRotateItem = vi.fn();
   const onChangeItemBleed = vi.fn();
   const onChangeItemSafe = vi.fn();
+  const onChangeItemAsset = vi.fn();
   const onBeginImageEdit = vi.fn();
   const onCommitImageEdit = vi.fn();
   const onRelinkProfile = vi.fn();
@@ -33,6 +34,7 @@ const renderPanel = (project = makeProject()) => {
       onRotateItem={onRotateItem}
       onChangeItemBleed={onChangeItemBleed}
       onChangeItemSafe={onChangeItemSafe}
+      onChangeItemAsset={onChangeItemAsset}
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
       onChangeCropMarks={onChangeCropMarks}
@@ -61,11 +63,32 @@ const renderPanel = (project = makeProject()) => {
     onRotateItem,
     onChangeItemBleed,
     onChangeItemSafe,
+    onChangeItemAsset,
     onBeginImageEdit,
     onCommitImageEdit,
     onRelinkProfile,
   };
 };
+
+test('assigns and clears the selected product image through a keyboard-accessible resource list', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.assets.push({
+    ...project.assets[0]!,
+    id: 'asset-2',
+    name: 'replacement.png',
+    blobKey: 'asset:asset-2',
+  });
+  const callbacks = renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  const resource = screen.getByRole('combobox', { name: '图片资源' });
+  expect((resource as HTMLSelectElement).value).toBe('asset-1');
+  await user.selectOptions(resource, 'asset-2');
+  expect(callbacks.onChangeItemAsset).toHaveBeenLastCalledWith('item-1', 'asset-2');
+  await user.selectOptions(resource, '');
+  expect(callbacks.onChangeItemAsset).toHaveBeenLastCalledWith('item-1', undefined);
+});
 
 test('opens the real print-condition editor and only labels example profiles', async () => {
   const user = userEvent.setup();

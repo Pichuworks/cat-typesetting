@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { strings } from '@/app/i18n';
 import type { AssetRecord, IccProfileResource } from '@/domain/project';
+import { writeAssetDragData } from '@/editor/asset-drag';
 
 export interface AssetPanelItem {
   asset: AssetRecord;
@@ -176,7 +177,22 @@ export function AssetPanel({
       ) : (
         <ul className="asset-list">
           {assets.map(({ asset, objectUrl, usedCount }) => (
-            <li key={asset.id} data-relink-state={asset.relinkState}>
+            <li
+              key={asset.id}
+              data-relink-state={asset.relinkState}
+              data-testid={`asset-${asset.id}`}
+              draggable={!disabled && asset.relinkState === 'linked'}
+              title={
+                asset.relinkState === 'linked' ? strings.assets.dragAsset(asset.name) : undefined
+              }
+              onDragStart={(event) => {
+                if (asset.relinkState !== 'linked') {
+                  event.preventDefault();
+                  return;
+                }
+                writeAssetDragData(event.dataTransfer, asset.id);
+              }}
+            >
               <span className="asset-thumbnail">
                 {objectUrl === undefined ? <Images size={19} /> : <img src={objectUrl} alt="" />}
               </span>

@@ -425,6 +425,14 @@ select:focus-visible {
   background: #fff7f8;
 }
 
+.asset-list li[draggable='true'] {
+  cursor: grab;
+}
+
+.asset-list li[draggable='true']:active {
+  cursor: grabbing;
+}
+
 .asset-details {
   display: flex;
   min-width: 0;
@@ -859,6 +867,16 @@ select:focus-visible {
 
 .product-item[data-image-editing='true'] .item-hit-target:active {
   cursor: grabbing;
+}
+
+.product-item[data-asset-drop-target='true'] .item-placeholder {
+  fill: rgba(42, 181, 196, 0.16);
+}
+
+.product-item[data-asset-drop-target='true'] .trim-box {
+  stroke: var(--cyan);
+  stroke-width: 1.1;
+  stroke-dasharray: 2 1;
 }
 
 .selection-box {

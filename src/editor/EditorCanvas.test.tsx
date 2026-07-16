@@ -4,6 +4,7 @@ import { createDefaultProject } from '@/app/default-project';
 import type { ProductItem } from '@/domain/project';
 import { makeProject } from '../tests/builders';
 import { EditorCanvas, type EditorCanvasProps } from './EditorCanvas';
+import { ASSET_DRAG_MIME } from './asset-drag';
 
 const callbacks = () => ({
   onSelect: vi.fn(),
@@ -26,6 +27,7 @@ const callbacks = () => ({
   onMoveImage: vi.fn(),
   onCommitImageMove: vi.fn(),
   onCancelImageMove: vi.fn(),
+  onAssignAsset: vi.fn(),
   onDelete: vi.fn(),
   onDuplicate: vi.fn<(itemIds: readonly string[]) => readonly string[]>(() => []),
   onUndo: vi.fn(),
@@ -79,6 +81,24 @@ test('duplicates selected products with the platform command and selects the cop
   fireEvent.keyDown(canvas, { key: 'd', ctrlKey: true });
   expect(handlers.onDuplicate).toHaveBeenCalledWith([project.items[0]!.id]);
   expect(handlers.onSelect).toHaveBeenCalledWith(['copy-1']);
+});
+
+test('highlights an item and assigns the application asset drop payload', () => {
+  const { project, handlers } = renderCanvas();
+  const product = screen.getByTestId(`product-${project.items[0]!.id}`);
+  const transfer = {
+    effectAllowed: 'copy',
+    dropEffect: 'none',
+    types: [ASSET_DRAG_MIME],
+    getData: (type: string) => (type === ASSET_DRAG_MIME ? 'asset-2' : ''),
+  };
+
+  fireEvent.dragEnter(product, { dataTransfer: transfer });
+  expect(product.getAttribute('data-asset-drop-target')).toBe('true');
+  expect(transfer.dropEffect).toBe('copy');
+  fireEvent.drop(product, { dataTransfer: transfer });
+  expect(handlers.onAssignAsset).toHaveBeenCalledWith(project.items[0]!.id, 'asset-2');
+  expect(product.getAttribute('data-asset-drop-target')).toBe('false');
 });
 
 test('coalesces pointer movement between one begin and commit callback', () => {
