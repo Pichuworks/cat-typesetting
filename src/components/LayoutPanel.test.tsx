@@ -40,6 +40,29 @@ test('shows exact A5 failure diagnostics and never applies a scaled layout', asy
   expect(project.items.every((item) => item.trimBoxMm.width === 148)).toBe(true);
 });
 
+test('discloses requested size, scale, and actual Trim size when scaling is explicitly allowed', async () => {
+  const user = userEvent.setup();
+  const spec = { ...a5WorkflowSpec, allowScaleDown: true };
+  const project = createFixedProjectProducts(makeProject(), spec, () => crypto.randomUUID());
+  project.cropMarks.reserveSpace = 'none';
+  const apply = vi.fn<(result: LayoutResult, spec: FixedProductCreationSpec) => void>();
+  render(
+    <LayoutPanel
+      mode="fixed-size-fixed-quantity"
+      project={project}
+      spec={spec}
+      onApply={apply}
+      onCreateOptimized={vi.fn()}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: '自动拼版' }));
+  expect(apply).toHaveBeenCalledOnce();
+  expect(screen.getByText('请求成品尺寸').nextSibling?.textContent).toBe('148.00 × 210.00 mm');
+  expect(screen.getByText('实际缩放率').nextSibling?.textContent).toBe('97.14%');
+  expect(screen.getByText('实际成品尺寸').nextSibling?.textContent).toBe('143.77 × 204.00 mm');
+});
+
 test('applies the mixed three-postcard arrangement with project item IDs', async () => {
   const user = userEvent.setup();
   const spec = {

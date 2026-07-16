@@ -256,10 +256,28 @@ export function LayoutSummary({
               <dd>{resolved.quantity}</dd>
             </div>
             {resolved.trimWidthMm !== undefined && resolved.trimHeightMm !== undefined && (
-              <div>
-                <dt>{strings.imposition.resultTrimSize}</dt>
-                <dd>{`${resolved.trimWidthMm.toFixed(2)} × ${resolved.trimHeightMm.toFixed(2)} mm`}</dd>
-              </div>
+              <>
+                <div>
+                  <dt>
+                    {result.scaleApplied < 1
+                      ? strings.imposition.requestedTrimSize
+                      : strings.imposition.resultTrimSize}
+                  </dt>
+                  <dd>{`${resolved.trimWidthMm.toFixed(2)} × ${resolved.trimHeightMm.toFixed(2)} mm`}</dd>
+                </div>
+                {result.scaleApplied < 1 && (
+                  <>
+                    <div>
+                      <dt>{strings.imposition.scaleApplied}</dt>
+                      <dd>{`${(result.scaleApplied * 100).toFixed(2)}%`}</dd>
+                    </div>
+                    <div>
+                      <dt>{strings.imposition.actualTrimSize}</dt>
+                      <dd>{`${(resolved.trimWidthMm * result.scaleApplied).toFixed(2)} × ${(resolved.trimHeightMm * result.scaleApplied).toFixed(2)} mm`}</dd>
+                    </div>
+                  </>
+                )}
+              </>
             )}
           </>
         )}

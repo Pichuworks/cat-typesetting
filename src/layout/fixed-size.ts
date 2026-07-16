@@ -70,8 +70,14 @@ export function layoutFixedSize(input: FixedSizeLayoutInput): LayoutResult {
           {
             severity: 'warning' as const,
             code: 'SCALE_DOWN_APPLIED',
-            message: `已按用户许可等比例缩小至 ${(scaleApplied * 100).toFixed(2)}%。`,
-            data: { scale: scaleApplied },
+            message: `已按用户许可等比例缩小至 ${(scaleApplied * 100).toFixed(2)}%，实际成品尺寸约 ${(input.trimWidthMm * scaleApplied).toFixed(2)} × ${(input.trimHeightMm * scaleApplied).toFixed(2)} mm。`,
+            data: {
+              scale: scaleApplied,
+              requestedWidthMm: input.trimWidthMm,
+              requestedHeightMm: input.trimHeightMm,
+              actualWidthMm: input.trimWidthMm * scaleApplied,
+              actualHeightMm: input.trimHeightMm * scaleApplied,
+            },
           },
         ]
       : []

@@ -233,6 +233,13 @@ Safe against the solved Trim dimensions, then commits Trim rectangles, the
 exact discriminated `layoutRequest`, effective spacing strategy, and uniform
 Bleed/Safe in one parsed `ProjectDocument`. History and autosave can therefore
 never observe a newly solved geometry paired with stale workflow controls.
+If scale-down was explicitly allowed, the command preserves the requested
+width and height in `layoutRequest`, records the applied factor in the layout
+result, and writes only the solved physical dimensions to each
+`ProductItem.trimBoxMm`. Presentation must disclose requested dimensions,
+applied percentage, and actual dimensions as separate values. Reopening the
+layout panel edits the original request rather than treating an already-scaled
+Trim rectangle as user intent.
 
 Snapping remains an editor concern and never rounds persisted geometry to a
 screen grid. Candidate axes come from Paper, Printable, Imposition, and

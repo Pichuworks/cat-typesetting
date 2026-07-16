@@ -22,6 +22,7 @@ describe('deterministic fixed-size layout', () => {
       result.diagnostics.find((diagnostic) => diagnostic.code === 'MAX_SCALE_SUGGESTION')?.data
         ?.scale,
     ).toBeCloseTo(0.9714, 4);
+    expect(result.diagnostics[0]?.message).toContain('缩放后每张约 143.77 × 204.00 mm');
     expect(LayoutResultSchema.parse(result)).toEqual(result);
   });
 
@@ -39,6 +40,15 @@ describe('deterministic fixed-size layout', () => {
     expect(result.scaleApplied).toBeCloseTo(204 / 210, 8);
     expect(result.placements[0]?.rectMm.width).toBeCloseTo(204, 8);
     expect(result.placements[0]?.rectMm.height).toBeCloseTo((148 * 204) / 210, 8);
+    expect(result.diagnostics[0]).toMatchObject({
+      code: 'SCALE_DOWN_APPLIED',
+      data: {
+        requestedWidthMm: 148,
+        requestedHeightMm: 210,
+        actualHeightMm: 204,
+      },
+    });
+    expect(result.diagnostics[0]?.message).toContain('实际成品尺寸约 143.77 × 204.00 mm');
   });
 
   test('finds the mixed three-postcard arrangement', () => {

@@ -208,6 +208,12 @@ may be shown only as a diagnostic suggestion. When the user explicitly allows
 scaling, the applied scale and resulting millimetre dimensions must be stored
 and displayed.
 
+The request and result are intentionally distinct. `layoutRequest` retains the
+user-entered Trim width and height, `LayoutResult.scaleApplied` reports the
+explicitly applied factor, and each solved `ProductItem.trimBoxMm` contains the
+actual physical output rectangle. A scaled success must display all three, and
+project recovery must not overwrite the request with the smaller result.
+
 `geometricFit` and `processingFit` are independent:
 
 - `geometricFit` means the required item boxes and spacing fit within the

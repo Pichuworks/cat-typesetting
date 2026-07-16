@@ -11,6 +11,10 @@ millimetre geometry, editable example profiles, and professional browser
 imaging capability gate have automated evidence. Deterministic fixed-size
 layout now covers explicit scale diagnostics, mixed small-quantity rotations,
 trim spacing rules, and the no-silent-scaling invariant. The first-delivery
+summary now distinguishes requested Trim dimensions, the explicitly applied
+scale percentage, and actual solved dimensions; diagnostics carry the same
+machine-readable values, and browser recovery proves the original request is
+not replaced by the scaled result. The first-delivery
 crop-mark layer now emits unique exterior coordinate ticks, validates
 Printable Box and Trim collisions, separates geometric from processing fit,
 and creates a basic common-cut guillotine sequence. The same deterministic

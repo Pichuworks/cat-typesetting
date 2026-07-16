@@ -194,6 +194,11 @@ suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
 mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
 automatically enforces the minimum sum of adjacent bleed edges and displays the
 effective Trim gap.
+When the user explicitly permits uniform scale-down, the result summary keeps
+the requested Trim size separate from the applied percentage and actual Trim
+size. The exact request remains in `layoutRequest`, while solved
+`ProductItem.trimBoxMm` rectangles carry the physical output dimensions; reload
+therefore restores both facts without turning a scaled result into a new request.
 Fixed, optimized, and mixed workflows now expose the same spacing strategy
 control: automatic, common cut, white gap, independent bleed, or an explicitly
 requested independent cutting channel. The channel path computes the physical
