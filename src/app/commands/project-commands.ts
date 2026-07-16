@@ -470,6 +470,33 @@ export const updateImagePlacementControls = (
   ),
 });
 
+/** Translate image content in Paper-space millimetres without moving product geometry. */
+export const moveImageContent = (
+  project: ProjectDocument,
+  itemId: string,
+  dxMm: number,
+  dyMm: number,
+): ProjectDocument => {
+  if (!Number.isFinite(dxMm) || !Number.isFinite(dyMm)) {
+    throw new RangeError('Image content movement must be finite');
+  }
+  return {
+    ...project,
+    items: project.items.map((item) =>
+      item.id === itemId && item.placement !== undefined
+        ? {
+            ...item,
+            placement: {
+              ...item.placement,
+              offsetX: item.placement.offsetX + dxMm,
+              offsetY: item.placement.offsetY + dyMm,
+            },
+          }
+        : item,
+    ),
+  };
+};
+
 export const applyLayoutToProject = (
   project: ProjectDocument,
   result: LayoutResult,

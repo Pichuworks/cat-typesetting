@@ -744,6 +744,14 @@ select:focus-visible {
   cursor: not-allowed;
 }
 
+.product-item[data-image-editing='true'] .item-hit-target {
+  cursor: grab;
+}
+
+.product-item[data-image-editing='true'] .item-hit-target:active {
+  cursor: grabbing;
+}
+
 .selection-box {
   fill: none;
   stroke: var(--cyan);
@@ -751,6 +759,26 @@ select:focus-visible {
   stroke-dasharray: 2 1;
   pointer-events: none;
   vector-effect: non-scaling-stroke;
+}
+
+.image-edit-overlay {
+  pointer-events: none;
+}
+
+.image-edit-box {
+  fill: rgba(63, 143, 159, 0.08);
+  stroke: var(--cyan-dark);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 1.5;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.image-edit-anchor {
+  fill: var(--surface);
+  stroke: var(--berry);
+  stroke-width: 1.2;
+  pointer-events: none;
 }
 
 .snap-guide {

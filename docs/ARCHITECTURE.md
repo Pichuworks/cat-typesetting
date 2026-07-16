@@ -141,6 +141,14 @@ aspect-constrained Trim edge actually reaches that axis. Snap enablement and
 keyboard nudge size are workspace state, outside project serialization and
 history.
 
+Direct image-content editing is also split across this boundary. The active
+item ID and content-edit overlay are workspace-only state. Double-click enters
+the mode; pointer movement issues incremental Paper-space millimetre deltas to
+one project transaction, which updates only `ImagePlacement.offsetX/offsetY`.
+The item's Trim rectangle, derived Bleed/Safe rectangles, image frame, and crop
+marks are not rewritten. Escape cancels an active gesture and leaves the mode;
+pointer-up commits exactly one history entry.
+
 ## Rendering boundary
 
 There is one professional rendering path:

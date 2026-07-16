@@ -96,6 +96,12 @@ scale, transient full-paper guide lines show the chosen axes, and Alt bypasses
 snapping for the active movement. Snapping can be disabled from the canvas
 toolbar. The keyboard nudge step is workspace-configurable, defaults to
 0.1 mm, and Shift applies exactly ten times that value.
+Double-clicking a placed image now enters a direct image-content mode. Dragging
+updates only the placement's millimetre offsets in one undoable transaction;
+Trim, Bleed, Safe, and crop-mark geometry remain fixed. The editor shows a
+separate content frame, suppresses product resize handles while active, lets
+the configured arrow-key step nudge image content, and exits with Escape or an
+empty-paper click. Product geometry locking does not block content adjustment.
 The fixed-size workflow now creates an exact quantity of products with an
 explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
 engine against real project item IDs. It keeps geometric and crop-processing
@@ -133,9 +139,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-Double-click content editing, user-authored persistent guides,
-maximum-quantity and mixed-size workflow UI, and OPFS streaming targets remain
-in development and must not be treated as implemented yet.
+User-authored persistent guides, maximum-quantity and mixed-size workflow UI,
+and OPFS streaming targets remain in development and must not be treated as
+implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

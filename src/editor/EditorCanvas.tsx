@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from 'react';
 import type { ProductItem, ProjectDocument } from '@/domain/project';
 import { getPaperBoxMm } from '@/geometry/boxes';
 import { createViewportTransform } from './viewport-transform';
@@ -21,6 +25,7 @@ export interface EditorCanvasProps {
   zoom: number;
   snapEnabled: boolean;
   nudgeStepMm: number;
+  imageEditItemId: string | undefined;
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
   onSelect: (itemIds: readonly string[]) => void;
@@ -32,6 +37,11 @@ export interface EditorCanvasProps {
   onResize: (itemId: string, rect: ProductItem['trimBoxMm']) => void;
   onCommitResize: () => void;
   onCancelResize: () => void;
+  onImageEditItemChange: (itemId: string | undefined) => void;
+  onBeginImageMove: () => void;
+  onMoveImage: (itemId: string, dxMm: number, dyMm: number) => void;
+  onCommitImageMove: () => void;
+  onCancelImageMove: () => void;
   onDelete: (itemIds: readonly string[]) => void;
   onDuplicate: (itemIds: readonly string[]) => readonly string[];
   onUndo: () => void;
@@ -48,6 +58,8 @@ export function EditorCanvas(props: EditorCanvasProps) {
   const [marqueeRectMm, setMarqueeRectMm] = useState<ProductItem['trimBoxMm']>();
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
   const dragIds = useRef<string[]>([]);
+  const imageDragItemId = useRef<string | undefined>(undefined);
+  const doubleClickItemId = useRef<string | undefined>(undefined);
   const snapSuppressed = useRef(false);
   const dragSnapState = useRef<
     | (SnapCandidateSet & {
@@ -157,6 +169,21 @@ export function EditorCanvas(props: EditorCanvasProps) {
       props.onCancelResize();
     },
   });
+  const imageTransaction = usePointerTransaction({
+    begin: props.onBeginImageMove,
+    update: ({ x, y }) => {
+      const itemId = imageDragItemId.current;
+      if (itemId !== undefined) props.onMoveImage(itemId, x, y);
+    },
+    commit: () => {
+      imageDragItemId.current = undefined;
+      props.onCommitImageMove();
+    },
+    cancel: () => {
+      imageDragItemId.current = undefined;
+      props.onCancelImageMove();
+    },
+  });
 
   const screenToPaper = (event: ReactPointerEvent) => {
     const svg = svgRef.current;
@@ -180,7 +207,15 @@ export function EditorCanvas(props: EditorCanvasProps) {
   });
 
   const startMarquee = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (event.button !== 0 || transaction.active() || resizeTransaction.active()) return;
+    if (
+      event.button !== 0 ||
+      transaction.active() ||
+      resizeTransaction.active() ||
+      imageTransaction.active()
+    )
+      return;
+    doubleClickItemId.current = undefined;
+    if (props.imageEditItemId !== undefined) props.onImageEditItemChange(undefined);
     const startMm = clampToPaper(screenToPaper(event));
     const baseSelection = event.shiftKey ? [...props.selectedItemIds] : [];
     marqueeState.current = {
@@ -220,7 +255,23 @@ export function EditorCanvas(props: EditorCanvasProps) {
 
   const startItemDrag = (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => {
     event.stopPropagation();
-    if (transaction.active() || resizeTransaction.active()) return;
+    doubleClickItemId.current = item.id;
+    if (transaction.active() || resizeTransaction.active() || imageTransaction.active()) return;
+    if (event.detail >= 2 && item.placement !== undefined) {
+      props.onSelect([item.id]);
+      props.onImageEditItemChange(item.id);
+      svgRef.current?.focus();
+      return;
+    }
+    if (props.imageEditItemId === item.id && item.placement !== undefined) {
+      props.onSelect([item.id]);
+      imageDragItemId.current = item.id;
+      imageTransaction.start(event.pointerId, screenToPaper(event));
+      svgRef.current?.focus();
+      svgRef.current?.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    if (props.imageEditItemId !== undefined) props.onImageEditItemChange(undefined);
     const current = props.selectedItemIds;
     const selected = event.shiftKey
       ? current.includes(item.id)
@@ -252,13 +303,39 @@ export function EditorCanvas(props: EditorCanvasProps) {
     svgRef.current?.setPointerCapture?.(event.pointerId);
   };
 
+  const startImageEdit = (event: ReactMouseEvent<SVGGElement>, item: ProductItem) => {
+    event.stopPropagation();
+    if (item.placement === undefined) return;
+    props.onSelect([item.id]);
+    props.onImageEditItemChange(item.id);
+    svgRef.current?.focus();
+  };
+
+  const startCapturedImageEdit = (event: ReactMouseEvent<SVGSVGElement>) => {
+    const itemId = doubleClickItemId.current;
+    if (itemId === undefined) return;
+    const item = props.project.items.find((candidate) => candidate.id === itemId);
+    if (item?.placement === undefined) return;
+    event.stopPropagation();
+    props.onSelect([item.id]);
+    props.onImageEditItemChange(item.id);
+    svgRef.current?.focus();
+  };
+
   const startResize = (
     event: ReactPointerEvent<SVGGElement>,
     item: ProductItem,
     handle: ResizeHandle,
   ) => {
     event.stopPropagation();
-    if (item.locked || transaction.active() || resizeTransaction.active()) return;
+    if (
+      item.locked ||
+      transaction.active() ||
+      resizeTransaction.active() ||
+      imageTransaction.active() ||
+      props.imageEditItemId !== undefined
+    )
+      return;
     props.onSelect([item.id]);
     const pointerMm = screenToPaper(event);
     resizeState.current = {
@@ -287,19 +364,25 @@ export function EditorCanvas(props: EditorCanvasProps) {
     if (command && event.key.toLowerCase() === 'd' && props.selectedItemIds.length > 0) {
       event.preventDefault();
       const duplicated = props.onDuplicate(props.selectedItemIds);
-      if (duplicated.length > 0) props.onSelect(duplicated);
+      if (duplicated.length > 0) {
+        props.onImageEditItemChange(undefined);
+        props.onSelect(duplicated);
+      }
       return;
     }
     if (event.key === 'Escape') {
       transaction.cancel();
       resizeTransaction.cancel();
+      imageTransaction.cancel();
       cancelMarquee();
       resizeState.current = undefined;
+      props.onImageEditItemChange(undefined);
       return;
     }
     if ((event.key === 'Delete' || event.key === 'Backspace') && props.selectedItemIds.length > 0) {
       event.preventDefault();
       props.onDelete(props.selectedItemIds);
+      props.onImageEditItemChange(undefined);
       props.onSelect([]);
       return;
     }
@@ -313,7 +396,11 @@ export function EditorCanvas(props: EditorCanvasProps) {
     const delta = deltas[event.key];
     if (delta !== undefined && props.selectedItemIds.length > 0) {
       event.preventDefault();
-      props.onMove(props.selectedItemIds, delta.x, delta.y);
+      if (props.imageEditItemId !== undefined) {
+        props.onMoveImage(props.imageEditItemId, delta.x, delta.y);
+      } else {
+        props.onMove(props.selectedItemIds, delta.x, delta.y);
+      }
     }
   };
 
@@ -330,12 +417,14 @@ export function EditorCanvas(props: EditorCanvasProps) {
         const point = screenToPaper(event);
         transaction.move(event.pointerId, point);
         resizeTransaction.move(event.pointerId, point);
+        imageTransaction.move(event.pointerId, point);
         updateMarquee(event);
       }}
       onPointerUp={(event) => {
         snapSuppressed.current = false;
         transaction.commit(event.pointerId);
         resizeTransaction.commit(event.pointerId);
+        imageTransaction.commit(event.pointerId);
         finishMarquee(event.pointerId);
         resizeState.current = undefined;
       }}
@@ -343,10 +432,12 @@ export function EditorCanvas(props: EditorCanvasProps) {
         snapSuppressed.current = false;
         transaction.cancel();
         resizeTransaction.cancel();
+        imageTransaction.cancel();
         cancelMarquee();
         resizeState.current = undefined;
       }}
       onPointerDown={startMarquee}
+      onDoubleClick={startCapturedImageEdit}
       onKeyDown={handleKeyDown}
       style={{ '--canvas-zoom': props.zoom } as React.CSSProperties}
     >
@@ -355,7 +446,9 @@ export function EditorCanvas(props: EditorCanvasProps) {
         {...(props.previewUrls !== undefined && { previewUrls: props.previewUrls })}
         layers={props.layers}
         selectedItemIds={props.selectedItemIds}
+        imageEditItemId={props.imageEditItemId}
         onItemPointerDown={startItemDrag}
+        onItemDoubleClick={startImageEdit}
         onResizeHandlePointerDown={startResize}
       />
       {snapGuides.length > 0 && (

@@ -19,6 +19,7 @@ import {
   duplicateProjectItems,
   distributeProjectItems,
   moveProjectItems,
+  moveImageContent,
   replaceCropMarks,
   replaceImpositionInsets,
   replacePrintProfile,
@@ -58,6 +59,7 @@ export interface ProjectStoreState {
   cancelTransaction(): void;
   updateProject(label: string, updater: ProjectUpdater): void;
   moveItems(itemIds: readonly string[], dxMm: number, dyMm: number): void;
+  moveImageContent(itemId: string, dxMm: number, dyMm: number): void;
   alignItems(itemIds: readonly string[], mode: AlignmentMode): void;
   distributeItems(itemIds: readonly string[], axis: 'horizontal' | 'vertical'): void;
   resizeItem(itemId: string, size: { width: number; height: number }): void;
@@ -155,6 +157,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       updateProject: apply,
       moveItems: (itemIds, dxMm, dyMm) =>
         apply('move-items', (project) => moveProjectItems(project, itemIds, dxMm, dyMm)),
+      moveImageContent: (itemId, dxMm, dyMm) =>
+        apply('image-content', (project) => moveImageContent(project, itemId, dxMm, dyMm)),
       alignItems: (itemIds, mode) =>
         apply('align-items', (project) => alignProjectItems(project, itemIds, mode)),
       distributeItems: (itemIds, axis) =>

@@ -11,11 +11,13 @@ export interface WorkspaceStoreState {
   zoom: number;
   snapEnabled: boolean;
   nudgeStepMm: number;
+  imageEditItemId: string | undefined;
   exportProgress: ExportProgressState;
   selectItems(itemIds: readonly string[]): void;
   setZoom(zoom: number): void;
   setSnapEnabled(enabled: boolean): void;
   setNudgeStepMm(stepMm: number): void;
+  setImageEditItemId(itemId: string | undefined): void;
   setExportProgress(progress: ExportProgressState): void;
 }
 
@@ -25,6 +27,7 @@ export const createWorkspaceStore = () =>
     zoom: 1,
     snapEnabled: true,
     nudgeStepMm: 0.1,
+    imageEditItemId: undefined,
     exportProgress: { status: 'idle', progress: 0 },
     selectItems: (itemIds) => set({ selectedItemIds: [...new Set(itemIds)] }),
     setZoom: (zoom) => {
@@ -39,6 +42,7 @@ export const createWorkspaceStore = () =>
       }
       set({ nudgeStepMm });
     },
+    setImageEditItemId: (imageEditItemId) => set({ imageEditItemId }),
     setExportProgress: (exportProgress) => {
       if (
         !Number.isFinite(exportProgress.progress) ||

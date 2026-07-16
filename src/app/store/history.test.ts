@@ -61,6 +61,32 @@ test('coalesces continuous image slider changes into one undo entry', () => {
   expect(findItem(store, 'item-1').placement?.zoom).toBe(initialZoom);
 });
 
+test('coalesces direct image-content dragging without changing Trim geometry', () => {
+  const store = createProjectStore(makeProject());
+  const before = findItem(store, 'item-1');
+  const trimBefore = { ...before.trimBoxMm };
+  const offsetBefore = {
+    x: before.placement?.offsetX ?? 0,
+    y: before.placement?.offsetY ?? 0,
+  };
+  store.getState().beginTransaction('image-content');
+  store.getState().moveImageContent('item-1', 1.25, -0.5);
+  store.getState().moveImageContent('item-1', 0.75, 1.5);
+  store.getState().commitTransaction();
+
+  expect(store.getState().history.past).toHaveLength(1);
+  expect(findItem(store, 'item-1').trimBoxMm).toEqual(trimBefore);
+  expect(findItem(store, 'item-1').placement).toMatchObject({
+    offsetX: offsetBefore.x + 2,
+    offsetY: offsetBefore.y + 1,
+  });
+  store.getState().undo();
+  expect(findItem(store, 'item-1').placement).toMatchObject({
+    offsetX: offsetBefore.x,
+    offsetY: offsetBefore.y,
+  });
+});
+
 test('cancels a transaction without adding history', () => {
   const store = createProjectStore(makeProject());
   const initial = findItem(store, 'item-1').trimBoxMm;
@@ -200,6 +226,7 @@ test('keeps workspace-only state outside project history', () => {
   workspaceStore.getState().setZoom(1.5);
   workspaceStore.getState().setSnapEnabled(false);
   workspaceStore.getState().setNudgeStepMm(0.25);
+  workspaceStore.getState().setImageEditItemId('item-1');
   workspaceStore
     .getState()
     .setExportProgress({ status: 'running', progress: 0.4, stage: 'encode' });
@@ -209,6 +236,7 @@ test('keeps workspace-only state outside project history', () => {
     zoom: 1.5,
     snapEnabled: false,
     nudgeStepMm: 0.25,
+    imageEditItemId: 'item-1',
   });
 });
 

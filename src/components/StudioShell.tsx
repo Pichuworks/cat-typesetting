@@ -45,6 +45,16 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
   );
+  useEffect(() => {
+    if (
+      workspaceState.imageEditItemId !== undefined &&
+      !projectState.project.items.some(
+        (item) => item.id === workspaceState.imageEditItemId && item.placement !== undefined,
+      )
+    ) {
+      workspaceState.setImageEditItemId(undefined);
+    }
+  }, [projectState.project.items, workspaceState]);
   const assets = useMemo(
     () =>
       projectState.project.assets.map((asset) => {
@@ -100,6 +110,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onNewProject={() => {
           runtime.clearRuntimeResources();
           projectState.replaceProject(createDefaultProject());
+          workspaceState.setImageEditItemId(undefined);
           workspaceState.selectItems([]);
         }}
         onOpenProject={(file) => void runtime.openPackage(file)}
@@ -313,6 +324,7 @@ function CanvasRegion({
             zoom={workspaceState.zoom}
             snapEnabled={workspaceState.snapEnabled}
             nudgeStepMm={workspaceState.nudgeStepMm}
+            imageEditItemId={workspaceState.imageEditItemId}
             layers={layers}
             selectedItemIds={workspaceState.selectedItemIds}
             onSelect={(ids) => workspaceState.selectItems(ids)}
@@ -324,6 +336,11 @@ function CanvasRegion({
             onResize={(itemId, rect) => projectState.setItemRect(itemId, rect)}
             onCommitResize={() => projectState.commitTransaction()}
             onCancelResize={() => projectState.cancelTransaction()}
+            onImageEditItemChange={(itemId) => workspaceState.setImageEditItemId(itemId)}
+            onBeginImageMove={() => projectState.beginTransaction('image-content')}
+            onMoveImage={(itemId, dxMm, dyMm) => projectState.moveImageContent(itemId, dxMm, dyMm)}
+            onCommitImageMove={() => projectState.commitTransaction()}
+            onCancelImageMove={() => projectState.cancelTransaction()}
             onDelete={(ids) => projectState.deleteItems(ids)}
             onDuplicate={(ids) => projectState.duplicateItems(ids)}
             onUndo={() => projectState.undo()}

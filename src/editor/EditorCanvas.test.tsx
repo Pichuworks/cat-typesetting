@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createDefaultProject } from '@/app/default-project';
 import type { ProductItem } from '@/domain/project';
+import { makeProject } from '../tests/builders';
 import { EditorCanvas, type EditorCanvasProps } from './EditorCanvas';
 
 const callbacks = () => ({
@@ -14,6 +15,11 @@ const callbacks = () => ({
   onResize: vi.fn<(itemId: string, rect: ProductItem['trimBoxMm']) => void>(),
   onCommitResize: vi.fn(),
   onCancelResize: vi.fn(),
+  onImageEditItemChange: vi.fn(),
+  onBeginImageMove: vi.fn(),
+  onMoveImage: vi.fn(),
+  onCommitImageMove: vi.fn(),
+  onCancelImageMove: vi.fn(),
   onDelete: vi.fn(),
   onDuplicate: vi.fn<(itemIds: readonly string[]) => readonly string[]>(() => []),
   onUndo: vi.fn(),
@@ -29,6 +35,7 @@ const renderCanvas = (overrides: Partial<EditorCanvasProps> = {}) => {
       zoom={1}
       snapEnabled={false}
       nudgeStepMm={0.1}
+      imageEditItemId={undefined}
       layers={{ trim: true, bleed: true, safe: true, marks: true }}
       selectedItemIds={[project.items[0]!.id]}
       {...handlers}
@@ -101,6 +108,73 @@ test('selects a locked product for inspection without starting a move', () => {
   });
   expect(handlers.onSelect).toHaveBeenCalledWith([project.items[0].id]);
   expect(handlers.onBeginMove).not.toHaveBeenCalled();
+});
+
+test('enters image-content mode when pointer capture redirects the double click to the canvas', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = makeProject();
+  const item = project.items[0]!;
+  const { handlers } = renderCanvas({ project, selectedItemIds: [item.id] });
+  const product = screen.getByTestId(`product-${item.id}`);
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+  fireEvent.pointerDown(product, {
+    pointerId: 15,
+    clientX: 55,
+    clientY: 74.5,
+  });
+  fireEvent.pointerUp(canvas, { pointerId: 15 });
+  handlers.onSelect.mockClear();
+  handlers.onImageEditItemChange.mockClear();
+  handlers.onBeginMove.mockClear();
+  fireEvent.doubleClick(canvas);
+  expect(handlers.onSelect).toHaveBeenCalledWith([item.id]);
+  expect(handlers.onImageEditItemChange).toHaveBeenCalledWith(item.id);
+  expect(handlers.onBeginMove).not.toHaveBeenCalled();
+});
+
+test('drags image content in one transaction without moving the product', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = makeProject();
+  const item = project.items[0]!;
+  const { handlers } = renderCanvas({
+    project,
+    selectedItemIds: [item.id],
+    imageEditItemId: item.id,
+  });
+  const product = screen.getByTestId(`product-${item.id}`);
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+  expect(screen.getByTestId(`image-edit-overlay-${item.id}`)).toBeTruthy();
+  expect(screen.queryByTestId(`resize-handles-${item.id}`)).toBeNull();
+
+  fireEvent.pointerDown(product, { pointerId: 14, clientX: 55, clientY: 74.5 });
+  fireEvent.pointerMove(canvas, { pointerId: 14, clientX: 65, clientY: 79.5 });
+  fireEvent.pointerUp(canvas, { pointerId: 14 });
+
+  expect(handlers.onBeginImageMove).toHaveBeenCalledOnce();
+  expect(handlers.onMoveImage).toHaveBeenCalledWith(item.id, 10, 5);
+  expect(handlers.onCommitImageMove).toHaveBeenCalledOnce();
+  expect(handlers.onBeginMove).not.toHaveBeenCalled();
+  expect(handlers.onMove).not.toHaveBeenCalled();
 });
 
 test('snaps a dragged Trim edge to Printable Box and clears the guide on commit', () => {

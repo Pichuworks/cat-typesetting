@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { generateSharedCropMarks } from '@/crop-marks';
 import type { ProductItem, ProjectDocument } from '@/domain/project';
 import {
@@ -22,7 +22,9 @@ export interface GeometryLayersProps {
   previewUrls?: Readonly<Record<string, string>>;
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
+  imageEditItemId: string | undefined;
   onItemPointerDown?: (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => void;
+  onItemDoubleClick?: (event: ReactMouseEvent<SVGGElement>, item: ProductItem) => void;
   onResizeHandlePointerDown?: (
     event: ReactPointerEvent<SVGGElement>,
     item: ProductItem,
@@ -53,7 +55,9 @@ export function GeometryLayers({
   previewUrls = {},
   layers,
   selectedItemIds,
+  imageEditItemId,
   onItemPointerDown,
+  onItemDoubleClick,
   onResizeHandlePointerDown,
 }: GeometryLayersProps) {
   const paper = getPaperBoxMm(project.printProfile);
@@ -99,6 +103,7 @@ export function GeometryLayers({
           const preserveAspectRatio = placement?.fitMode === 'stretch' ? 'none' : `${align} ${fit}`;
           const renderFrame = placement?.bleedMode === 'fill' ? boxes.bleed : boxes.trim;
           const clipId = `image-clip-${item.id}`;
+          const editingImage = imageEditItemId === item.id && placement !== undefined;
           return (
             <g
               key={item.id}
@@ -106,7 +111,9 @@ export function GeometryLayers({
               data-testid={`product-${item.id}`}
               data-selected={selected.has(item.id)}
               data-locked={item.locked}
+              data-image-editing={editingImage}
               onPointerDown={(event) => onItemPointerDown?.(event, item)}
+              onDoubleClick={(event) => onItemDoubleClick?.(event, item)}
             >
               <RectShape className="item-placeholder" rect={boxes.trim} />
               {previewUrl !== undefined && placement !== undefined && (
@@ -150,14 +157,29 @@ export function GeometryLayers({
                 height={boxes.trim.height}
               />
               {selected.has(item.id) && <RectShape className="selection-box" rect={boxes.trim} />}
-              {selectedItemIds.length === 1 && selected.has(item.id) && !item.locked && (
-                <ResizeHandles
-                  item={item}
-                  onPointerDown={(event, handle) =>
-                    onResizeHandlePointerDown?.(event, item, handle)
-                  }
-                />
+              {editingImage && (
+                <g className="image-edit-overlay" data-testid={`image-edit-overlay-${item.id}`}>
+                  <RectShape className="image-edit-box" rect={boxes.trim} />
+                  <circle
+                    className="image-edit-anchor"
+                    cx={boxes.trim.x + boxes.trim.width / 2}
+                    cy={boxes.trim.y + boxes.trim.height / 2}
+                    r={2}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
               )}
+              {selectedItemIds.length === 1 &&
+                selected.has(item.id) &&
+                !item.locked &&
+                !editingImage && (
+                  <ResizeHandles
+                    item={item}
+                    onPointerDown={(event, handle) =>
+                      onResizeHandlePointerDown?.(event, item, handle)
+                    }
+                  />
+                )}
             </g>
           );
         })}

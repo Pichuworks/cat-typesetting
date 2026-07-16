@@ -84,6 +84,12 @@ other Trim edges/centres using a zoom-independent screen tolerance. The SVG
 shows transient full-paper snap guides, the canvas exposes an enable switch,
 and the workspace stores a user-configurable 0.1 mm keyboard nudge step with a
 tenfold Shift multiplier.
+Placed images now support direct content editing from the SVG canvas.
+Double-click enters a workspace-only edit mode, pointer dragging changes only
+the placement's millimetre offsets inside one undoable transaction, and Escape
+exits or rolls back the active gesture. A dedicated overlay replaces product
+resize handles while the mode is active; Trim and crop-mark geometry remain
+unchanged and are asserted by unit and browser tests.
 The fixed-size workflow now replaces products as one undoable command, assigns
 available assets under explicit blank/cycle policy, preserves real item IDs in
 layout results, and applies only geometrically feasible layouts. UI diagnostics
