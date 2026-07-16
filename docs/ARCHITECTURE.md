@@ -87,6 +87,15 @@ copies the validated value into `ProjectDocument`, so project autosave and a
 portable package remain self-contained even if the reusable library is later
 deleted.
 
+Printer calibration targets are derived artifacts, not project geometry and
+not reusable-profile records. A pure millimetre planner reads one validated
+profile and emits a full-Paper vector sheet whose boundary, corner references,
+crosshairs, rulers, and ticks stay inside Printable Box. The encoder converts
+those primitives directly to PDF points and intentionally does not apply the
+profile's existing calibration transform. `pdf-lib` is loaded only when the
+user requests a target, and the completed PDF is reopened to verify its exact
+single-page physical size before delivery.
+
 ## Editor and history boundary
 
 The SVG editor derives a view from Paper-global millimetres and maps pointer
@@ -246,7 +255,8 @@ adapter uses an in-memory target guarded by a conservative preflight budget.
 Transactional `.imposition.zip` packages are implemented with asynchronous
 fflate compression and decompression. The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
-PNG and exact-page PDF adapters are implemented. Packages and raster adapters
+PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
+are implemented. Packages and raster adapters
 still use in-memory compatibility targets; OPFS streaming targets, exhaustive
 packing search, non-common-cut channel planning, and the remaining advanced
 editor tools are not yet implemented.

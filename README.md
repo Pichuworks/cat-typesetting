@@ -57,6 +57,13 @@ and explicitly measured profiles are validated and stored in a separate
 IndexedDB library, with strict JSON import/export. Saving a measured profile
 also applies it to the project, where normal project autosave preserves the
 selection across reloads.
+The calibration section now generates a lazy-loaded, full-sheet vector PDF
+from the current validated paper and Printable Box. It deliberately omits the
+existing offset/scale correction, keeps every mark inside Printable Box, and
+provides corner references plus horizontal and vertical measurement rulers.
+P708 A4 produces two exact 100 mm references on a 210 x 297 mm PDF page. The
+browser reparses page geometry before download, and users print at 100% actual
+size before entering the measured correction into the reusable profile.
 The central workspace now renders Paper, quality, Printable, Imposition,
 Bleed, Trim, Safe and shared crop-mark layers as independent SVG geometry
 derived from the validated millimetre document. A starter 100 x 148 mm product

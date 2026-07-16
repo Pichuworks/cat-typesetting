@@ -44,6 +44,12 @@ shows the live page-relative mapping and Printable Box, and supports strict
 JSON import/export. Browser coverage proves a measured leading-edge change is
 applied, autosaved with the project, retained in the reusable profile library,
 and restored after refresh.
+The same editor now generates an uncorrected full-sheet vector calibration PDF
+on demand. Its pure millimetre plan keeps all marks inside Printable Box,
+labels the expected paper-edge reference coordinate, selects equal rulers that
+fit both axes, and gives P708 A4 exact 100 mm horizontal and vertical baselines.
+Unit tests validate geometry and page orientation; browser coverage reparses
+the downloaded A4 PDF dimensions and metadata.
 Local JPEG, PNG, and TIFF import now performs signature validation, decodes in
 a disposable wasm-vips worker, extracts source precision and embedded colour
 metadata, writes an sRGB WebP proxy, persists the original first, and owns

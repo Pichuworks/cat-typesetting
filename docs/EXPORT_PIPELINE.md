@@ -150,6 +150,30 @@ This first PDF adapter is an sRGB raster PDF. It does not claim a PDF
 OutputIntent, CMYK PDF generation, vector preservation of source images, or
 PDF/X conformance. Those are separate future colour/prepress extensions.
 
+## Printer calibration PDF
+
+The calibration target is a separate vector-only path and does not consume a
+`RenderPlan` or image resources. Its pure planner derives Paper and Printable
+geometry from a validated print profile, creates a Printable-contained border,
+corner/centre crosshairs, millimetre ticks, and equal horizontal/vertical
+reference lengths, then converts each independent millimetre coordinate to PDF
+points. A4 uses 100 mm references; smaller sheets select the longest standard
+reference that fits both axes.
+
+The target must not apply the profile's current offset or scale values because
+those are the unknowns being measured. It is printed as a full-sheet PDF at
+100% actual size. For a nominal reference length `L` measured as `Lm`, the
+first correction is `scale = L / Lm`. For a reference coordinate `P` measured
+from the paper edge as `Pm`, the corresponding pre-compensation is
+`offset = P - scale * Pm`. The generated PDF prints the expected top-left
+reference coordinate so the sign is explicit. A second target print verifies
+the correction before the profile is saved as measured.
+
+This path embeds only standard PDF fonts and vector operators. The encoder
+reopens the result and verifies one page with exact Paper dimensions before the
+browser creates the download Blob. It remains dynamically imported so it does
+not add `pdf-lib` to the initial application bundle.
+
 ## Seekable targets and OPFS
 
 TIFF encoding requires a seekable target. In a dedicated worker, the preferred

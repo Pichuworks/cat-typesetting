@@ -1600,6 +1600,36 @@ select:focus-visible {
   accent-color: var(--berry);
 }
 
+.calibration-sheet-action {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.calibration-sheet-action > div {
+  display: grid;
+  gap: 3px;
+}
+
+.calibration-sheet-action strong {
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.calibration-sheet-action span {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.calibration-sheet-action button {
+  flex: 0 0 auto;
+}
+
 .profile-derived {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -1640,6 +1670,11 @@ select:focus-visible {
   .profile-field-grid,
   .profile-derived {
     grid-template-columns: 1fr;
+  }
+
+  .calibration-sheet-action {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 

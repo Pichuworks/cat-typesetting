@@ -310,6 +310,13 @@ export const zhCN = {
     offsetY: 'Y 偏移',
     scaleX: 'X 比例',
     scaleY: 'Y 比例',
+    calibrationSheet: '实测校准页',
+    calibrationSheetHint:
+      '生成不预套用现有校准值的整张纸矢量 PDF。请按 100% 实际尺寸打印；比例 = 标称长度 ÷ 实测长度，偏移按页内标注坐标换算后再次复核。',
+    downloadCalibrationSheet: '下载校准页 PDF',
+    calibrationSheetGenerating: '正在生成校准页…',
+    calibrationDownloaded: (referenceMm: number) =>
+      `校准页已生成 · 横纵量距基准 ${referenceMm.toFixed(2)} mm`,
     workflow: '下游工作流',
     application: '应用程序',
     controller: '控制器',

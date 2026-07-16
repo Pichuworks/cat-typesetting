@@ -100,6 +100,7 @@ test('exposes the profile library commands with accessible names', () => {
     '导入 JSON',
     '导出 JSON',
     '删除本地配置',
+    '下载校准页 PDF',
     '关闭打印条件',
   ]) {
     expect(screen.getByRole('button', { name })).toBeTruthy();

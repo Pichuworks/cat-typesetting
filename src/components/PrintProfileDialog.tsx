@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, Plus, Save, Trash2, Upload, X } from 'lucide-react';
+import { Copy, Download, Plus, Ruler, Save, Trash2, Upload, X } from 'lucide-react';
 import { strings } from '@/app/i18n';
 import { parsePrintProfileJson, serializePrintProfileJson } from '@/domain/print-profile-io';
 import { PrintConditionProfileSchema, type PrintConditionProfile } from '@/domain/print-profile';
@@ -40,14 +40,18 @@ const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g
 const errorMessage = (caught: unknown) =>
   caught instanceof Error ? caught.message : String(caught);
 
-const downloadProfile = (profile: PrintConditionProfile) => {
-  const blob = new Blob([serializePrintProfileJson(profile)], { type: 'application/json' });
+const downloadBlob = (blob: Blob, fileName: string) => {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `${safeFileName(profile.name) || 'print-profile'}.json`;
+  anchor.download = fileName;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
+const downloadProfile = (profile: PrintConditionProfile) => {
+  const blob = new Blob([serializePrintProfileJson(profile)], { type: 'application/json' });
+  downloadBlob(blob, `${safeFileName(profile.name) || 'print-profile'}.json`);
 };
 
 export function PrintProfileDialog({
@@ -62,6 +66,7 @@ export function PrintProfileDialog({
   const [draft, setDraft] = useState(() => cloneProfile(currentProfile));
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
+  const [calibrationGenerating, setCalibrationGenerating] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -107,6 +112,28 @@ export function PrintProfileDialog({
     }
     setError(undefined);
     return result.data;
+  };
+
+  const downloadCalibration = async () => {
+    const valid = validate();
+    if (valid === undefined) return;
+    setCalibrationGenerating(true);
+    setMessage(undefined);
+    try {
+      const { generateCalibrationPdf } = await import('@/export/calibration-pdf');
+      const result = await generateCalibrationPdf(valid);
+      const bytes = Uint8Array.from(result.bytes);
+      downloadBlob(
+        new Blob([bytes.buffer], { type: 'application/pdf' }),
+        `${safeFileName(valid.name) || 'print-profile'}-calibration.pdf`,
+      );
+      setMessage(strings.printProfile.calibrationDownloaded(result.plan.referenceLengthMm));
+      setError(undefined);
+    } catch (caught: unknown) {
+      setError(strings.printProfile.operationFailed(errorMessage(caught)));
+    } finally {
+      setCalibrationGenerating(false);
+    }
   };
 
   const persistMeasured = async () => {
@@ -559,6 +586,23 @@ export function PrintProfileDialog({
                 }))
               }
             />
+            <div className="calibration-sheet-action">
+              <div>
+                <strong>{strings.printProfile.calibrationSheet}</strong>
+                <span>{strings.printProfile.calibrationSheetHint}</span>
+              </div>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={calibrationGenerating}
+                onClick={() => void downloadCalibration()}
+              >
+                <Ruler size={15} />
+                {calibrationGenerating
+                  ? strings.printProfile.calibrationSheetGenerating
+                  : strings.printProfile.downloadCalibrationSheet}
+              </button>
+            </div>
           </ProfileSection>
 
           <ProfileSection title={strings.printProfile.workflow}>
