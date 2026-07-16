@@ -421,6 +421,10 @@ PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
 are implemented. The validated profile's workflow and output-recipe fields are
 consumed by the export preflight to produce an exact downstream instruction;
 internal enum IDs never appear as user-facing configuration labels. The
+profile command also maps `full-sheet-pdf` to PDF/Paper Box and
+`printable-area-raster` to Printable Box in the same validated history entry.
+Existing raster formats and linked RGB output profiles are preserved when
+compatible, while PPI is invariant across every recipe transition. The
 required manual editor toolkit now includes drag/resize,
 quarter-turn rotation, numeric geometry, aspect locking, alignment, centring,
 distribution, multi-selection, duplication, deletion, locking, snapping, and

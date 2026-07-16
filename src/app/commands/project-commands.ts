@@ -890,22 +890,67 @@ export const deleteProjectItems = (
   };
 };
 
+const applyProfileOutputRecipe = (
+  project: ProjectDocument,
+  printProfile: PrintConditionProfile,
+): ProjectDocument => {
+  if (printProfile.outputRecipe.canvas === 'full-sheet-pdf') {
+    return {
+      ...project,
+      export: {
+        format: 'pdf',
+        ppi: project.export.ppi,
+        range: 'paper-box',
+        bitsPerSample: 8,
+        colorSpace: 'srgb',
+        rasterFormat: 'png',
+      },
+      colorManagement: {
+        ...project.colorManagement,
+        outputProfileResourceId: undefined,
+      },
+    };
+  }
+
+  if (project.export.format === 'pdf') {
+    return {
+      ...project,
+      export: {
+        format: 'jpeg',
+        ppi: project.export.ppi,
+        range: 'printable-box',
+        quality: 95,
+        colorSpace: 'srgb',
+        bitsPerSample: 8,
+      },
+    };
+  }
+
+  return {
+    ...project,
+    export: { ...project.export, range: 'printable-box' },
+  };
+};
+
 export const replacePrintProfile = (
   project: ProjectDocument,
   printProfile: PrintConditionProfile,
 ): ProjectDocument => {
   const paper = getPaperBoxMm(printProfile);
-  return {
-    ...project,
+  return applyProfileOutputRecipe(
+    {
+      ...project,
+      printProfile,
+      guidesMm: project.guidesMm.map((guide) => ({
+        ...guide,
+        positionMm: Math.min(
+          guide.positionMm,
+          guide.axis === 'vertical' ? paper.width : paper.height,
+        ),
+      })),
+    },
     printProfile,
-    guidesMm: project.guidesMm.map((guide) => ({
-      ...guide,
-      positionMm: Math.min(
-        guide.positionMm,
-        guide.axis === 'vertical' ? paper.width : paper.height,
-      ),
-    })),
-  };
+  );
 };
 
 export const replaceCropMarks = (

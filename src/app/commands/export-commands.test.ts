@@ -6,6 +6,7 @@ import {
   replaceExportOutputProfile,
   replaceExportPpi,
   replaceExportRange,
+  replacePrintProfile,
   replacePpiThresholds,
 } from './project-commands';
 
@@ -76,6 +77,45 @@ test('switches export extent without changing paper or item geometry', () => {
   expect(fullPaper.export.range).toBe('paper-box');
   expect(fullPaper.printProfile).toEqual(project.printProfile);
   expect(fullPaper.items).toEqual(project.items);
+});
+
+test('applies the print profile output recipe without losing PPI or raster ICC selection', () => {
+  const project = makeProject();
+  const fullSheetProfile = {
+    ...project.printProfile,
+    outputRecipe: { canvas: 'full-sheet-pdf' as const, downstreamScaling: 'actual-size' as const },
+  };
+  const fullSheet = replacePrintProfile(project, fullSheetProfile);
+  expect(fullSheet.export).toEqual({
+    format: 'pdf',
+    ppi: 600,
+    range: 'paper-box',
+    bitsPerSample: 8,
+    colorSpace: 'srgb',
+    rasterFormat: 'png',
+  });
+
+  const printable = replacePrintProfile(fullSheet, {
+    ...fullSheetProfile,
+    outputRecipe: { canvas: 'printable-area-raster', downstreamScaling: 'actual-size' },
+  });
+  expect(printable.export).toMatchObject({
+    format: 'jpeg',
+    ppi: 600,
+    range: 'printable-box',
+    quality: 95,
+  });
+
+  const customTiff = replaceExportOutputProfile(replaceExportFormat(project, 'tiff'), 'profile-1');
+  const tiff = replacePrintProfile(customTiff, {
+    ...project.printProfile,
+    outputRecipe: { canvas: 'printable-area-raster', downstreamScaling: 'none' },
+  });
+  expect(tiff.export).toMatchObject({
+    format: 'tiff',
+    range: 'printable-box',
+    outputProfileResourceId: 'profile-1',
+  });
 });
 
 test('selects a linked RGB output profile and preserves it between PNG and TIFF', () => {

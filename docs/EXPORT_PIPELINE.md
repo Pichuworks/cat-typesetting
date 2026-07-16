@@ -185,6 +185,15 @@ orientation, bordered or borderless mode, and `downstreamScaling`. This advice
 is presentation of the saved print recipe, not a hard-coded EPL/A4 default and
 does not alter RenderPlan geometry.
 
+Applying a print profile synchronizes its canvas recipe with the serializable
+`ExportSpec` before RenderPlan construction. `full-sheet-pdf` selects the PDF
+adapter and Paper Box; `printable-area-raster` selects Printable Box and keeps
+an existing JPEG, PNG, or TIFF adapter, falling back from PDF to JPEG. PPI is
+preserved, as is a PNG/TIFF RGB output-profile selection whenever the raster
+adapter remains compatible. This profile/export change is one undoable project
+command, so history and autosave cannot observe a contradictory intermediate
+state.
+
 The PDF worker reopens its result and verifies one page, exact point dimensions,
 and the embedded raster pixel dimensions. The professional wasm-vips worker is
 terminated before PDF packaging starts so its WASM heap is not retained beside

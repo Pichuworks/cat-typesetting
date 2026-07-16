@@ -309,6 +309,12 @@ P708 browser coverage verifies the measured profile produces an Epson Print
 Layout/A4/portrait/bordered/fit-printable-area instruction, while component
 coverage proves Fiery, A3 landscape, borderless, controller, and no-scaling
 values cannot fall back to the former hard-coded A4 advice.
+The output-canvas recipe is now operational rather than descriptive: applying
+`full-sheet-pdf` atomically selects PDF/Paper Box, and returning to
+`printable-area-raster` selects Printable Box while preserving compatible
+raster format, PPI, and ICC state. Unit tests cover both transitions, TIFF ICC
+retention, and undo; Edge coverage applies the profile and verifies the actual
+export controls.
 
 ## Execution waves
 

@@ -266,6 +266,10 @@ the user choose Printable Box or full Paper Box; the tested A4 PDF is exactly
 210 x 297 mm. Its downstream-print summary is derived from the active profile's
 application/controller, paper, orientation, border mode, output canvas, and
 scaling recipe; it does not assume every job is A4 through Epson Print Layout.
+Applying a profile also applies that output canvas atomically: full-sheet PDF
+selects PDF/Paper Box, while printable-area raster selects Printable Box and
+preserves an existing JPEG, PNG, or TIFF choice. PPI and raster ICC selection
+survive every compatible transition.
 Format selection, browser support checks, memory estimates, and encoding now
 enter through one `ExportEncoder` registry. The public encoder boundary returns
 a Blob, while the application extension retains independent verification,

@@ -76,3 +76,22 @@ test.describe('narrow viewport', () => {
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(800);
   });
 });
+
+test('applies a full-sheet PDF output recipe to the actual export controls', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('本地项目已连接')).toBeVisible();
+
+  await page.getByRole('button', { name: '纸张与打印条件' }).click();
+  const profileDialog = page.getByRole('dialog', { name: '纸张与打印条件' });
+  await profileDialog.getByRole('combobox', { name: '输出画布' }).selectOption('full-sheet-pdf');
+  await profileDialog.getByRole('button', { name: '保存实测配置' }).click();
+  await profileDialog.getByRole('button', { name: '关闭打印条件' }).click();
+
+  await page.getByRole('button', { name: '导出' }).click();
+  const exportDialog = page.getByRole('dialog', { name: '导出拼版文件' });
+  await expect(exportDialog.getByRole('combobox', { name: '格式' })).toHaveValue('pdf');
+  await expect(exportDialog.getByRole('combobox', { name: '导出范围' })).toHaveValue('paper-box');
+  await expect(
+    exportDialog.locator('.export-summary-row').filter({ hasText: '下游打印建议' }),
+  ).toContainText('Paper Box 整页 PDF');
+});

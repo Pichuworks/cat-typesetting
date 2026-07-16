@@ -350,6 +350,19 @@ test('clamps persistent guides when applying a smaller paper profile', () => {
   expect(store.getState().project.guidesMm.map((guide) => guide.positionMm)).toEqual([100, 150]);
 });
 
+test('applies and undoes a print profile output recipe as one project command', () => {
+  const store = createProjectStore(makeProject());
+  const initial = store.getState().project;
+  store.getState().setPrintProfile({
+    ...initial.printProfile,
+    outputRecipe: { canvas: 'full-sheet-pdf', downstreamScaling: 'actual-size' },
+  });
+  expect(store.getState().project.export).toMatchObject({ format: 'pdf', range: 'paper-box' });
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(store.getState().project).toEqual(initial);
+});
+
 test('cancels a transaction without adding history', () => {
   const store = createProjectStore(makeProject());
   const initial = findItem(store, 'item-1').trimBoxMm;
