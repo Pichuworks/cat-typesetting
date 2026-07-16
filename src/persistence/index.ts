@@ -8,3 +8,5 @@ export * from './project-repository';
 export * from './project-json';
 export * from './print-profile-repository';
 export * from './project-package';
+export * from './project-package-export.types';
+export * from './project-package-stream';

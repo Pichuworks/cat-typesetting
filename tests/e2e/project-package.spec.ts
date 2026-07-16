@@ -27,10 +27,19 @@ test('saves and reopens a complete project package after local cache removal', a
   await page.keyboard.press('Control+s');
   const packageDownload = await packageDownloadPromise;
   await expect(
-    page.getByRole('status', { name: '项目状态' }).getByText('完整工程包已保存'),
+    page.getByRole('status', { name: '项目状态' }).getByText('完整工程包已保存 · OPFS 流式输出'),
   ).toBeVisible({
     timeout: 120_000,
   });
+  const opfsPackageNames = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const names: string[] = [];
+    for await (const name of root.keys()) {
+      if (name.startsWith('print-imposition-package-')) names.push(name);
+    }
+    return names;
+  });
+  expect(opfsPackageNames).toHaveLength(1);
   expect(packageDownload.suggestedFilename()).toMatch(/\.imposition\.zip$/);
   const packagePath = await packageDownload.path();
   if (packagePath === null) throw new Error('Project package download path unavailable');

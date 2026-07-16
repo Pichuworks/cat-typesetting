@@ -190,6 +190,12 @@ previews. Import rejects unsafe ZIP paths, duplicate or undeclared entries,
 size/compression anomalies, mapping mismatches, and digest failures before one
 transaction installs the project. Browser coverage clears IndexedDB and
 reopens the downloaded package.
+Package creation now shares one incremental writer between its OPFS and memory
+targets. A dedicated worker streams each Blob through SHA-256 and fflate into a
+synchronous OPFS handle; the compatibility target retains only encoded ZIP
+chunks and never aggregates every original resource. Browser coverage verifies
+the OPFS path and reopens its downloaded archive through the unchanged strict
+import boundary.
 The same toolbar now opens and exports versioned lightweight
 `.imposition.json` files without resource bytes. Import validates the complete
 project before mutation, resolves referenced Blobs against IndexedDB, preserves

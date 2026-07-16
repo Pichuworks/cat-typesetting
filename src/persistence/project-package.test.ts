@@ -10,6 +10,7 @@ import {
   importProjectPackage,
   type ProjectPackageResourceReader,
 } from './project-package';
+import { writeProjectPackageStream } from './project-package-stream';
 
 const bytes = (value: string) => strToU8(value);
 const blobText = async (blob: Blob) => new TextDecoder().decode(await blob.arrayBuffer());
@@ -50,6 +51,52 @@ test('reopens a complete package with byte-identical assets, ICC and preview', a
   expect(await blobText(reopened.previews[0]!.blob)).toBe(
     new TextDecoder().decode(input.previewBytes),
   );
+});
+
+test('streams every source resource without calling its arrayBuffer compatibility path', async () => {
+  const input = await fixture();
+  let streamStarts = 0;
+  const streamed = async (source: Blob | undefined) => {
+    if (source === undefined) throw new Error('streaming fixture resource is missing');
+    const sourceBytes = new Uint8Array(await source.arrayBuffer());
+    const blob = new Blob([sourceBytes], { type: source.type });
+    Object.defineProperty(blob, 'stream', {
+      value: () => {
+        streamStarts += 1;
+        return new ReadableStream<Uint8Array>({
+          start(controller) {
+            const middle = Math.ceil(sourceBytes.byteLength / 2);
+            controller.enqueue(sourceBytes.slice(0, middle));
+            controller.enqueue(sourceBytes.slice(middle));
+            controller.close();
+          },
+        });
+      },
+    });
+    Object.defineProperty(blob, 'arrayBuffer', {
+      value: () => Promise.reject(new Error('source arrayBuffer must not be called')),
+    });
+    return blob;
+  };
+  const asset = await streamed(await input.resources.loadAsset('asset:asset-1'));
+  const profile = await streamed(await input.resources.loadProfile('profile:profile-1'));
+  const preview = await streamed(await input.resources.loadPreview('asset-1'));
+  const chunks: ArrayBuffer[] = [];
+  const result = await writeProjectPackageStream(
+    input.project,
+    {
+      loadAsset: () => Promise.resolve(asset),
+      loadProfile: () => Promise.resolve(profile),
+      loadPreview: () => Promise.resolve(preview),
+    },
+    { write: (chunk) => chunks.push(Uint8Array.from(chunk).buffer) },
+    { now: new Date('2026-07-15T12:00:00.000Z') },
+  );
+
+  expect(streamStarts).toBe(3);
+  expect(result.byteLength).toBe(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
+  const reopened = await importProjectPackage(new Blob(chunks, { type: 'application/zip' }));
+  expect(reopened.project).toEqual(input.project);
 });
 
 test('rejects a package whose declared asset digest no longer matches', async () => {

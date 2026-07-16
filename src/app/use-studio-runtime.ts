@@ -14,6 +14,7 @@ import {
   installProjectPackage,
 } from '@/persistence/package-repository';
 import type { ProjectDocument } from '@/domain/project';
+import type { ProjectPackageExportResult } from '@/persistence/project-package-export.types';
 import { createDatabaseAssetImportRepositories, importAsset } from './assets/import-assets';
 import { restoreRuntimeAssetPreviews } from './assets/restore-previews';
 import { RuntimeAssetRegistry, type RuntimeAssetPreview } from './assets/runtime-registry';
@@ -34,7 +35,7 @@ export interface StudioRuntimeState {
   cancelProfileImport: () => void;
   cancelImport: () => void;
   packageBusy: boolean;
-  createPackage: (project: ProjectDocument) => Promise<Blob | undefined>;
+  createPackage: (project: ProjectDocument) => Promise<ProjectPackageExportResult | undefined>;
   createProjectJson: (project: ProjectDocument) => Promise<Blob | undefined>;
   openProjectFile: (file: File) => Promise<void>;
   clearRuntimeResources: () => void;
@@ -282,13 +283,16 @@ export function useStudioRuntime(
       setPackageBusy(true);
       setPackageMessage(strings.package.creating);
       try {
-        const { exportProjectPackage } = await import('@/persistence/project-package');
-        const blob = await exportProjectPackage(
+        const { exportProjectPackageFile } =
+          await import('@/persistence/project-package-export-client');
+        const result = await exportProjectPackageFile(
           project,
           createDatabasePackageResourceReader(database),
         );
-        setPackageMessage(strings.package.created);
-        return blob;
+        setPackageMessage(
+          result.storage === 'opfs' ? strings.package.createdOpfs : strings.package.createdMemory,
+        );
+        return result;
       } catch (error) {
         setPackageMessage(error instanceof Error ? error.message : String(error));
         return undefined;

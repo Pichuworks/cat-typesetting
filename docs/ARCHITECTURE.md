@@ -290,6 +290,14 @@ The package reader checks path traversal, duplicate paths, local/central ZIP
 header agreement, encryption and ZIP64 exclusions, entry count, declared size,
 compression ratio, manifest coverage, resource mappings, and SHA-256 before an
 atomic IndexedDB transaction installs any entry.
+Package writing runs in a disposable dedicated worker. It reads each source
+Blob through `ReadableStream`, hashes and Deflates the chunks incrementally,
+and synchronously drains fflate output into an OPFS file, so neither source
+bytes nor encoded ZIP chunks queue on the main thread. The manifest is written
+last after every resource digest is known, without changing package version 1.
+Where a worker sync access handle is unavailable, the same streaming core
+retains encoded ZIP chunks in memory and falls back to one-resource
+`arrayBuffer()` reads only when Blob streams themselves are unavailable.
 
 Lightweight `.imposition.json` files use a separate versioned envelope around
 the validated `ProjectDocument`. They never embed image, preview, or ICC bytes
@@ -322,10 +330,12 @@ implemented and covered by unit or browser tests. The TIFF adapter uses
 `TargetCustom` callbacks over a dedicated-worker OPFS synchronous access handle,
 then validates TIFF fields and ICC bytes through bounded random reads. The
 in-memory TIFF fallback is capped by a 512 MiB raw-output estimate.
-Transactional `.imposition.zip` packages are implemented with asynchronous
-fflate compression and decompression. The print-condition editor persists
+Transactional `.imposition.zip` packages use incremental fflate compression in
+a dedicated worker and stream output to a synchronous OPFS handle. The
+compatibility path accumulates only encoded ZIP chunks rather than all source
+resources. Package import remains bounded, fully validated, and transactional.
+The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
-are implemented. Project packages still use an in-memory compatibility target;
-streaming package output, exhaustive packing search, and the remaining advanced
-editor tools are not yet implemented.
+are implemented. Exhaustive packing search and the remaining advanced editor
+tools are not yet implemented.

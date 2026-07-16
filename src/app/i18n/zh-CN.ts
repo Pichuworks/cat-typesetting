@@ -342,7 +342,8 @@ export const zhCN = {
   },
   package: {
     creating: '正在创建完整工程包',
-    created: '完整工程包已保存',
+    createdOpfs: '完整工程包已保存 · OPFS 流式输出',
+    createdMemory: '完整工程包已保存 · 内存兼容输出',
     opening: '正在校验并打开工程包',
     opened: '完整工程包已打开',
   },

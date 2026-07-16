@@ -27,13 +27,27 @@ import { Toolbar } from './Toolbar';
 
 const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
 
-const downloadProjectFile = (project: ProjectDocument, blob: Blob, extension: string) => {
-  const url = URL.createObjectURL(blob);
+interface DownloadableProjectFile {
+  blob: Blob;
+  storage?: 'memory' | 'opfs';
+  dispose?: () => Promise<void>;
+}
+
+const downloadProjectFile = (
+  project: ProjectDocument,
+  file: DownloadableProjectFile,
+  extension: string,
+) => {
+  const url = URL.createObjectURL(file.blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = `${safeFileName(project.name) || 'imposition'}${extension}`;
   anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  const cleanupDelayMs = file.storage === 'opfs' ? 5 * 60 * 1000 : 0;
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    void file.dispose?.();
+  }, cleanupDelayMs);
 };
 
 export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?: boolean }) {
@@ -101,13 +115,14 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
     );
   }, [projectState.project.assets, runtime.previews]);
   const saveProjectPackage = useCallback(() => {
-    void createPackage(projectState.project).then((blob) => {
-      if (blob !== undefined) downloadProjectFile(projectState.project, blob, '.imposition.zip');
+    void createPackage(projectState.project).then((file) => {
+      if (file !== undefined) downloadProjectFile(projectState.project, file, '.imposition.zip');
     });
   }, [createPackage, projectState.project]);
   const saveProjectJson = useCallback(() => {
     void createProjectJson(projectState.project).then((blob) => {
-      if (blob !== undefined) downloadProjectFile(projectState.project, blob, '.imposition.json');
+      if (blob !== undefined)
+        downloadProjectFile(projectState.project, { blob }, '.imposition.json');
     });
   }, [createProjectJson, projectState.project]);
   useEffect(() => {

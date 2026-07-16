@@ -219,6 +219,11 @@ sizes, compression ratios, local/central header agreement, manifest coverage,
 resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
+Package creation now reads each source Blob as bounded chunks in a dedicated
+worker, updates SHA-256 incrementally, and streams fflate output directly into
+a synchronous OPFS file. The UI reports that storage path explicitly. Browsers
+without a worker sync access handle retain a compatibility path that holds only
+the encoded ZIP plus at most one source resource at a time.
 The toolbar also exports and opens bounded, versioned `.imposition.json`
 metadata files. These lightweight files contain validated layout and resource
 descriptors but no image or ICC bytes. Opening one resolves stable Blob keys
@@ -246,8 +251,9 @@ handles are available. Metadata and ICC bytes are verified with bounded random
 reads instead of copying the complete output back into memory. Browsers without
 that API use an in-memory target only below a 512 MiB raw-output limit. OPFS
 reduces encoded-output copies but does not remove source-decode, colour-transform,
-or libvips tile/cache limits. Exhaustive mixed-size search remains a later
-algorithm upgrade.
+or libvips tile/cache limits. Complete project packages use the same OPFS
+principle independently of the imaging renderer. Exhaustive mixed-size search
+remains a later algorithm upgrade.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,
