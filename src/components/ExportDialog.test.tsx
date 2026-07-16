@@ -43,6 +43,26 @@ test('shows deterministic physical, pixel, PPI and memory preflight facts', () =
   );
   expect(screen.getByText('编码器').parentElement?.textContent).toContain('cross-origin-isolation');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('0 项');
+  expect(screen.getByText('下游打印建议').parentElement?.textContent).toContain(
+    'Epson Print Layout / A4 / 竖向 / 有边距 / Printable Box 栅格画布 / 实际尺寸（100%）',
+  );
+});
+
+test('derives Fiery guidance from the active paper, orientation, border and scaling recipe', () => {
+  const project = makeProject();
+  project.printProfile = {
+    ...project.printProfile,
+    paper: { id: 'iso-a3', name: 'A3', widthMm: 297, heightMm: 420 },
+    workflow: { application: 'fiery', controller: 'Command WorkStation' },
+    orientation: 'landscape',
+    condition: { ...project.printProfile.condition, borderless: true },
+    outputRecipe: { canvas: 'full-sheet-pdf', downstreamScaling: 'none' },
+  };
+  renderDialog(project);
+
+  expect(screen.getByText('下游打印建议').parentElement?.textContent).toContain(
+    'Fiery · Command WorkStation / A3 / 横向 / 无边距 / Paper Box 整页 PDF / 不缩放',
+  );
 });
 
 test('commits only ordered effective-PPI thresholds', () => {

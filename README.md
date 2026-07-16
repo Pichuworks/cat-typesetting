@@ -263,7 +263,9 @@ black-point compensation setting. Cancellation terminates the worker without
 mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
 depth, compression, ICC metadata, and PDF page geometry. The export dialog lets
 the user choose Printable Box or full Paper Box; the tested A4 PDF is exactly
-210 x 297 mm.
+210 x 297 mm. Its downstream-print summary is derived from the active profile's
+application/controller, paper, orientation, border mode, output canvas, and
+scaling recipe; it does not assume every job is A4 through Epson Print Layout.
 Format selection, browser support checks, memory estimates, and encoding now
 enter through one `ExportEncoder` registry. The public encoder boundary returns
 a Blob, while the application extension retains independent verification,

@@ -179,6 +179,12 @@ The user explicitly selects Printable Box or Paper Box as the export extent.
 That same selected range determines RenderPlan pixels and the PDF page size; no
 format switch silently changes the physical range.
 
+The export summary separately derives downstream-print instructions from the
+validated `PrintConditionProfile`: application/controller, paper name,
+orientation, bordered or borderless mode, and `downstreamScaling`. This advice
+is presentation of the saved print recipe, not a hard-coded EPL/A4 default and
+does not alter RenderPlan geometry.
+
 The PDF worker reopens its result and verifies one page, exact point dimensions,
 and the embedded raster pixel dimensions. The professional wasm-vips worker is
 terminated before PDF packaging starts so its WASM heap is not retained beside

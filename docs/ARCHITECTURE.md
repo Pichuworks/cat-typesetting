@@ -418,7 +418,10 @@ resources. Package import remains bounded, fully validated, and transactional.
 The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
-are implemented. The required manual editor toolkit now includes drag/resize,
+are implemented. The validated profile's workflow and output-recipe fields are
+consumed by the export preflight to produce an exact downstream instruction;
+internal enum IDs never appear as user-facing configuration labels. The
+required manual editor toolkit now includes drag/resize,
 quarter-turn rotation, numeric geometry, aspect locking, alignment, centring,
 distribution, multi-selection, duplication, deletion, locking, snapping, and
 persistent guides. Narrow workspaces retain print-condition and imposition

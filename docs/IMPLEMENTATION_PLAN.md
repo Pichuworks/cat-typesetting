@@ -304,6 +304,11 @@ nudge controls remain visible instead of being removed at the breakpoint. A
 360 px browser inspection additionally proves that print-condition and
 imposition commands remain reachable and that the scrolling imposition and
 export dialogs retain their fixed actions without overlap.
+Export preflight now consumes the saved downstream workflow and scaling recipe.
+P708 browser coverage verifies the measured profile produces an Epson Print
+Layout/A4/portrait/bordered/fit-printable-area instruction, while component
+coverage proves Fiery, A3 landscape, borderless, controller, and no-scaling
+values cannot fall back to the former hard-coded A4 advice.
 
 ## Execution waves
 

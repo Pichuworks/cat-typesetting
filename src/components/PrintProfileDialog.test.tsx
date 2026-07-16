@@ -105,4 +105,19 @@ test('exposes the profile library commands with accessible names', () => {
   ]) {
     expect(screen.getByRole('button', { name })).toBeTruthy();
   }
+
+  for (const name of [
+    'Epson Print Layout',
+    'Epson 驱动',
+    'Canon 驱动',
+    'Fiery',
+    '通用工作流',
+    'Printable Box 栅格画布',
+    'Paper Box 整页 PDF',
+    '适合可打印区域',
+    '实际尺寸（100%）',
+    '不缩放',
+  ]) {
+    expect(screen.getByRole('option', { name })).toBeTruthy();
+  }
 });

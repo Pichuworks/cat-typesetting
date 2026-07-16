@@ -31,6 +31,15 @@ test('measures, applies, persists, and restores a feed-relative print profile', 
   await dialog.getByRole('button', { name: '关闭打印条件' }).click();
   await expect(properties.getByText('示例值，可编辑；请按介质和进纸条件实测。')).toHaveCount(0);
 
+  await page.getByRole('button', { name: '导出' }).click();
+  const exportDialog = page.getByRole('dialog', { name: '导出拼版文件' });
+  await expect(
+    exportDialog.locator('.export-summary-row').filter({ hasText: '下游打印建议' }),
+  ).toContainText(
+    'Epson Print Layout / A4 / 竖向 / 有边距 / Printable Box 栅格画布 / 适合可打印区域',
+  );
+  await exportDialog.locator('.dialog-header').getByRole('button', { name: '关闭' }).click();
+
   await page.waitForTimeout(1_000);
   await page.reload();
   await expect(page.getByText('本地项目已连接')).toBeVisible();

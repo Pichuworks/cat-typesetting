@@ -618,13 +618,12 @@ export function PrintProfileDialog({
                   },
                 }))
               }
-              options={[
-                'epson-print-layout',
-                'epson-driver',
-                'canon-driver',
-                'fiery',
-                'generic',
-              ].map((value) => ({ value, label: value }))}
+              options={(
+                ['epson-print-layout', 'epson-driver', 'canon-driver', 'fiery', 'generic'] as const
+              ).map((value) => ({
+                value,
+                label: strings.printProfile.applicationOptions[value],
+              }))}
             />
             <TextField
               label={strings.printProfile.controller}
@@ -649,8 +648,14 @@ export function PrintProfileDialog({
                 }))
               }
               options={[
-                { value: 'printable-area-raster', label: 'Printable Area Raster' },
-                { value: 'full-sheet-pdf', label: 'Full Sheet PDF' },
+                {
+                  value: 'printable-area-raster',
+                  label: strings.printProfile.outputCanvasOptions['printable-area-raster'],
+                },
+                {
+                  value: 'full-sheet-pdf',
+                  label: strings.printProfile.outputCanvasOptions['full-sheet-pdf'],
+                },
               ]}
             />
             <SelectField
@@ -666,9 +671,9 @@ export function PrintProfileDialog({
                   },
                 }))
               }
-              options={['fit-printable-area', 'actual-size', 'none'].map((value) => ({
+              options={(['fit-printable-area', 'actual-size', 'none'] as const).map((value) => ({
                 value,
-                label: value,
+                label: strings.printProfile.downstreamScalingOptions[value],
               }))}
             />
           </ProfileSection>

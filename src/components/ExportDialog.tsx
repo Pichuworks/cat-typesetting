@@ -67,6 +67,28 @@ const planFor = (project: ProjectDocument) => {
   }
 };
 
+const downstreamAdviceFor = (project: ProjectDocument) => {
+  const profile = project.printProfile;
+  const application = strings.printProfile.applicationOptions[profile.workflow.application];
+  const controller = profile.workflow.controller?.trim();
+  const workflow =
+    controller !== undefined && controller.toLocaleLowerCase() !== application.toLocaleLowerCase()
+      ? `${application} · ${controller}`
+      : application;
+  return strings.export.downstreamAdvice(
+    workflow,
+    profile.paper.name,
+    profile.orientation === 'portrait'
+      ? strings.printProfile.portrait
+      : strings.printProfile.landscape,
+    profile.condition.borderless
+      ? strings.printProfile.borderlessMode
+      : strings.printProfile.bordered,
+    strings.printProfile.outputCanvasOptions[profile.outputRecipe.canvas],
+    strings.printProfile.downstreamScalingOptions[profile.outputRecipe.downstreamScaling],
+  );
+};
+
 export function ExportDialog({
   project,
   onChangeFormat,
@@ -348,7 +370,7 @@ export function ExportDialog({
                       : strings.export.colorManagedRaster
                   }
                 />
-                <Summary label={strings.export.epl} value="A4 / 有边距 / 适合可打印区域" />
+                <Summary label={strings.export.downstream} value={downstreamAdviceFor(project)} />
                 <Summary
                   label={strings.export.processing}
                   value={
