@@ -714,6 +714,21 @@ export const updateItemBleed = (
   };
 };
 
+/** Replace selected products' content-safe insets without changing Trim or Bleed geometry. */
+export const updateItemSafe = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  safeInsetsMm: InsetsMm,
+): ProjectDocument => {
+  const ids = itemIdSet(itemIds);
+  return {
+    ...project,
+    items: project.items.map((item) =>
+      ids.has(item.id) ? { ...item, safeInsetsMm: { ...safeInsetsMm } } : item,
+    ),
+  };
+};
+
 export const updateImageCrop = (
   project: ProjectDocument,
   itemId: string,

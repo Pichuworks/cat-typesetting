@@ -87,6 +87,12 @@ handles now resize the Trim Box directly in Paper-space millimetres, preserve
 the opposite corner and optional aspect ratio, and coalesce the complete
 pointer gesture into one undo entry with Escape cancellation. Page and selected-product
 properties plus export pixel/memory status are live rather than static.
+Selected-product properties now provide linked or asymmetric four-side Bleed
+and Safe millimetre editors. Each accepted blur creates one validated history
+entry; Safe input is bounded by opposing Trim dimensions, locked products are
+read-only, and invalid values revert without a silent clamp. Unit, component,
+history, and browser coverage prove independent geometry, SVG updates,
+undo/redo, and IndexedDB restoration.
 The toolbar fit-page command now measures the live canvas viewport, accounts
 for ruler and paper-stage insets, and resolves the largest complete-paper zoom
 inside the existing 25%-400% editor range. It uses the same centralized CSS

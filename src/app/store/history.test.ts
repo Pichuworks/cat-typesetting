@@ -334,6 +334,7 @@ describe('undoable project commands', () => {
     store.getState().setImageCrop('item-1', { x: 0.1, y: 0.1, width: 0.8, height: 0.8 });
     store.getState().setPrintProfile({ ...initial.printProfile, name: 'Measured P708' });
     store.getState().setItemBleed(['item-1'], { top: 2, right: 2, bottom: 2, left: 2 });
+    store.getState().setItemSafe(['item-1'], { top: 4, right: 4, bottom: 4, left: 4 });
     store.getState().setImpositionInsets({ top: 1, right: 1, bottom: 1, left: 1 });
     store.getState().rotateItems(['item-1']);
     store.getState().applyLayout(
@@ -349,8 +350,8 @@ describe('undoable project commands', () => {
     );
     store.getState().addItem({ ...initial.items[0]!, id: 'item-2', name: 'Second' });
     store.getState().deleteItems(['item-2']);
-    expect(store.getState().history.past).toHaveLength(9);
-    for (let index = 0; index < 9; index += 1) store.getState().undo();
+    expect(store.getState().history.past).toHaveLength(10);
+    for (let index = 0; index < 10; index += 1) store.getState().undo();
     expect(store.getState().project).toEqual(initial);
   });
 });

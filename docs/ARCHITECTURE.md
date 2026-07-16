@@ -157,6 +157,14 @@ history entry. Product locking is a separate undoable document command;
 workspace selection of locked items remains allowed for inspection and
 unlocking.
 
+Bleed and Safe editing is also command-based document geometry. The property
+surface commits one complete `InsetsMm` value on blur, optionally linking all
+four sides, and never derives these values from the SVG preview. Safe edits are
+bounded against the current Trim width/height before entering the store; the
+project schema independently enforces the same opposing-side sums. Bleed and
+Safe have separate history labels so undo restores the exact previous physical
+box without moving Trim or image placement.
+
 Snapping remains an editor concern and never rounds persisted geometry to a
 screen grid. Candidate axes come from Paper, Printable, Imposition, and
 non-moving Trim rectangles in millimetres. A drag stores the initial selection

@@ -185,6 +185,8 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             if (duplicated.length > 0) workspaceState.selectItems(duplicated);
           }}
           onRotateItem={(itemId) => projectState.rotateItems([itemId])}
+          onChangeItemBleed={(itemId, insets) => projectState.setItemBleed([itemId], insets)}
+          onChangeItemSafe={(itemId, insets) => projectState.setItemSafe([itemId], insets)}
           onChangeImagePlacement={(itemId, patch) =>
             projectState.setImagePlacementControls(itemId, patch)
           }

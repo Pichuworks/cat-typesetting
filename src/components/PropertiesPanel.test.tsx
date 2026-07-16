@@ -14,6 +14,8 @@ const renderPanel = (project = makeProject()) => {
   const onChangeItemLocked = vi.fn();
   const onDuplicateItem = vi.fn();
   const onRotateItem = vi.fn();
+  const onChangeItemBleed = vi.fn();
+  const onChangeItemSafe = vi.fn();
   const onBeginImageEdit = vi.fn();
   const onCommitImageEdit = vi.fn();
   render(
@@ -27,6 +29,8 @@ const renderPanel = (project = makeProject()) => {
       onChangeItemLocked={onChangeItemLocked}
       onDuplicateItem={onDuplicateItem}
       onRotateItem={onRotateItem}
+      onChangeItemBleed={onChangeItemBleed}
+      onChangeItemSafe={onChangeItemSafe}
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
       onChangeCropMarks={onChangeCropMarks}
@@ -46,6 +50,8 @@ const renderPanel = (project = makeProject()) => {
     onChangeItemLocked,
     onDuplicateItem,
     onRotateItem,
+    onChangeItemBleed,
+    onChangeItemSafe,
     onBeginImageEdit,
     onCommitImageEdit,
   };
@@ -125,6 +131,59 @@ test('edits image fit and bleed independently from product geometry', async () =
     bleedMode: 'trim-only',
   });
   expect(screen.getByText(/575\.09 × 575\.09 PPI · 正常/)).toBeTruthy();
+});
+
+test('edits linked Bleed and independent Safe insets without accepting impossible Safe values', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  const callbacks = renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  const bleedTop = screen.getByRole('spinbutton', { name: 'Bleed 出血·上' });
+  fireEvent.change(bleedTop, { target: { value: '3' } });
+  fireEvent.blur(bleedTop);
+  expect(callbacks.onChangeItemBleed).toHaveBeenCalledWith('item-1', {
+    top: 3,
+    right: 3,
+    bottom: 3,
+    left: 3,
+  });
+
+  await user.click(screen.getByRole('checkbox', { name: 'Safe 安全边距联动四边' }));
+  const safeLeft = screen.getByRole('spinbutton', { name: 'Safe 安全边距·左' });
+  fireEvent.change(safeLeft, { target: { value: '6' } });
+  fireEvent.blur(safeLeft);
+  expect(callbacks.onChangeItemSafe).toHaveBeenCalledWith('item-1', {
+    ...project.items[0]!.safeInsetsMm,
+    left: 6,
+  });
+
+  const safeRight = screen.getByRole('spinbutton', { name: 'Safe 安全边距·右' });
+  fireEvent.change(safeRight, { target: { value: '200' } });
+  fireEvent.blur(safeRight);
+  expect(callbacks.onChangeItemSafe).toHaveBeenCalledTimes(1);
+  if (!(safeRight instanceof HTMLInputElement)) throw new Error('Safe right input is missing');
+  expect(safeRight.valueAsNumber).toBe(5);
+});
+
+test('disables Bleed and Safe geometry for a locked product', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.items[0] = { ...project.items[0]!, locked: true };
+  renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  for (const group of ['Bleed 出血', 'Safe 安全边距']) {
+    const linked = screen.getByRole('checkbox', { name: `${group}联动四边` });
+    if (!(linked instanceof HTMLInputElement)) throw new Error(`${group} link control is missing`);
+    expect(linked.disabled).toBe(true);
+    for (const side of ['上', '右', '下', '左']) {
+      const input = screen.getByRole('spinbutton', { name: `${group}·${side}` });
+      if (!(input instanceof HTMLInputElement))
+        throw new Error(`${group} ${side} input is missing`);
+      expect(input.disabled).toBe(true);
+    }
+  }
 });
 
 test('coalesces slider changes through one focus transaction and exposes crop controls', async () => {

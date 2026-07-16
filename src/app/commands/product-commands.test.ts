@@ -1,7 +1,11 @@
 import { expect, test } from 'vitest';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { makeProject } from '../../tests/builders';
-import { createFixedProjectProducts, updateImagePlacementControls } from './project-commands';
+import {
+  createFixedProjectProducts,
+  updateImagePlacementControls,
+  updateItemSafe,
+} from './project-commands';
 
 const spec = {
   trimWidthMm: 100,
@@ -69,4 +73,14 @@ test('updates image controls without moving Trim or crop-mark authority', () => 
     offsetX: 2,
     alignment: { horizontal: 'end', vertical: 'start' },
   });
+});
+
+test('updates safe insets without changing Trim or Bleed geometry', () => {
+  const project = makeProject();
+  const next = updateItemSafe(project, ['item-1'], { top: 4, right: 6, bottom: 8, left: 10 });
+
+  expect(next.items[0]?.safeInsetsMm).toEqual({ top: 4, right: 6, bottom: 8, left: 10 });
+  expect(next.items[0]?.trimBoxMm).toEqual(project.items[0]?.trimBoxMm);
+  expect(next.items[0]?.bleedInsetsMm).toEqual(project.items[0]?.bleedInsetsMm);
+  expect(ProjectDocumentSchema.parse(next)).toEqual(next);
 });

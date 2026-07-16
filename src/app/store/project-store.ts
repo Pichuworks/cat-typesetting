@@ -35,6 +35,7 @@ import {
   setProjectGuideLocked,
   setProjectGuidePosition,
   updateItemBleed,
+  updateItemSafe,
   updateImageCrop,
   updateImagePlacementControls,
   replaceExportFormat,
@@ -95,6 +96,7 @@ export interface ProjectStoreState {
   setCropMarks(spec: CropMarkSpec): void;
   setImpositionInsets(insets: InsetsMm): void;
   setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
+  setItemSafe(itemIds: readonly string[], insets: InsetsMm): void;
   setImageCrop(itemId: string, crop: NormalizedCrop): void;
   setImagePlacementControls(itemId: string, patch: Partial<ImagePlacementControls>): void;
   setExportFormat(format: 'jpeg' | 'png' | 'pdf' | 'tiff'): void;
@@ -250,6 +252,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('imposition-insets', (project) => replaceImpositionInsets(project, insets)),
       setItemBleed: (itemIds, insets) =>
         apply('item-bleed', (project) => updateItemBleed(project, itemIds, insets)),
+      setItemSafe: (itemIds, insets) =>
+        apply('item-safe', (project) => updateItemSafe(project, itemIds, insets)),
       setImageCrop: (itemId, crop) =>
         apply('image-crop', (project) => updateImageCrop(project, itemId, crop)),
       setImagePlacementControls: (itemId, patch) =>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, Copy, Cpu, Info, RotateCw, Settings2, X } from 'lucide-react';
 import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
+import type { InsetsMm } from '@/domain/common';
 import type { CropMarkSpec } from '@/domain/layout';
 import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
 import { getPrintableBoxMm } from '@/geometry/boxes';
@@ -25,6 +26,8 @@ export interface PropertiesPanelProps {
   onChangeItemLocked: (itemId: string, locked: boolean) => void;
   onDuplicateItem: (itemId: string) => void;
   onRotateItem: (itemId: string) => void;
+  onChangeItemBleed: (itemId: string, insets: InsetsMm) => void;
+  onChangeItemSafe: (itemId: string, insets: InsetsMm) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
@@ -44,6 +47,8 @@ export function PropertiesPanel({
   onChangeItemLocked,
   onDuplicateItem,
   onRotateItem,
+  onChangeItemBleed,
+  onChangeItemSafe,
   onChangeImagePlacement,
   onChangeImageCrop,
   onChangeCropMarks,
@@ -125,6 +130,8 @@ export function PropertiesPanel({
               onChangeLocked={onChangeItemLocked}
               onDuplicate={onDuplicateItem}
               onRotate={onRotateItem}
+              onChangeBleed={onChangeItemBleed}
+              onChangeSafe={onChangeItemSafe}
               onChangeImagePlacement={onChangeImagePlacement}
               onChangeImageCrop={onChangeImageCrop}
               onBeginImageEdit={onBeginImageEdit}
@@ -238,6 +245,8 @@ function ItemProperties({
   onChangeLocked,
   onDuplicate,
   onRotate,
+  onChangeBleed,
+  onChangeSafe,
   onChangeImagePlacement,
   onChangeImageCrop,
   onBeginImageEdit,
@@ -250,6 +259,8 @@ function ItemProperties({
   onChangeLocked: (itemId: string, locked: boolean) => void;
   onDuplicate: (itemId: string) => void;
   onRotate: (itemId: string) => void;
+  onChangeBleed: (itemId: string, insets: InsetsMm) => void;
+  onChangeSafe: (itemId: string, insets: InsetsMm) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onBeginImageEdit: () => void;
@@ -359,6 +370,26 @@ function ItemProperties({
             <RotateCw size={14} />
             {strings.properties.rotateProduct}
           </button>
+        </div>
+      </section>
+      <section className="property-section product-insets-section">
+        <h3>{strings.properties.productionInsets}</h3>
+        <div className="inset-editors">
+          <InsetEditor
+            key={`${item.id}-bleed`}
+            label={strings.properties.bleedInsets}
+            insets={item.bleedInsetsMm}
+            disabled={item.locked}
+            onChange={(insets) => onChangeBleed(item.id, insets)}
+          />
+          <InsetEditor
+            key={`${item.id}-safe`}
+            label={strings.properties.safeInsets}
+            insets={item.safeInsetsMm}
+            limitsMm={{ width: item.trimBoxMm.width, height: item.trimBoxMm.height }}
+            disabled={item.locked}
+            onChange={(insets) => onChangeSafe(item.id, insets)}
+          />
         </div>
       </section>
       {placement !== undefined && (
@@ -545,6 +576,94 @@ function ItemProperties({
         </>
       )}
     </>
+  );
+}
+
+type InsetSide = keyof InsetsMm;
+
+const insetSides: ReadonlyArray<{ side: InsetSide; label: string }> = [
+  { side: 'top', label: strings.properties.insetTop },
+  { side: 'right', label: strings.properties.insetRight },
+  { side: 'bottom', label: strings.properties.insetBottom },
+  { side: 'left', label: strings.properties.insetLeft },
+];
+
+const uniformInsets = (insets: InsetsMm) =>
+  insets.top === insets.right && insets.top === insets.bottom && insets.top === insets.left;
+
+function InsetEditor({
+  label,
+  insets,
+  limitsMm,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  insets: InsetsMm;
+  limitsMm?: { width: number; height: number };
+  disabled: boolean;
+  onChange: (insets: InsetsMm) => void;
+}) {
+  const [linked, setLinked] = useState(() => uniformInsets(insets));
+  const maximumFor = (side: InsetSide) => {
+    if (limitsMm === undefined) return undefined;
+    if (linked) return Math.min(limitsMm.width / 2, limitsMm.height / 2);
+    if (side === 'top') return Math.max(0, limitsMm.height - insets.bottom);
+    if (side === 'bottom') return Math.max(0, limitsMm.height - insets.top);
+    if (side === 'right') return Math.max(0, limitsMm.width - insets.left);
+    return Math.max(0, limitsMm.width - insets.right);
+  };
+  const commit = (side: InsetSide, element: HTMLInputElement) => {
+    const value = element.valueAsNumber;
+    const maximum = maximumFor(side);
+    if (!Number.isFinite(value) || value < 0 || (maximum !== undefined && value > maximum)) {
+      element.value = decimal(insets[side]);
+      return;
+    }
+    onChange(
+      linked
+        ? { top: value, right: value, bottom: value, left: value }
+        : { ...insets, [side]: value },
+    );
+  };
+
+  return (
+    <fieldset className="inset-editor">
+      <legend>{label}</legend>
+      <label className="inset-link-control">
+        <input
+          type="checkbox"
+          checked={linked}
+          disabled={disabled}
+          onChange={(event) => setLinked(event.currentTarget.checked)}
+        />
+        {strings.properties.linkInsetSides(label)}
+      </label>
+      <div className="numeric-field-grid">
+        {insetSides.map(({ side, label: sideLabel }) => {
+          const maximum = maximumFor(side);
+          return (
+            <label className="numeric-field" key={side}>
+              <span>{sideLabel}</span>
+              <span>
+                <input
+                  key={`${side}-${insets[side]}`}
+                  aria-label={strings.properties.insetSideLabel(label, sideLabel)}
+                  type="number"
+                  min="0"
+                  {...(maximum !== undefined && { max: maximum })}
+                  step="0.1"
+                  disabled={disabled}
+                  defaultValue={insets[side]}
+                  onBlur={(event) => commit(side, event.currentTarget)}
+                />
+                <small>{strings.properties.millimetres}</small>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

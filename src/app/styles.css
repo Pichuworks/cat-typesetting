@@ -1212,6 +1212,54 @@ select:focus-visible {
   cursor: not-allowed;
 }
 
+.product-insets-section {
+  display: grid;
+  gap: 10px;
+}
+
+.product-insets-section > h3 {
+  margin-bottom: 0;
+}
+
+.inset-editors {
+  display: grid;
+  gap: 12px;
+}
+
+.inset-editor {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inset-editor + .inset-editor {
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.inset-editor legend {
+  padding: 0;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.inset-link-control {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.inset-link-control input {
+  accent-color: var(--berry);
+}
+
 .image-controls {
   display: grid;
   gap: 10px;

@@ -101,6 +101,12 @@ The properties and status
 surfaces read the same live Zustand project state, including exact output
 pixels and raw-memory estimates. Locked products reject destructive geometry
 commands.
+Selected-product properties now edit Bleed and Safe as four authoritative
+millimetre insets. Uniform values start with four-side linking enabled; users
+can unlink them for asymmetric production geometry. Each blur is one undoable
+project command, impossible Safe sums are rejected rather than clamped or
+silently changing Trim, and locked products disable both editors. The live SVG
+and IndexedDB recovery consume the same validated values.
 Multi-selection now exposes a compact icon toolbar for left/center/right and
 top/middle/bottom alignment plus horizontal/vertical equal Trim-gap
 distribution. These commands operate on Paper-space millimetre rectangles,
