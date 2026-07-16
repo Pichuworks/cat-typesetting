@@ -7,11 +7,20 @@ import { GeometryLayers, type LayerVisibility } from './GeometryLayers';
 import { usePointerTransaction } from './usePointerTransaction';
 import { resizeRectFromCorner, type ResizeHandle } from './resize-geometry';
 import { appendSelection, itemIdsInMarquee, marqueeRectFromPoints } from './marquee-selection';
+import {
+  createProjectSnapCandidates,
+  snapPointToCandidates,
+  snapRectTranslation,
+  type SnapCandidateSet,
+  type SnapGuide,
+} from './snapping';
 
 export interface EditorCanvasProps {
   project: ProjectDocument;
   previewUrls?: Readonly<Record<string, string>>;
   zoom: number;
+  snapEnabled: boolean;
+  nudgeStepMm: number;
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
   onSelect: (itemIds: readonly string[]) => void;
@@ -37,7 +46,17 @@ const editableTarget = (target: EventTarget | null) =>
 export function EditorCanvas(props: EditorCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [marqueeRectMm, setMarqueeRectMm] = useState<ProductItem['trimBoxMm']>();
+  const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
   const dragIds = useRef<string[]>([]);
+  const snapSuppressed = useRef(false);
+  const dragSnapState = useRef<
+    | (SnapCandidateSet & {
+        sourceRectsMm: ProductItem['trimBoxMm'][];
+        appliedTranslationMm: { x: number; y: number };
+        cssPxPerMm: number;
+      })
+    | undefined
+  >(undefined);
   const marqueeState = useRef<
     | {
         pointerId: number;
@@ -54,15 +73,44 @@ export function EditorCanvas(props: EditorCanvasProps) {
         startRectMm: ProductItem['trimBoxMm'];
         pointerMm: { x: number; y: number };
         aspectRatioLocked: boolean;
+        candidates: SnapCandidateSet;
+        cssPxPerMm: number;
       }
     | undefined
   >(undefined);
   const paper = getPaperBoxMm(props.project.printProfile);
   const transaction = usePointerTransaction({
     begin: props.onBeginMove,
-    update: ({ x, y }) => props.onMove(dragIds.current, x, y),
-    commit: props.onCommitMove,
-    cancel: props.onCancelMove,
+    update: (_delta, totalDelta) => {
+      const state = dragSnapState.current;
+      if (state === undefined) return;
+      const result =
+        props.snapEnabled && !snapSuppressed.current
+          ? snapRectTranslation({
+              rectsMm: state.sourceRectsMm,
+              translationMm: totalDelta,
+              xCandidatesMm: state.xCandidatesMm,
+              yCandidatesMm: state.yCandidatesMm,
+              toleranceCssPx: 6,
+              cssPxPerMm: state.cssPxPerMm,
+            })
+          : { translationMm: totalDelta, guides: [] };
+      const dxMm = result.translationMm.x - state.appliedTranslationMm.x;
+      const dyMm = result.translationMm.y - state.appliedTranslationMm.y;
+      if (dxMm !== 0 || dyMm !== 0) props.onMove(dragIds.current, dxMm, dyMm);
+      state.appliedTranslationMm = result.translationMm;
+      setSnapGuides(result.guides);
+    },
+    commit: () => {
+      dragSnapState.current = undefined;
+      setSnapGuides([]);
+      props.onCommitMove();
+    },
+    cancel: () => {
+      dragSnapState.current = undefined;
+      setSnapGuides([]);
+      props.onCancelMove();
+    },
   });
   const resizeTransaction = usePointerTransaction({
     begin: props.onBeginResize,
@@ -73,18 +121,41 @@ export function EditorCanvas(props: EditorCanvasProps) {
         x: state.pointerMm.x + delta.x,
         y: state.pointerMm.y + delta.y,
       };
-      props.onResize(
-        state.itemId,
-        resizeRectFromCorner({
-          startRectMm: state.startRectMm,
-          handle: state.handle,
-          pointerMm: state.pointerMm,
-          aspectRatioLocked: state.aspectRatioLocked,
-        }),
-      );
+      const snapped =
+        props.snapEnabled && !snapSuppressed.current
+          ? snapPointToCandidates({
+              pointMm: state.pointerMm,
+              ...state.candidates,
+              toleranceCssPx: 6,
+              cssPxPerMm: state.cssPxPerMm,
+            })
+          : { pointMm: state.pointerMm };
+      const rect = resizeRectFromCorner({
+        startRectMm: state.startRectMm,
+        handle: state.handle,
+        pointerMm: snapped.pointMm,
+        aspectRatioLocked: state.aspectRatioLocked,
+      });
+      props.onResize(state.itemId, rect);
+      const edgeX = state.handle.endsWith('west') ? rect.x : rect.x + rect.width;
+      const edgeY = state.handle.startsWith('north') ? rect.y : rect.y + rect.height;
+      setSnapGuides([
+        ...(snapped.snappedX !== undefined && Math.abs(edgeX - snapped.snappedX) < 1e-7
+          ? [{ axis: 'x' as const, positionMm: snapped.snappedX }]
+          : []),
+        ...(snapped.snappedY !== undefined && Math.abs(edgeY - snapped.snappedY) < 1e-7
+          ? [{ axis: 'y' as const, positionMm: snapped.snappedY }]
+          : []),
+      ]);
     },
-    commit: props.onCommitResize,
-    cancel: props.onCancelResize,
+    commit: () => {
+      setSnapGuides([]);
+      props.onCommitResize();
+    },
+    cancel: () => {
+      setSnapGuides([]);
+      props.onCancelResize();
+    },
   });
 
   const screenToPaper = (event: ReactPointerEvent) => {
@@ -96,6 +167,11 @@ export function EditorCanvas(props: EditorCanvasProps) {
       cssPxPerMm: bounds.width / paper.width,
       panCssPx: { x: 0, y: 0 },
     }).screenToPaper({ x: event.clientX, y: event.clientY });
+  };
+
+  const cssPxPerMm = () => {
+    const width = svgRef.current?.getBoundingClientRect().width;
+    return width === undefined || width <= 0 ? 1 : width / paper.width;
   };
 
   const clampToPaper = (point: { x: number; y: number }) => ({
@@ -144,7 +220,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
 
   const startItemDrag = (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => {
     event.stopPropagation();
-    if (item.locked || transaction.active() || resizeTransaction.active()) return;
+    if (transaction.active() || resizeTransaction.active()) return;
     const current = props.selectedItemIds;
     const selected = event.shiftKey
       ? current.includes(item.id)
@@ -158,8 +234,21 @@ export function EditorCanvas(props: EditorCanvasProps) {
       return;
     }
     props.onSelect(selected);
-    dragIds.current = selected;
+    if (item.locked) return;
+    const movable = props.project.items.filter(
+      (candidate) => selected.includes(candidate.id) && !candidate.locked,
+    );
+    dragIds.current = movable.map((candidate) => candidate.id);
+    const candidates = createProjectSnapCandidates(props.project, dragIds.current);
+    dragSnapState.current = {
+      sourceRectsMm: movable.map((candidate) => ({ ...candidate.trimBoxMm })),
+      appliedTranslationMm: { x: 0, y: 0 },
+      cssPxPerMm: cssPxPerMm(),
+      ...candidates,
+    };
+    setSnapGuides([]);
     transaction.start(event.pointerId, screenToPaper(event));
+    svgRef.current?.focus();
     svgRef.current?.setPointerCapture?.(event.pointerId);
   };
 
@@ -178,7 +267,10 @@ export function EditorCanvas(props: EditorCanvasProps) {
       startRectMm: { ...item.trimBoxMm },
       pointerMm,
       aspectRatioLocked: item.aspectRatioLocked,
+      candidates: createProjectSnapCandidates(props.project, [item.id]),
+      cssPxPerMm: cssPxPerMm(),
     };
+    setSnapGuides([]);
     resizeTransaction.start(event.pointerId, pointerMm);
     svgRef.current?.setPointerCapture?.(event.pointerId);
   };
@@ -211,7 +303,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       props.onSelect([]);
       return;
     }
-    const step = event.shiftKey ? 1 : 0.1;
+    const step = event.shiftKey ? props.nudgeStepMm * 10 : props.nudgeStepMm;
     const deltas: Record<string, { x: number; y: number }> = {
       ArrowLeft: { x: -step, y: 0 },
       ArrowRight: { x: step, y: 0 },
@@ -234,18 +326,21 @@ export function EditorCanvas(props: EditorCanvasProps) {
       aria-label="拼版画布"
       tabIndex={0}
       onPointerMove={(event) => {
+        snapSuppressed.current = event.altKey;
         const point = screenToPaper(event);
         transaction.move(event.pointerId, point);
         resizeTransaction.move(event.pointerId, point);
         updateMarquee(event);
       }}
       onPointerUp={(event) => {
+        snapSuppressed.current = false;
         transaction.commit(event.pointerId);
         resizeTransaction.commit(event.pointerId);
         finishMarquee(event.pointerId);
         resizeState.current = undefined;
       }}
       onPointerCancel={() => {
+        snapSuppressed.current = false;
         transaction.cancel();
         resizeTransaction.cancel();
         cancelMarquee();
@@ -263,6 +358,33 @@ export function EditorCanvas(props: EditorCanvasProps) {
         onItemPointerDown={startItemDrag}
         onResizeHandlePointerDown={startResize}
       />
+      {snapGuides.length > 0 && (
+        <g className="snap-guides" data-testid="snap-guides" aria-hidden="true">
+          {snapGuides.map((guide) =>
+            guide.axis === 'x' ? (
+              <line
+                key={`x-${guide.positionMm}`}
+                className="snap-guide"
+                data-axis="x"
+                x1={guide.positionMm}
+                y1={0}
+                x2={guide.positionMm}
+                y2={paper.height}
+              />
+            ) : (
+              <line
+                key={`y-${guide.positionMm}`}
+                className="snap-guide"
+                data-axis="y"
+                x1={0}
+                y1={guide.positionMm}
+                x2={paper.width}
+                y2={guide.positionMm}
+              />
+            ),
+          )}
+        </g>
+      )}
       {marqueeRectMm !== undefined && (
         <rect
           className="marquee-selection"

@@ -130,6 +130,17 @@ history entry. Product locking is a separate undoable document command;
 workspace selection of locked items remains allowed for inspection and
 unlocking.
 
+Snapping remains an editor concern and never rounds persisted geometry to a
+screen grid. Candidate axes come from Paper, Printable, Imposition, and
+non-moving Trim rectangles in millimetres. A drag stores the initial selection
+geometry and resolves each event from total pointer displacement, then applies
+only the incremental difference to the open project transaction. This avoids
+sticky accumulation after a snapped object leaves the screen-space tolerance.
+Resize handles reuse point snapping and only render a guide when the resulting
+aspect-constrained Trim edge actually reaches that axis. Snap enablement and
+keyboard nudge size are workspace state, outside project serialization and
+history.
+
 ## Rendering boundary
 
 There is one professional rendering path:

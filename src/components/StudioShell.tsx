@@ -278,6 +278,29 @@ function CanvasRegion({
               {label}
             </label>
           ))}
+          <label>
+            <input
+              type="checkbox"
+              checked={workspaceState.snapEnabled}
+              onChange={(event) => workspaceState.setSnapEnabled(event.currentTarget.checked)}
+            />
+            {strings.canvas.snap}
+          </label>
+          <label className="canvas-nudge-control">
+            <span>{strings.canvas.nudgeStep}</span>
+            <input
+              aria-label={strings.canvas.nudgeStep}
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={workspaceState.nudgeStepMm}
+              onChange={(event) => {
+                const value = event.currentTarget.valueAsNumber;
+                if (Number.isFinite(value) && value > 0) workspaceState.setNudgeStepMm(value);
+              }}
+            />
+            <span>mm</span>
+          </label>
         </div>
       </div>
       <div className="canvas-viewport">
@@ -288,6 +311,8 @@ function CanvasRegion({
             project={projectState.project}
             previewUrls={previewUrls}
             zoom={workspaceState.zoom}
+            snapEnabled={workspaceState.snapEnabled}
+            nudgeStepMm={workspaceState.nudgeStepMm}
             layers={layers}
             selectedItemIds={workspaceState.selectedItemIds}
             onSelect={(ids) => workspaceState.selectItems(ids)}

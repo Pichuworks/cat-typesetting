@@ -198,11 +198,18 @@ test('keeps workspace-only state outside project history', () => {
   const workspaceStore = createWorkspaceStore();
   workspaceStore.getState().selectItems(['item-1']);
   workspaceStore.getState().setZoom(1.5);
+  workspaceStore.getState().setSnapEnabled(false);
+  workspaceStore.getState().setNudgeStepMm(0.25);
   workspaceStore
     .getState()
     .setExportProgress({ status: 'running', progress: 0.4, stage: 'encode' });
   expect(projectStore.getState().history.past).toHaveLength(0);
-  expect(workspaceStore.getState()).toMatchObject({ selectedItemIds: ['item-1'], zoom: 1.5 });
+  expect(workspaceStore.getState()).toMatchObject({
+    selectedItemIds: ['item-1'],
+    zoom: 1.5,
+    snapEnabled: false,
+    nudgeStepMm: 0.25,
+  });
 });
 
 test('locked products reject geometry, rotation, and deletion commands', () => {

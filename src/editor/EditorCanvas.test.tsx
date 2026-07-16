@@ -27,6 +27,8 @@ const renderCanvas = (overrides: Partial<EditorCanvasProps> = {}) => {
     <EditorCanvas
       project={project}
       zoom={1}
+      snapEnabled={false}
+      nudgeStepMm={0.1}
       layers={{ trim: true, bleed: true, safe: true, marks: true }}
       selectedItemIds={[project.items[0]!.id]}
       {...handlers}
@@ -45,6 +47,15 @@ test('nudges selected products in physical keyboard steps', () => {
   fireEvent.keyDown(canvas, { key: 'ArrowDown', shiftKey: true });
   expect(handlers.onMove).toHaveBeenNthCalledWith(1, [project.items[0]!.id], 0.1, 0);
   expect(handlers.onMove).toHaveBeenNthCalledWith(2, [project.items[0]!.id], 0, 1);
+});
+
+test('uses the configured nudge step and a tenfold Shift step', () => {
+  const { project, handlers } = renderCanvas({ nudgeStepMm: 0.25 });
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+  fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
+  fireEvent.keyDown(canvas, { key: 'ArrowUp', shiftKey: true });
+  expect(handlers.onMove).toHaveBeenNthCalledWith(1, [project.items[0]!.id], -0.25, 0);
+  expect(handlers.onMove).toHaveBeenNthCalledWith(2, [project.items[0]!.id], 0, -2.5);
 });
 
 test('duplicates selected products with the platform command and selects the copies', () => {
@@ -76,6 +87,46 @@ test('coalesces pointer movement between one begin and commit callback', () => {
   fireEvent.pointerUp(canvas, { pointerId: 7 });
   expect(handlers.onBeginMove).toHaveBeenCalledOnce();
   expect(handlers.onMove).toHaveBeenCalledWith([project.items[0]!.id], 10, 5);
+  expect(handlers.onCommitMove).toHaveBeenCalledOnce();
+});
+
+test('selects a locked product for inspection without starting a move', () => {
+  const project = createDefaultProject();
+  project.items[0] = { ...project.items[0]!, locked: true };
+  const { handlers } = renderCanvas({ project, selectedItemIds: [] });
+  fireEvent.pointerDown(screen.getByTestId(`product-${project.items[0].id}`), {
+    pointerId: 13,
+    clientX: 55,
+    clientY: 74.5,
+  });
+  expect(handlers.onSelect).toHaveBeenCalledWith([project.items[0].id]);
+  expect(handlers.onBeginMove).not.toHaveBeenCalled();
+});
+
+test('snaps a dragged Trim edge to Printable Box and clears the guide on commit', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const { project, handlers } = renderCanvas({ snapEnabled: true });
+  const product = screen.getByTestId(`product-${project.items[0]!.id}`);
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(product, { pointerId: 12, clientX: 55, clientY: 74.5 });
+  fireEvent.pointerMove(canvas, { pointerId: 12, clientX: 4, clientY: 74.5 });
+
+  expect(handlers.onMove).toHaveBeenCalledWith([project.items[0]!.id], -52, 0);
+  const guides = screen.getByTestId('snap-guides');
+  expect(guides.querySelector('line[data-axis="x"]')?.getAttribute('x1')).toBe('3');
+  fireEvent.pointerUp(canvas, { pointerId: 12 });
+  expect(screen.queryByTestId('snap-guides')).toBeNull();
   expect(handlers.onCommitMove).toHaveBeenCalledOnce();
 });
 

@@ -79,6 +79,11 @@ project history. Unit and browser tests cover the selection gesture.
 The editor now duplicates selected products through one project command from
 the properties panel or Ctrl/Cmd+D, selects the fresh IDs, keeps image frames
 synchronized, and exposes an undoable product-geometry lock control.
+Move and corner-resize gestures now snap to Paper, Printable, Imposition, and
+other Trim edges/centres using a zoom-independent screen tolerance. The SVG
+shows transient full-paper snap guides, the canvas exposes an enable switch,
+and the workspace stores a user-configurable 0.1 mm keyboard nudge step with a
+tenfold Shift multiplier.
 The fixed-size workflow now replaces products as one undoable command, assigns
 available assets under explicit blank/cycle policy, preserves real item IDs in
 layout results, and applies only geometrically feasible layouts. UI diagnostics

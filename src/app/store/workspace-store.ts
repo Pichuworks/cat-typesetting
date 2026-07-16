@@ -9,9 +9,13 @@ export interface ExportProgressState {
 export interface WorkspaceStoreState {
   selectedItemIds: string[];
   zoom: number;
+  snapEnabled: boolean;
+  nudgeStepMm: number;
   exportProgress: ExportProgressState;
   selectItems(itemIds: readonly string[]): void;
   setZoom(zoom: number): void;
+  setSnapEnabled(enabled: boolean): void;
+  setNudgeStepMm(stepMm: number): void;
   setExportProgress(progress: ExportProgressState): void;
 }
 
@@ -19,12 +23,21 @@ export const createWorkspaceStore = () =>
   createStore<WorkspaceStoreState>((set) => ({
     selectedItemIds: [],
     zoom: 1,
+    snapEnabled: true,
+    nudgeStepMm: 0.1,
     exportProgress: { status: 'idle', progress: 0 },
     selectItems: (itemIds) => set({ selectedItemIds: [...new Set(itemIds)] }),
     setZoom: (zoom) => {
       if (!Number.isFinite(zoom) || zoom <= 0)
         throw new RangeError('Workspace zoom must be positive');
       set({ zoom });
+    },
+    setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
+    setNudgeStepMm: (nudgeStepMm) => {
+      if (!Number.isFinite(nudgeStepMm) || nudgeStepMm <= 0) {
+        throw new RangeError('Workspace nudge step must be finite and positive');
+      }
+      set({ nudgeStepMm });
     },
     setExportProgress: (exportProgress) => {
       if (

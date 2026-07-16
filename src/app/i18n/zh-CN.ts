@@ -61,6 +61,8 @@ export const zhCN = {
     alignBottom: '底部对齐',
     distributeHorizontal: '水平等间距',
     distributeVertical: '垂直等间距',
+    snap: '吸附',
+    nudgeStep: '微调步长',
   },
   properties: {
     title: '属性面板',

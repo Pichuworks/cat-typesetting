@@ -89,6 +89,13 @@ Ctrl/Cmd+D. One duplicate command offsets the complete unlocked selection by
 5 mm without changing its internal arrangement, image frames move with their
 Trim Boxes, and the new copies become the active selection. Product geometry
 locking is editable and undoable from the same panel.
+Dragging or corner-resizing an unlocked product now snaps Trim edges and
+centres to Paper, Printable, Imposition, and other-product Trim axes. The
+six-screen-pixel tolerance is converted to millimetres at the active canvas
+scale, transient full-paper guide lines show the chosen axes, and Alt bypasses
+snapping for the active movement. Snapping can be disabled from the canvas
+toolbar. The keyboard nudge step is workspace-configurable, defaults to
+0.1 mm, and Shift applies exactly ten times that value.
 The fixed-size workflow now creates an exact quantity of products with an
 explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
 engine against real project item IDs. It keeps geometric and crop-processing
@@ -126,9 +133,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-Double-click content editing, snapping, maximum-quantity and mixed-size
-workflow UI, and OPFS streaming targets remain in development and must not be
-treated as implemented yet.
+Double-click content editing, user-authored persistent guides,
+maximum-quantity and mixed-size workflow UI, and OPFS streaming targets remain
+in development and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,
