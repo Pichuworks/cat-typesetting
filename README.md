@@ -119,6 +119,11 @@ Guide changes participate in project undo/redo and IndexedDB recovery, while a
 complete drag or numeric edit produces one history entry. Product move and
 resize snapping includes unlocked and locked project guides without changing
 Trim, Bleed, Safe, or crop-mark geometry.
+The toolbar's fit-page command measures the live canvas viewport and fits the
+complete Paper Box inside its ruler and stage insets. The calculation is a pure
+editor-space transform, respects portrait or landscape paper dimensions, and
+clamps to the same 25%-400% range as manual zoom without touching project
+history or export geometry.
 Double-clicking a placed image now enters a direct image-content mode. Dragging
 updates only the placement's millimetre offsets in one undoable transaction;
 Trim, Bleed, Safe, and crop-mark geometry remain fixed. The editor shows a

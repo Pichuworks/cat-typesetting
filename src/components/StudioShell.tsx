@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useStore } from 'zustand';
 import { createDefaultProject } from '@/app/default-project';
@@ -7,7 +7,12 @@ import { createProjectStore, type ProjectStoreState } from '@/app/store/project-
 import { createWorkspaceStore, type WorkspaceStoreState } from '@/app/store/workspace-store';
 import { useStudioRuntime } from '@/app/use-studio-runtime';
 import type { ProjectDocument } from '@/domain/project';
-import { EditorCanvas, type LayerVisibility } from '@/editor';
+import {
+  calculateFitPageZoom,
+  EDITOR_CSS_PX_PER_MM,
+  EditorCanvas,
+  type LayerVisibility,
+} from '@/editor';
 import { getPaperBoxMm } from '@/geometry/boxes';
 import { AssetPanel } from './AssetPanel';
 import { ExportDialog } from './ExportDialog';
@@ -34,6 +39,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const drawerLayout = useDrawerLayout();
   const [projectStore] = useState(() => createProjectStore(createDefaultProject()));
   const [workspaceStore] = useState(() => createWorkspaceStore());
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
   const projectState = useStore(projectStore);
   const workspaceState = useStore(workspaceStore);
   const runtime = useStudioRuntime(projectStore, persistenceEnabled);
@@ -108,6 +114,17 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         canUndo={projectState.history.past.length > 0}
         canRedo={projectState.history.future.length > 0}
         onZoomChange={(zoom) => workspaceState.setZoom(zoom)}
+        onFitPage={() => {
+          const viewport = canvasViewportRef.current;
+          if (viewport === null || viewport.clientWidth <= 0 || viewport.clientHeight <= 0) return;
+          const paper = getPaperBoxMm(projectState.project.printProfile);
+          workspaceState.setZoom(
+            calculateFitPageZoom({
+              viewportPx: { width: viewport.clientWidth, height: viewport.clientHeight },
+              paperMm: { width: paper.width, height: paper.height },
+            }),
+          );
+        }}
         onUndo={() => projectState.undo()}
         onRedo={() => projectState.redo()}
         onOpenLayout={() => setImpositionOpen(true)}
@@ -143,6 +160,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onClose={() => setAssetPanelOpen(false)}
         />
         <CanvasRegion
+          viewportRef={canvasViewportRef}
           projectState={projectState}
           workspaceState={workspaceState}
           previewUrls={previewUrls}
@@ -251,10 +269,12 @@ function useDrawerLayout() {
 }
 
 function CanvasRegion({
+  viewportRef,
   projectState,
   workspaceState,
   previewUrls,
 }: {
+  viewportRef: RefObject<HTMLDivElement | null>;
   projectState: ProjectStoreState;
   workspaceState: WorkspaceStoreState;
   previewUrls: Readonly<Record<string, string>>;
@@ -279,8 +299,8 @@ function CanvasRegion({
   const toggle = (layer: keyof LayerVisibility) =>
     setLayers((current) => ({ ...current, [layer]: !current[layer] }));
   const stageStyle = {
-    width: `${paper.width * 2 * workspaceState.zoom}px`,
-    height: `${paper.height * 2 * workspaceState.zoom}px`,
+    width: `${paper.width * EDITOR_CSS_PX_PER_MM * workspaceState.zoom}px`,
+    height: `${paper.height * EDITOR_CSS_PX_PER_MM * workspaceState.zoom}px`,
   };
 
   return (
@@ -372,7 +392,7 @@ function CanvasRegion({
           </label>
         </div>
       </div>
-      <div className="canvas-viewport">
+      <div ref={viewportRef} className="canvas-viewport">
         <div className="ruler ruler--horizontal" aria-hidden="true" />
         <div className="ruler ruler--vertical" aria-hidden="true" />
         <div className="paper-stage" style={stageStyle}>

@@ -22,6 +22,7 @@ interface ToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   onZoomChange: (zoom: number) => void;
+  onFitPage: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onOpenLayout: () => void;
@@ -63,6 +64,7 @@ export function Toolbar({
   canUndo,
   canRedo,
   onZoomChange,
+  onFitPage,
   onUndo,
   onRedo,
   onOpenLayout,
@@ -171,7 +173,12 @@ export function Toolbar({
         >
           <ZoomIn size={16} />
         </button>
-        <button type="button" aria-label={strings.toolbar.fitPage} title={strings.toolbar.fitPage}>
+        <button
+          type="button"
+          aria-label={strings.toolbar.fitPage}
+          title={strings.toolbar.fitPage}
+          onClick={onFitPage}
+        >
           <Scan size={16} />
         </button>
       </div>

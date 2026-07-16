@@ -32,6 +32,24 @@ test('opens the reusable print-condition editor from the toolbar', async () => {
   expect(screen.getByRole('combobox', { name: '配置库' })).toBeTruthy();
 });
 
+test('fits the complete paper to the measured canvas viewport', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<StudioShell persistenceEnabled={false} />);
+  const viewport = container.querySelector('.canvas-viewport');
+  if (!(viewport instanceof HTMLDivElement)) throw new Error('Canvas viewport is missing');
+  Object.defineProperties(viewport, {
+    clientWidth: { configurable: true, value: 800 },
+    clientHeight: { configurable: true, value: 640 },
+  });
+
+  await user.click(screen.getByRole('button', { name: '适合页面' }));
+
+  expect(screen.getByText('88%')).toBeTruthy();
+  const stage = container.querySelector('.paper-stage');
+  if (!(stage instanceof HTMLDivElement)) throw new Error('Paper stage is missing');
+  expect(Number.parseFloat(stage.style.width)).toBeCloseTo(210 * 2 * (522 / 594), 8);
+});
+
 test('creates and automatically lays out three postcards from the imposition workflow', async () => {
   const user = userEvent.setup();
   const { container } = render(<StudioShell persistenceEnabled={false} />);

@@ -76,6 +76,11 @@ handles now resize the Trim Box directly in Paper-space millimetres, preserve
 the opposite corner and optional aspect ratio, and coalesce the complete
 pointer gesture into one undo entry with Escape cancellation. Page and selected-product
 properties plus export pixel/memory status are live rather than static.
+The toolbar fit-page command now measures the live canvas viewport, accounts
+for ruler and paper-stage insets, and resolves the largest complete-paper zoom
+inside the existing 25%-400% editor range. It uses the same centralized CSS
+pixels-per-millimetre constant as the stage, remains workspace-only, and is
+covered by pure geometry, component, and browser containment tests.
 Multi-selection now exposes six alignment and two equal-gap distribution
 commands in the canvas toolbar. They preserve millimetre dimensions, keep
 image frames synchronized, reject partially locked selections, and are covered
