@@ -17,9 +17,14 @@ const requireBlob = (blob: Blob | undefined, label: string) => {
 const collectWorkerResources = async (
   project: ProjectDocument,
   reader: ProjectPackageResourceReader,
+  signal?: AbortSignal,
 ): Promise<ProjectPackageWorkerResource[]> => {
+  const assertActive = () => {
+    if (signal?.aborted === true) throw new DOMException('工程包创建已取消', 'AbortError');
+  };
   const resources: ProjectPackageWorkerResource[] = [];
   for (const asset of project.assets) {
+    assertActive();
     if (asset.relinkState !== 'linked') throw new Error(`资源需要重新链接：${asset.name}`);
     resources.push({
       kind: 'asset',
@@ -27,9 +32,11 @@ const collectWorkerResources = async (
       blob: requireBlob(await reader.loadAsset(asset.blobKey), asset.name),
     });
     const preview = await reader.loadPreview(asset.id);
+    assertActive();
     if (preview !== undefined) resources.push({ kind: 'preview', key: asset.id, blob: preview });
   }
   for (const profile of project.profiles) {
+    assertActive();
     if (profile.relinkState !== 'linked') throw new Error(`ICC 需要重新链接：${profile.name}`);
     resources.push({
       kind: 'profile',
@@ -37,8 +44,13 @@ const collectWorkerResources = async (
       blob: requireBlob(await reader.loadProfile(profile.blobKey), profile.name),
     });
   }
+  assertActive();
   return resources;
 };
+
+const delay = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+const signalAborted = (signal: AbortSignal | undefined) => signal?.aborted === true;
 
 const removeOpfsPackage = async (name: string) => {
   if (typeof navigator.storage?.getDirectory !== 'function') return;
@@ -58,23 +70,49 @@ const removeOpfsPackage = async (name: string) => {
 export async function exportProjectPackageFile(
   input: ProjectDocument,
   resources: ProjectPackageResourceReader,
-  options: { now?: Date; applicationVersion?: string } = {},
+  options: { now?: Date; applicationVersion?: string; signal?: AbortSignal } = {},
 ): Promise<ProjectPackageExportResult> {
+  if (options.signal?.aborted === true) throw new DOMException('工程包创建已取消', 'AbortError');
   const project = ProjectDocumentSchema.parse(input);
   const opfsOutputName = `print-imposition-package-${crypto.randomUUID()}.zip`;
   const worker = new Worker(new URL('./project-package-export.worker.ts', import.meta.url), {
     type: 'module',
   });
   const remote: Remote<ProjectPackageWorkerApi> = wrap(worker);
+  const cancellationBuffer =
+    typeof SharedArrayBuffer === 'function'
+      ? new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)
+      : undefined;
+  const cancellation =
+    cancellationBuffer === undefined ? undefined : new Int32Array(cancellationBuffer);
+  const abort = () => {
+    if (cancellation === undefined) worker.terminate();
+    else Atomics.store(cancellation, 0, 1);
+  };
+  options.signal?.addEventListener('abort', abort, { once: true });
   let completed = false;
+  let workerTask: Promise<Awaited<ReturnType<ProjectPackageWorkerApi['write']>>> | undefined;
   try {
-    const result = await remote.write({
+    workerTask = remote.write({
       project,
-      resources: await collectWorkerResources(project, resources),
+      resources: await collectWorkerResources(project, resources, options.signal),
       opfsOutputName,
       applicationVersion: options.applicationVersion ?? '0.0.0',
       createdAt: (options.now ?? new Date()).toISOString(),
+      ...(cancellationBuffer !== undefined && { cancellationBuffer }),
     });
+    const result = await (options.signal === undefined
+      ? workerTask
+      : Promise.race([
+          workerTask,
+          new Promise<never>((_resolve, reject) => {
+            options.signal?.addEventListener(
+              'abort',
+              () => reject(new DOMException('工程包创建已取消', 'AbortError')),
+              { once: true },
+            );
+          }),
+        ]));
     if (result.kind === 'unsupported') {
       const blob = await exportProjectPackage(project, resources, options);
       completed = true;
@@ -100,6 +138,16 @@ export async function exportProjectPackageFile(
       dispose: () => removeOpfsPackage(opfsName),
     };
   } finally {
+    options.signal?.removeEventListener('abort', abort);
+    if (signalAborted(options.signal) && cancellation !== undefined && workerTask !== undefined) {
+      await Promise.race([
+        workerTask.then(
+          () => undefined,
+          () => undefined,
+        ),
+        delay(2000),
+      ]);
+    }
     remote[releaseProxy]();
     worker.terminate();
     if (!completed) await removeOpfsPackage(opfsOutputName);

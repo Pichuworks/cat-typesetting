@@ -305,6 +305,9 @@ worker, updates SHA-256 incrementally, and streams fflate output directly into
 a synchronous OPFS file. The UI reports that storage path explicitly. Browsers
 without a worker sync access handle retain a compatibility path that holds only
 the encoded ZIP plus at most one source resource at a time.
+Long-running package saves expose a cancel command. Cancellation propagates
+through chunk reads, hashing, compression, and OPFS writes, then removes the
+partial temporary ZIP without changing project data or stored resources.
 The toolbar also exports and opens bounded, versioned `.imposition.json`
 metadata files. These lightweight files contain validated layout and resource
 descriptors but no image or ICC bytes. Opening one resolves stable Blob keys

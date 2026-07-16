@@ -275,6 +275,10 @@ synchronous OPFS handle; the compatibility target retains only encoded ZIP
 chunks and never aggregates every original resource. Browser coverage verifies
 the OPFS path and reopens its downloaded archive through the unchanged strict
 import boundary.
+Package saves are now cancellable from the toolbar. An AbortSignal and shared
+atomic flag stop resource streaming and synchronous OPFS writes, while client
+cleanup closes the worker and removes the partial package without mutating the
+project.
 The same toolbar now opens and exports versioned lightweight
 `.imposition.json` files without resource bytes. Import validates the complete
 project before mutation, resolves referenced Blobs against IndexedDB, preserves

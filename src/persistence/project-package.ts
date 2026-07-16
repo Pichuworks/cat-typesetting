@@ -11,6 +11,7 @@ import { inspectProjectPackageZip } from './package-security';
 import {
   writeProjectPackageStream,
   type ProjectPackageResourceReader,
+  type ProjectPackageStreamOptions,
 } from './project-package-stream';
 
 export type { ProjectPackageResourceReader } from './project-package-stream';
@@ -42,7 +43,7 @@ const unzipArchive = (bytes: Uint8Array) =>
 export async function exportProjectPackage(
   input: ProjectDocument,
   resources: ProjectPackageResourceReader,
-  options: { now?: Date; applicationVersion?: string } = {},
+  options: ProjectPackageStreamOptions = {},
 ): Promise<Blob> {
   const chunks: ArrayBuffer[] = [];
   await writeProjectPackageStream(

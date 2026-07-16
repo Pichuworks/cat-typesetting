@@ -99,6 +99,34 @@ test('streams every source resource without calling its arrayBuffer compatibilit
   expect(reopened.project).toEqual(input.project);
 });
 
+test('cancels package streaming between source chunks without finalizing the ZIP', async () => {
+  const input = await fixture();
+  const controller = new AbortController();
+  const source = new Blob([new Uint8Array(1024).fill(0x5a)], { type: 'image/tiff' });
+  Object.defineProperty(source, 'stream', {
+    value: () =>
+      new ReadableStream<Uint8Array>({
+        start(streamController) {
+          streamController.enqueue(new Uint8Array(512).fill(0x5a));
+          controller.abort();
+          streamController.enqueue(new Uint8Array(512).fill(0x5a));
+          streamController.close();
+        },
+      }),
+  });
+  await expect(
+    writeProjectPackageStream(
+      input.project,
+      {
+        ...input.resources,
+        loadAsset: () => Promise.resolve(source),
+      },
+      { write: () => undefined },
+      { signal: controller.signal },
+    ),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+});
+
 test('rejects a package whose declared asset digest no longer matches', async () => {
   const input = await fixture();
   const packageBlob = await exportProjectPackage(input.project, input.resources);

@@ -12,6 +12,7 @@ export interface ProjectPackageWorkerJob {
   opfsOutputName: string;
   applicationVersion: string;
   createdAt: string;
+  cancellationBuffer?: SharedArrayBuffer;
 }
 
 export interface ProjectPackageWorkerResult {

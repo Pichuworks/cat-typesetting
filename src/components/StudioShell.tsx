@@ -201,10 +201,12 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onExport={() => setExportOpen(true)}
         onOpenHelp={() => setHelpOpen(true)}
         projectFileBusy={runtime.packageBusy}
+        projectFileCancellable={runtime.packageCancellable}
         onNewProject={() => setNewProjectOpen(true)}
         onOpenProject={(file) => void runtime.openProjectFile(file)}
         onSaveProject={saveProjectPackage}
         onSaveProjectJson={saveProjectJson}
+        onCancelProjectFile={runtime.cancelPackage}
       />
       <main className="studio-workspace" aria-label={strings.app.name}>
         <AssetPanel

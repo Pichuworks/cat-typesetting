@@ -50,6 +50,10 @@ const resourceReader = (job: ProjectPackageWorkerJob): ProjectPackageResourceRea
 
 const api: ProjectPackageWorkerApi = {
   async write(job) {
+    const cancellation =
+      job.cancellationBuffer === undefined ? undefined : new Int32Array(job.cancellationBuffer);
+    const isCancelled = () => cancellation !== undefined && Atomics.load(cancellation, 0) !== 0;
+    if (isCancelled()) throw new DOMException('工程包创建已取消', 'AbortError');
     const handle = await openOutput(job.opfsOutputName);
     if (handle === undefined) return { kind: 'unsupported' };
     let position = 0;
@@ -59,8 +63,10 @@ const api: ProjectPackageWorkerApi = {
         resourceReader(job),
         {
           write(chunk) {
+            if (isCancelled()) throw new DOMException('工程包创建已取消', 'AbortError');
             let offset = 0;
             while (offset < chunk.byteLength) {
+              if (isCancelled()) throw new DOMException('工程包创建已取消', 'AbortError');
               const written = handle.write(chunk.subarray(offset), { at: position });
               if (!Number.isSafeInteger(written) || written <= 0) {
                 throw new Error(`OPFS 工程包写入返回无效长度：${written}`);
@@ -70,8 +76,13 @@ const api: ProjectPackageWorkerApi = {
             }
           },
         },
-        { applicationVersion: job.applicationVersion, now: new Date(job.createdAt) },
+        {
+          applicationVersion: job.applicationVersion,
+          now: new Date(job.createdAt),
+          isCancelled,
+        },
       );
+      if (isCancelled()) throw new DOMException('工程包创建已取消', 'AbortError');
       handle.flush();
       return {
         kind: 'opfs-file',

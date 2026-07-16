@@ -398,6 +398,10 @@ Blob through `ReadableStream`, hashes and Deflates the chunks incrementally,
 and synchronously drains fflate output into an OPFS file, so neither source
 bytes nor encoded ZIP chunks queue on the main thread. The manifest is written
 last after every resource digest is known, without changing package version 1.
+Package export owns an AbortController. Cancellation is checked between source
+chunks, hashing, compression, and synchronous OPFS writes through a shared
+atomic flag. The worker closes its handle before the client removes the partial
+temporary ZIP; the project and IndexedDB resources are never mutated.
 Where a worker sync access handle is unavailable, the same streaming core
 retains encoded ZIP chunks in memory and falls back to one-resource
 `arrayBuffer()` reads only when Blob streams themselves are unavailable.

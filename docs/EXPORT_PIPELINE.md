@@ -324,6 +324,12 @@ cancels a 600 PPI TIFF during encoding and verifies that no temporary entry
 remains. Cancellation must not mutate `ProjectDocument`, delete persisted assets
 or ICC profiles, or close the editable project.
 
+Complete project-package export uses the same ownership rule. Its toolbar save
+command becomes a cancel command while the package worker is active. Both OPFS
+and memory paths check cancellation between Blob chunks; the client waits for
+cooperative handle release, terminates the disposable worker, and removes the
+partial `print-imposition-package-*` entry before reporting cancellation.
+
 ## Browser capability boundary
 
 The professional path requires cross-origin isolation, `SharedArrayBuffer`,

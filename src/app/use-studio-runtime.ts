@@ -35,6 +35,8 @@ export interface StudioRuntimeState {
   cancelProfileImport: () => void;
   cancelImport: () => void;
   packageBusy: boolean;
+  packageCancellable: boolean;
+  cancelPackage: () => void;
   createPackage: (project: ProjectDocument) => Promise<ProjectPackageExportResult | undefined>;
   createProjectJson: (project: ProjectDocument) => Promise<Blob | undefined>;
   openProjectFile: (file: File) => Promise<void>;
@@ -56,9 +58,11 @@ export function useStudioRuntime(
   const [message, setMessage] = useState<string>();
   const [packageMessage, setPackageMessage] = useState<string>();
   const [packageBusy, setPackageBusy] = useState(false);
+  const [packageCancellable, setPackageCancellable] = useState(false);
   const [registry] = useState(() => new RuntimeAssetRegistry());
   const importController = useRef<AbortController | undefined>(undefined);
   const profileController = useRef<AbortController | undefined>(undefined);
+  const packageController = useRef<AbortController | undefined>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
@@ -113,6 +117,7 @@ export function useStudioRuntime(
       unsubscribe?.();
       importController.current?.abort();
       profileController.current?.abort();
+      packageController.current?.abort();
       registry.clear();
       if (autosave !== undefined) {
         void autosave
@@ -280,7 +285,11 @@ export function useStudioRuntime(
   const createPackage = useCallback(
     async (project: ProjectDocument) => {
       if (database === undefined) return undefined;
+      const controller = new AbortController();
+      packageController.current?.abort();
+      packageController.current = controller;
       setPackageBusy(true);
+      setPackageCancellable(true);
       setPackageMessage(strings.package.creating);
       try {
         const { exportProjectPackageFile } =
@@ -288,16 +297,27 @@ export function useStudioRuntime(
         const result = await exportProjectPackageFile(
           project,
           createDatabasePackageResourceReader(database),
+          { signal: controller.signal },
         );
         setPackageMessage(
           result.storage === 'opfs' ? strings.package.createdOpfs : strings.package.createdMemory,
         );
         return result;
       } catch (error) {
-        setPackageMessage(error instanceof Error ? error.message : String(error));
+        setPackageMessage(
+          controller.signal.aborted
+            ? strings.package.cancelled
+            : error instanceof Error
+              ? error.message
+              : String(error),
+        );
         return undefined;
       } finally {
-        setPackageBusy(false);
+        if (packageController.current === controller) {
+          packageController.current = undefined;
+          setPackageCancellable(false);
+          setPackageBusy(false);
+        }
       }
     },
     [database],
@@ -374,6 +394,8 @@ export function useStudioRuntime(
     cancelProfileImport: () => profileController.current?.abort(),
     cancelImport: () => importController.current?.abort(),
     packageBusy,
+    packageCancellable,
+    cancelPackage: () => packageController.current?.abort(),
     createPackage,
     createProjectJson,
     openProjectFile,

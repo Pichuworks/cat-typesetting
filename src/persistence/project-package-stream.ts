@@ -26,6 +26,13 @@ export interface ProjectPackageStreamResult {
   byteLength: number;
 }
 
+export interface ProjectPackageStreamOptions {
+  now?: Date;
+  applicationVersion?: string;
+  signal?: AbortSignal;
+  isCancelled?: () => boolean;
+}
+
 type WithoutIntegrity<T> = T extends unknown ? Omit<T, 'byteLength' | 'sha256'> : never;
 type PackageEntryInput = WithoutIntegrity<PackageEntry>;
 
@@ -37,20 +44,36 @@ const readRequiredBlob = (blob: Blob | undefined, label: string) => {
 const makeEntry = (entry: PackageEntryInput, byteLength: number, sha256: string): PackageEntry =>
   PackageEntrySchema.parse({ ...entry, byteLength, sha256 });
 
-const blobChunks = async function* (blob: Blob): AsyncGenerator<Uint8Array> {
+const cancellationError = () => new DOMException('工程包创建已取消', 'AbortError');
+
+const assertNotCancelled = (options: ProjectPackageStreamOptions) => {
+  if (options.signal?.aborted === true || options.isCancelled?.() === true) {
+    throw cancellationError();
+  }
+};
+
+const blobChunks = async function* (
+  blob: Blob,
+  options: ProjectPackageStreamOptions,
+): AsyncGenerator<Uint8Array> {
+  assertNotCancelled(options);
   const stream = (
     blob as Blob & {
       stream?: () => ReadableStream<Uint8Array>;
     }
   ).stream;
   if (typeof stream !== 'function') {
-    yield new Uint8Array(await blob.arrayBuffer());
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    assertNotCancelled(options);
+    yield bytes;
     return;
   }
   const reader = stream.call(blob).getReader();
   try {
     while (true) {
+      assertNotCancelled(options);
       const { done, value } = await reader.read();
+      assertNotCancelled(options);
       if (done) return;
       yield value;
     }
@@ -65,6 +88,7 @@ const streamEntry = async (
   entry: PackageEntryInput,
   createdAt: Date,
   assertOutput: () => void,
+  options: ProjectPackageStreamOptions,
 ) => {
   const hasher = await createSHA256();
   hasher.init();
@@ -72,12 +96,14 @@ const streamEntry = async (
   zipEntry.mtime = createdAt;
   zipArchive.add(zipEntry);
   let bytesRead = 0;
-  for await (const chunk of blobChunks(blob)) {
+  for await (const chunk of blobChunks(blob, options)) {
+    assertNotCancelled(options);
     hasher.update(chunk);
     bytesRead += chunk.byteLength;
     zipEntry.push(chunk);
     assertOutput();
   }
+  assertNotCancelled(options);
   zipEntry.push(new Uint8Array(), true);
   assertOutput();
   if (bytesRead !== blob.size) {
@@ -94,8 +120,9 @@ export async function writeProjectPackageStream(
   input: ProjectDocument,
   resources: ProjectPackageResourceReader,
   sink: ProjectPackageOutputSink,
-  options: { now?: Date; applicationVersion?: string } = {},
+  options: ProjectPackageStreamOptions = {},
 ): Promise<ProjectPackageStreamResult> {
+  assertNotCancelled(options);
   const project = ProjectDocumentSchema.parse(input);
   const createdAt = options.now ?? new Date();
   const entries: PackageEntry[] = [];
@@ -117,10 +144,11 @@ export async function writeProjectPackageStream(
     }
   });
   const assertOutput = () => {
+    assertNotCancelled(options);
     if (outputError !== undefined) throw toError(outputError);
   };
   const add = async (blob: Blob, entry: PackageEntryInput) => {
-    const completed = await streamEntry(zipArchive, blob, entry, createdAt, assertOutput);
+    const completed = await streamEntry(zipArchive, blob, entry, createdAt, assertOutput, options);
     entries.push(completed);
     return completed;
   };
@@ -136,6 +164,7 @@ export async function writeProjectPackageStream(
     });
 
     for (const [index, asset] of project.assets.entries()) {
+      assertNotCancelled(options);
       if (asset.relinkState !== 'linked') throw new Error(`资源需要重新链接：${asset.name}`);
       const blob = readRequiredBlob(await resources.loadAsset(asset.blobKey), asset.name);
       await add(blob, {
@@ -158,6 +187,7 @@ export async function writeProjectPackageStream(
     }
 
     for (const [index, profile] of project.profiles.entries()) {
+      assertNotCancelled(options);
       if (profile.relinkState !== 'linked') throw new Error(`ICC 需要重新链接：${profile.name}`);
       const blob = readRequiredBlob(await resources.loadProfile(profile.blobKey), profile.name);
       const entry = await add(blob, {

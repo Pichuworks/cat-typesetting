@@ -11,6 +11,7 @@ import {
   Redo2,
   Save,
   Scan,
+  Square,
   Undo2,
   ZoomIn,
   ZoomOut,
@@ -36,7 +37,9 @@ interface ToolbarProps {
   onOpenProject: (file: File) => void;
   onSaveProject: () => void;
   onSaveProjectJson: () => void;
+  onCancelProjectFile: () => void;
   projectFileBusy: boolean;
+  projectFileCancellable: boolean;
 }
 
 const IconButton = ({
@@ -80,7 +83,9 @@ export function Toolbar({
   onOpenProject,
   onSaveProject,
   onSaveProjectJson,
+  onCancelProjectFile,
   projectFileBusy,
+  projectFileCancellable,
 }: ToolbarProps) {
   const packageInput = useRef<HTMLInputElement>(null);
   return (
@@ -132,13 +137,19 @@ export function Toolbar({
             event.currentTarget.value = '';
           }}
         />
-        <IconButton
-          label={strings.toolbar.saveProject}
-          disabled={projectFileBusy}
-          onClick={onSaveProject}
-        >
-          <Save size={17} />
-        </IconButton>
+        {projectFileCancellable ? (
+          <IconButton label={strings.toolbar.cancelProjectSave} onClick={onCancelProjectFile}>
+            <Square size={15} fill="currentColor" />
+          </IconButton>
+        ) : (
+          <IconButton
+            label={strings.toolbar.saveProject}
+            disabled={projectFileBusy}
+            onClick={onSaveProject}
+          >
+            <Save size={17} />
+          </IconButton>
+        )}
         <IconButton
           label={strings.toolbar.saveProjectJson}
           disabled={projectFileBusy}
