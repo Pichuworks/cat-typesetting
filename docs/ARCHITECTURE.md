@@ -347,6 +347,9 @@ Project schema version 2 requires each quality inset to be at least its matching
 feed-relative hard inset. Version-one projects are migrated by raising only the
 affected quality insets, preserving Paper, Printable, Trim, and placement
 geometry while guaranteeing that Quality Box remains inside Printable Box.
+Legacy standalone profile JSON and IndexedDB profile-library records pass
+through the same normalization before strict validation; repaired local records
+are written back with their original ID and save time.
 
 Crop-mark feasibility has three stages. The crop-mark module resolves document-
 space collisions and policies first. RenderPlan then calibrates accepted

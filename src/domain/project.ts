@@ -13,7 +13,10 @@ import { BUILTIN_SRGB_PROFILE_ID, ColorManagementSpecSchema, ExportSpecSchema } 
 import { CropMarkSpecSchema, LayoutRequestSchema } from './layout';
 import { DEFAULT_PPI_THRESHOLDS, PpiThresholdsSchema } from './ppi';
 import { getOrientedPaperDimensions, getPrintablePageInsets } from '@/geometry/feed-insets';
-import { PrintConditionProfileSchema } from './print-profile';
+import {
+  migrateLegacyPrintProfileQualityInsets,
+  PrintConditionProfileSchema,
+} from './print-profile';
 
 const AssetRecordFields = {
   id: IdSchema,
@@ -170,8 +173,6 @@ const addDuplicateIssues = (
   });
 };
 
-const projectFeedInsetKeys = ['leading', 'trailing', 'crossLeft', 'crossRight'] as const;
-
 const migrateVersionOneProject = (input: unknown): unknown => {
   if (typeof input !== 'object' || input === null) return input;
   const project = input as Record<string, unknown>;
@@ -180,31 +181,10 @@ const migrateVersionOneProject = (input: unknown): unknown => {
   if (typeof profileValue !== 'object' || profileValue === null) {
     return { ...project, schemaVersion: 2 };
   }
-  const profile = profileValue as Record<string, unknown>;
-  const hardValue = profile.hardInsetsFeedRelativeMm;
-  const qualityValue = profile.qualityInsetsFeedRelativeMm;
-  if (
-    typeof hardValue !== 'object' ||
-    hardValue === null ||
-    typeof qualityValue !== 'object' ||
-    qualityValue === null
-  ) {
-    return { ...project, schemaVersion: 2 };
-  }
-  const hard = hardValue as Record<string, unknown>;
-  const quality = qualityValue as Record<string, unknown>;
-  const migratedQuality = { ...quality };
-  for (const key of projectFeedInsetKeys) {
-    const hardInset = hard[key];
-    const qualityInset = quality[key];
-    if (typeof hardInset === 'number' && typeof qualityInset === 'number') {
-      migratedQuality[key] = Math.max(hardInset, qualityInset);
-    }
-  }
   return {
     ...project,
     schemaVersion: 2,
-    printProfile: { ...profile, qualityInsetsFeedRelativeMm: migratedQuality },
+    printProfile: migrateLegacyPrintProfileQualityInsets(profileValue),
   };
 };
 

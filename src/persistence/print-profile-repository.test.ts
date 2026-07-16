@@ -94,3 +94,23 @@ test('does not allow factory profiles to shadow the factory library', async () =
     savePrintProfile(database, getFactoryPrintProfile('epson-p708-a4-example')),
   ).rejects.toThrow('Factory print profiles');
 });
+
+test('migrates and rewrites a legacy reusable profile whose quality box exceeds Printable', async () => {
+  const database = await openTestDatabase();
+  const legacy = {
+    ...getFactoryPrintProfile('epson-p708-a4-example'),
+    id: 'legacy-measured-p708',
+    source: 'measured' as const,
+    exampleValueNotice: false,
+    requiresMeasurement: false,
+    hardInsetsFeedRelativeMm: { leading: 5, trailing: 3, crossLeft: 3, crossRight: 3 },
+    qualityInsetsFeedRelativeMm: { leading: 3, trailing: 3, crossLeft: 3, crossRight: 3 },
+  };
+  await database.put('printProfiles', { id: legacy.id, profile: legacy, savedAt: 1 }, legacy.id);
+
+  const [record] = await listPrintProfiles(database);
+  expect(record?.profile.qualityInsetsFeedRelativeMm?.leading).toBe(5);
+  expect(
+    (await database.get('printProfiles', legacy.id))?.profile.qualityInsetsFeedRelativeMm?.leading,
+  ).toBe(5);
+});

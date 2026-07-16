@@ -1,4 +1,8 @@
-import { PrintConditionProfileSchema, type PrintConditionProfile } from '@/domain/print-profile';
+import {
+  migrateLegacyPrintProfileQualityInsets,
+  PrintConditionProfileSchema,
+  type PrintConditionProfile,
+} from '@/domain/print-profile';
 import type { StoredPrintProfileRecord, StudioDatabase } from './database';
 
 const validatedUserProfile = (profile: PrintConditionProfile) => {
@@ -7,6 +11,14 @@ const validatedUserProfile = (profile: PrintConditionProfile) => {
     throw new Error('Factory print profiles cannot be stored as user profiles');
   }
   return parsed;
+};
+
+const migratedStoredUserProfile = (input: unknown) => {
+  const migrated = migrateLegacyPrintProfileQualityInsets(input);
+  return {
+    changed: migrated !== input,
+    profile: validatedUserProfile(PrintConditionProfileSchema.parse(migrated)),
+  };
 };
 
 /** Save one reusable user-created or measured print condition. */
@@ -28,15 +40,19 @@ export async function listPrintProfiles(
   database: StudioDatabase,
 ): Promise<StoredPrintProfileRecord[]> {
   const records = await database.getAll('printProfiles');
-  return records
-    .map((record) => ({
-      ...record,
-      profile: validatedUserProfile(record.profile),
-    }))
-    .sort(
-      (left, right) =>
-        right.savedAt - left.savedAt || left.profile.name.localeCompare(right.profile.name),
-    );
+  const migrated = await Promise.all(
+    records.map(async (record) => {
+      const { changed, profile } = migratedStoredUserProfile(record.profile);
+      if (changed) {
+        await database.put('printProfiles', { ...record, profile }, record.id);
+      }
+      return { ...record, profile };
+    }),
+  );
+  return migrated.sort(
+    (left, right) =>
+      right.savedAt - left.savedAt || left.profile.name.localeCompare(right.profile.name),
+  );
 }
 
 export const removePrintProfile = (database: StudioDatabase, id: string): Promise<void> =>

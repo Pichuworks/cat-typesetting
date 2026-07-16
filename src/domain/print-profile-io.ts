@@ -1,4 +1,8 @@
-import { PrintConditionProfileSchema, type PrintConditionProfile } from './print-profile';
+import {
+  migrateLegacyPrintProfileQualityInsets,
+  PrintConditionProfileSchema,
+  type PrintConditionProfile,
+} from './print-profile';
 
 export const parsePrintProfileJson = (json: string): PrintConditionProfile => {
   let value: unknown;
@@ -8,7 +12,9 @@ export const parsePrintProfileJson = (json: string): PrintConditionProfile => {
     throw new Error('Invalid print profile JSON', { cause: error });
   }
 
-  const result = PrintConditionProfileSchema.safeParse(value);
+  const result = PrintConditionProfileSchema.safeParse(
+    migrateLegacyPrintProfileQualityInsets(value),
+  );
   if (!result.success) {
     throw new Error(`Print profile validation failed: ${result.error.message}`, {
       cause: result.error,

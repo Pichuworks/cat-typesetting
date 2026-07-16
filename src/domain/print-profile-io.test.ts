@@ -17,4 +17,15 @@ describe('print profile JSON IO', () => {
       parsePrintProfileJson(JSON.stringify({ ...profile, unknownDriverFlag: true })),
     ).toThrow('Print profile validation failed');
   });
+
+  test('migrates a legacy quality inset before validating imported JSON', () => {
+    const profile = getFactoryPrintProfile('epson-p708-a4-example');
+    profile.hardInsetsFeedRelativeMm.leading = 5;
+    profile.qualityInsetsFeedRelativeMm!.leading = 3;
+
+    expect(
+      parsePrintProfileJson(JSON.stringify(profile)).qualityInsetsFeedRelativeMm?.leading,
+    ).toBe(5);
+    expect(() => serializePrintProfileJson(profile)).toThrow();
+  });
 });

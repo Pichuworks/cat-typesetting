@@ -77,6 +77,39 @@ export type FeedEdge = 'short' | 'long';
 
 const feedInsetKeys = ['leading', 'trailing', 'crossLeft', 'crossRight'] as const;
 
+/** Normalize the pre-v2 quality-inset relationship before strict profile validation. */
+export const migrateLegacyPrintProfileQualityInsets = (input: unknown): unknown => {
+  if (typeof input !== 'object' || input === null) return input;
+  const profile = input as Record<string, unknown>;
+  const hardValue = profile.hardInsetsFeedRelativeMm;
+  const qualityValue = profile.qualityInsetsFeedRelativeMm;
+  if (
+    typeof hardValue !== 'object' ||
+    hardValue === null ||
+    typeof qualityValue !== 'object' ||
+    qualityValue === null
+  ) {
+    return input;
+  }
+  const hard = hardValue as Record<string, unknown>;
+  const quality = qualityValue as Record<string, unknown>;
+  const migratedQuality = { ...quality };
+  let changed = false;
+  for (const key of feedInsetKeys) {
+    const hardInset = hard[key];
+    const qualityInset = quality[key];
+    if (
+      typeof hardInset === 'number' &&
+      typeof qualityInset === 'number' &&
+      qualityInset < hardInset
+    ) {
+      migratedQuality[key] = hardInset;
+      changed = true;
+    }
+  }
+  return changed ? { ...profile, qualityInsetsFeedRelativeMm: migratedQuality } : input;
+};
+
 const leavesPositiveArea = (dimensions: { widthMm: number; heightMm: number }, insets: InsetsMm) =>
   dimensions.widthMm - insets.left - insets.right > 0 &&
   dimensions.heightMm - insets.top - insets.bottom > 0;
