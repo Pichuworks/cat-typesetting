@@ -301,6 +301,14 @@ SHA-256 are verified before persistence. The stable profile ID and all asset,
 input-assignment, and output-profile references remain unchanged. Project state
 switches to `linked` only after the Blob write succeeds.
 
+New standalone ICC profiles pass an additional capability gate in a disposable
+worker. After fixed-header validation, wasm-vips writes the bytes into its
+private Emscripten filesystem, LittleCMS loads the profile, and a one-pixel sRGB
+source is transformed through the candidate. Only then is the SHA-256 addressed
+Blob persisted and its descriptor added through project history. PNG/TIFF may
+select built-in sRGB or a linked RGB project profile; format changes between
+those two raster encoders preserve the selected output profile.
+
 ## Implementation status
 
 The strict domain, geometry, fixed-size, optimized fixed-product, Guillotine,

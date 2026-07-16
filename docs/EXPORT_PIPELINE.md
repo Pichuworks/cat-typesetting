@@ -68,6 +68,15 @@ working space is wide-gamut, linear, and high precision. Preview conversion to
 display sRGB is not a calibrated monitor soft proof and must not be labelled as
 one.
 
+Standalone ICC import uses a disposable validation worker before persistence.
+It checks the fixed ICC header and 16 MiB size boundary, writes the bytes to the
+worker's Emscripten filesystem, loads them through LittleCMS, and executes a
+one-pixel transform. The main thread then stores the profile by SHA-256 and adds
+its validated descriptor in one undoable command. PNG and TIFF can select any
+linked RGB project profile; unavailable, Gray, and CMYK profiles cannot be
+chosen as RGB output. The encoder independently verifies that the selected ICC
+bytes are embedded in the result.
+
 ## High-precision composition
 
 wasm-vips evaluates a demand-driven tiled graph. Source images are decoded from

@@ -717,6 +717,29 @@ export const replaceProjectProfile = (
   });
 };
 
+/** Add a validated ICC descriptor or restore the matching missing resource. */
+export const addProjectProfile = (
+  project: ProjectDocument,
+  profile: IccProfileResource,
+): ProjectDocument => {
+  const idMatch = project.profiles.find((candidate) => candidate.id === profile.id);
+  if (idMatch !== undefined && idMatch.sha256 !== profile.sha256) {
+    throw new Error(`ICC profile id collision: ${profile.id}`);
+  }
+  const digestMatch = project.profiles.find((candidate) => candidate.sha256 === profile.sha256);
+  if (digestMatch !== undefined && digestMatch.id !== profile.id) {
+    throw new Error(`ICC profile digest collision: ${profile.sha256}`);
+  }
+  if (idMatch?.relinkState === 'linked') return project;
+  return ProjectDocumentSchema.parse({
+    ...project,
+    profiles:
+      idMatch === undefined
+        ? [...project.profiles, profile]
+        : project.profiles.map((candidate) => (candidate.id === profile.id ? profile : candidate)),
+  });
+};
+
 /** Remove a logical asset and detach every placement/assignment that references it. */
 export const deleteProjectAsset = (project: ProjectDocument, assetId: string): ProjectDocument => {
   if (!project.assets.some((asset) => asset.id === assetId)) return project;
@@ -901,6 +924,10 @@ export const replaceExportFormat = (
   format: 'jpeg' | 'png' | 'pdf' | 'tiff',
 ): ProjectDocument => {
   const common = { ppi: project.export.ppi, range: project.export.range };
+  const rasterOutputProfileId =
+    project.export.format === 'png' || project.export.format === 'tiff'
+      ? project.export.outputProfileResourceId
+      : BUILTIN_SRGB_PROFILE_ID;
   return ProjectDocumentSchema.parse({
     ...project,
     export:
@@ -927,7 +954,7 @@ export const replaceExportFormat = (
                 bitsPerSample: 16,
                 colorModel: 'rgb',
                 compression: 'deflate',
-                outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+                outputProfileResourceId: rasterOutputProfileId,
               }
             : {
                 format: 'tiff',
@@ -935,14 +962,35 @@ export const replaceExportFormat = (
                 bitsPerSample: 16,
                 colorModel: 'rgb',
                 compression: 'deflate',
-                outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+                outputProfileResourceId: rasterOutputProfileId,
               },
     colorManagement: {
       ...project.colorManagement,
       ...(format === 'tiff' || format === 'png'
-        ? { outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID }
+        ? { outputProfileResourceId: rasterOutputProfileId }
         : { outputProfileResourceId: undefined }),
     },
+  });
+};
+
+/** Select a linked RGB output ICC for the 16-bit PNG/TIFF render path. */
+export const replaceExportOutputProfile = (
+  project: ProjectDocument,
+  profileId: string,
+): ProjectDocument => {
+  if (project.export.format !== 'png' && project.export.format !== 'tiff') {
+    throw new Error('只有 PNG/TIFF 可以选择输出 ICC 配置');
+  }
+  if (profileId !== BUILTIN_SRGB_PROFILE_ID) {
+    const profile = project.profiles.find((candidate) => candidate.id === profileId);
+    if (profile === undefined) throw new Error(`Unknown output ICC profile: ${profileId}`);
+    if (profile.relinkState !== 'linked') throw new Error(`输出 ICC 配置不可用：${profile.name}`);
+    if (profile.colorSpace !== 'rgb') throw new Error(`输出 ICC 必须为 RGB：${profile.name}`);
+  }
+  return ProjectDocumentSchema.parse({
+    ...project,
+    export: { ...project.export, outputProfileResourceId: profileId },
+    colorManagement: { ...project.colorManagement, outputProfileResourceId: profileId },
   });
 };
 

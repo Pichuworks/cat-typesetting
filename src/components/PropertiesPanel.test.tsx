@@ -42,6 +42,9 @@ const renderPanel = (project = makeProject()) => {
       onCommitImageEdit={onCommitImageEdit}
       relinkingProfileId={undefined}
       onRelinkProfile={onRelinkProfile}
+      profileImporting={false}
+      onImportProfile={vi.fn()}
+      onCancelProfileImport={vi.fn()}
       onClose={vi.fn()}
     />,
   );

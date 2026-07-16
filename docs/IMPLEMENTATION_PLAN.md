@@ -199,6 +199,11 @@ The export properties now expose linked and missing ICC resources. Exact ICC
 relinking validates binary length, header signature, colour space, and SHA-256,
 writes the Blob before one undoable descriptor replacement, and persists across
 refresh without changing any image or output-profile reference.
+Standalone ICC import now runs a real LittleCMS load and one-pixel transform in
+a disposable wasm-vips worker before content-addressed persistence. Linked RGB
+profiles are selectable as 16-bit PNG/TIFF output, the selection survives
+PNG/TIFF format changes, and browser coverage reparses a custom-profile TIFF to
+prove exact ICC embedding.
 
 ## Execution waves
 

@@ -1,25 +1,63 @@
 import { useRef, useState } from 'react';
-import { CircleCheck, FolderSync, LoaderCircle, Palette, TriangleAlert } from 'lucide-react';
+import {
+  CircleCheck,
+  FolderSync,
+  LoaderCircle,
+  Palette,
+  TriangleAlert,
+  Upload,
+  X,
+} from 'lucide-react';
 import { strings } from '@/app/i18n';
 import type { IccProfileResource } from '@/domain/project';
 
 export function ColorProfileResources({
   profiles,
   relinkingProfileId,
+  importing,
   onRelink,
+  onImport,
+  onCancelImport,
 }: {
   profiles: readonly IccProfileResource[];
   relinkingProfileId: string | undefined;
+  importing: boolean;
   onRelink: (profileId: string, file: File) => void;
+  onImport: (file: File) => void;
+  onCancelImport: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [selectedProfileId, setSelectedProfileId] = useState<string>();
   return (
     <section className="property-section color-profile-resources">
       <div className="property-section-heading">
         <h3>{strings.profiles.title}</h3>
-        <span>{strings.profiles.count(profiles.length)}</span>
+        <div>
+          <span>{strings.profiles.count(profiles.length)}</span>
+          <button
+            type="button"
+            disabled={relinkingProfileId !== undefined}
+            aria-label={importing ? strings.profiles.cancelImport : strings.profiles.import}
+            title={importing ? strings.profiles.cancelImport : strings.profiles.import}
+            onClick={() => (importing ? onCancelImport() : importInputRef.current?.click())}
+          >
+            {importing ? <X size={14} /> : <Upload size={14} />}
+          </button>
+        </div>
       </div>
+      <input
+        ref={importInputRef}
+        className="visually-hidden"
+        type="file"
+        accept=".icc,.icm,application/vnd.iccprofile"
+        aria-label={strings.profiles.chooseImportFile}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          if (file !== undefined) onImport(file);
+          event.currentTarget.value = '';
+        }}
+      />
       <input
         ref={inputRef}
         className="visually-hidden"
@@ -63,7 +101,7 @@ export function ColorProfileResources({
                 {missing && (
                   <button
                     type="button"
-                    disabled={relinkingProfileId !== undefined}
+                    disabled={relinkingProfileId !== undefined || importing}
                     aria-label={strings.profiles.relink(profile.name)}
                     title={strings.profiles.relink(profile.name)}
                     onClick={() => {

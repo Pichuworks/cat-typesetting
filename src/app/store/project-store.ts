@@ -14,6 +14,7 @@ import {
   addProjectGuide,
   alignProjectItems,
   addProjectAsset,
+  addProjectProfile,
   deleteProjectAsset,
   applyLayoutToProject,
   createFixedProjectProducts,
@@ -44,6 +45,7 @@ import {
   replaceExportFormat,
   replaceExportPpi,
   replaceExportRange,
+  replaceExportOutputProfile,
 } from '../commands/project-commands';
 import type { AlignmentMode } from '@/editor/alignment';
 import type {
@@ -89,6 +91,7 @@ export interface ProjectStoreState {
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   replaceAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   replaceProfile(profile: IccProfileResource): void;
+  addProfile(profile: IccProfileResource): void;
   deleteAsset(assetId: string): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
   createOptimizedProducts(
@@ -108,6 +111,7 @@ export interface ProjectStoreState {
   setExportFormat(format: 'jpeg' | 'png' | 'pdf' | 'tiff'): void;
   setExportPpi(ppi: number): void;
   setExportRange(range: 'printable-box' | 'paper-box'): void;
+  setExportOutputProfile(profileId: string): void;
   applyLayout(result: LayoutResult): void;
   undo(): void;
   redo(): void;
@@ -233,6 +237,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('relink-asset', (project) => replaceProjectAsset(project, asset, profile)),
       replaceProfile: (profile) =>
         apply('relink-profile', (project) => replaceProjectProfile(project, profile)),
+      addProfile: (profile) =>
+        apply('add-profile', (project) => addProjectProfile(project, profile)),
       deleteAsset: (assetId) =>
         apply('delete-asset', (project) => deleteProjectAsset(project, assetId)),
       createFixedProducts: (spec) =>
@@ -275,6 +281,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       setExportPpi: (ppi) => apply('export-ppi', (project) => replaceExportPpi(project, ppi)),
       setExportRange: (range) =>
         apply('export-range', (project) => replaceExportRange(project, range)),
+      setExportOutputProfile: (profileId) =>
+        apply('export-output-profile', (project) => replaceExportOutputProfile(project, profileId)),
       applyLayout: (result) =>
         apply('automatic-layout', (project) => applyLayoutToProject(project, result)),
       undo() {

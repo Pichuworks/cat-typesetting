@@ -21,7 +21,10 @@ test('shows ICC status and forwards the chosen relink file with its stable id', 
     <ColorProfileResources
       profiles={[missingProfile]}
       relinkingProfileId={undefined}
+      importing={false}
       onRelink={onRelink}
+      onImport={vi.fn()}
+      onCancelImport={vi.fn()}
     />,
   );
 
@@ -37,9 +40,45 @@ test('does not offer relinking for an available ICC resource', () => {
     <ColorProfileResources
       profiles={[{ ...missingProfile, relinkState: 'linked', blobKey: 'profile:proof' }]}
       relinkingProfileId={undefined}
+      importing={false}
       onRelink={vi.fn()}
+      onImport={vi.fn()}
+      onCancelImport={vi.fn()}
     />,
   );
   expect(screen.getByText('ICC 已链接')).toBeTruthy();
   expect(screen.queryByRole('button', { name: '重新链接 ICC Proof RGB' })).toBeNull();
+});
+
+test('forwards standalone ICC imports and exposes cancellation while validating', async () => {
+  const user = userEvent.setup();
+  const onImport = vi.fn();
+  const onCancelImport = vi.fn();
+  const { rerender } = render(
+    <ColorProfileResources
+      profiles={[]}
+      relinkingProfileId={undefined}
+      importing={false}
+      onRelink={vi.fn()}
+      onImport={onImport}
+      onCancelImport={onCancelImport}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '导入 ICC 配置' }));
+  const file = new File([new Uint8Array(256)], 'output.icc');
+  await user.upload(screen.getByLabelText('选择要导入的 ICC 配置文件'), file);
+  expect(onImport).toHaveBeenCalledWith(file);
+
+  rerender(
+    <ColorProfileResources
+      profiles={[]}
+      relinkingProfileId={undefined}
+      importing
+      onRelink={vi.fn()}
+      onImport={onImport}
+      onCancelImport={onCancelImport}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '取消 ICC 导入' }));
+  expect(onCancelImport).toHaveBeenCalledOnce();
 });

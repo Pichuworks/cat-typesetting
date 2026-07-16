@@ -224,6 +224,9 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onCommitImageEdit={() => projectState.commitTransaction()}
           relinkingProfileId={runtime.relinkingProfileId}
           onRelinkProfile={(profileId, file) => void runtime.relinkProfile(profileId, file)}
+          profileImporting={runtime.profileImporting}
+          onImportProfile={(file) => void runtime.importProfile(file)}
+          onCancelProfileImport={runtime.cancelProfileImport}
           onClose={() => setPropertiesPanelOpen(false)}
         />
       </main>
@@ -269,6 +272,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onChangeFormat={(format) => projectState.setExportFormat(format)}
           onChangePpi={(ppi) => projectState.setExportPpi(ppi)}
           onChangeRange={(range) => projectState.setExportRange(range)}
+          onChangeOutputProfile={(profileId) => projectState.setExportOutputProfile(profileId)}
           onProgress={(progress) =>
             workspaceState.setExportProgress(
               progress === undefined

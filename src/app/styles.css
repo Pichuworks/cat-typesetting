@@ -1065,9 +1065,33 @@ select:focus-visible {
   margin-bottom: 8px;
 }
 
-.property-section-heading > span {
+.property-section-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.property-section-heading span {
   color: var(--muted);
   font-size: 10px;
+}
+
+.property-section-heading button {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  color: var(--cyan-dark);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.property-section-heading button:disabled {
+  color: var(--subtle);
+  cursor: not-allowed;
 }
 
 .profile-resource-empty,

@@ -230,6 +230,12 @@ relinking for missing profiles. A replacement must match the recorded byte
 length, ICC `acsp` header, device colour space, and SHA-256 before it is written
 to IndexedDB; successful relinking is one undoable project command and survives
 local recovery.
+Independent ICC files can now be added through a disposable wasm-vips worker.
+The worker writes the candidate into its private virtual filesystem, asks
+LittleCMS to load it, and executes a one-pixel profile transform before the
+content-addressed Blob and descriptor enter the project. The PNG/TIFF export
+dialog allows built-in sRGB or any linked RGB project profile; Gray, CMYK, and
+missing profiles remain visible resources but cannot be selected as RGB output.
 
 OPFS streaming targets remain in development and must not be treated as
 implemented yet. Exhaustive mixed-size search and non-common-cut channel

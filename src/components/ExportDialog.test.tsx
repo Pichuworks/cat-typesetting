@@ -8,17 +8,19 @@ const renderDialog = (project = makeProject()) => {
   const onChangeFormat = vi.fn();
   const onChangePpi = vi.fn();
   const onChangeRange = vi.fn();
+  const onChangeOutputProfile = vi.fn();
   render(
     <ExportDialog
       project={project}
       onChangeFormat={onChangeFormat}
       onChangePpi={onChangePpi}
       onChangeRange={onChangeRange}
+      onChangeOutputProfile={onChangeOutputProfile}
       onProgress={vi.fn()}
       onClose={vi.fn()}
     />,
   );
-  return { onChangeFormat, onChangePpi, onChangeRange };
+  return { onChangeFormat, onChangePpi, onChangeRange, onChangeOutputProfile };
 };
 
 test('shows deterministic physical, pixel, PPI and memory preflight facts', () => {
@@ -29,6 +31,28 @@ test('shows deterministic physical, pixel, PPI and memory preflight facts', () =
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('0 项');
   expect(screen.getByText('预计峰值内存').parentElement?.textContent).toContain('预算内');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('0 项');
+});
+
+test('offers only available RGB profiles for PNG/TIFF output', () => {
+  const project = replaceExportFormat(makeProject(), 'tiff');
+  project.profiles.push({
+    id: 'gray-profile',
+    name: 'Gray profile',
+    sha256: 'b'.repeat(64),
+    byteLength: 256,
+    colorSpace: 'gray',
+    relinkState: 'linked',
+    blobKey: 'profile:gray',
+  });
+  const { onChangeOutputProfile } = renderDialog(project);
+  const select = screen.getByRole('combobox', { name: 'RGB 输出 ICC' });
+  expect(select).toBeTruthy();
+  expect(screen.getByRole('option', { name: 'Gray profile · GRAY' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  fireEvent.change(select, { target: { value: 'profile-1' } });
+  expect(onChangeOutputProfile).toHaveBeenCalledWith('profile-1');
 });
 
 test('reports low-PPI and Printable Box preflight failures without hiding export settings', () => {

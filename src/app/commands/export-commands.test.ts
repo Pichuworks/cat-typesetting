@@ -1,7 +1,12 @@
 import { expect, test } from 'vitest';
 import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
 import { makeProject } from '../../tests/builders';
-import { replaceExportFormat, replaceExportPpi, replaceExportRange } from './project-commands';
+import {
+  replaceExportFormat,
+  replaceExportOutputProfile,
+  replaceExportPpi,
+  replaceExportRange,
+} from './project-commands';
 
 test('switches between strict JPEG, PNG, PDF, and TIFF contracts', () => {
   const png = replaceExportFormat(makeProject(), 'png');
@@ -62,4 +67,32 @@ test('switches export extent without changing paper or item geometry', () => {
   expect(fullPaper.export.range).toBe('paper-box');
   expect(fullPaper.printProfile).toEqual(project.printProfile);
   expect(fullPaper.items).toEqual(project.items);
+});
+
+test('selects a linked RGB output profile and preserves it between PNG and TIFF', () => {
+  const tiff = replaceExportFormat(makeProject(), 'tiff');
+  const custom = replaceExportOutputProfile(tiff, 'profile-1');
+  if (custom.export.format !== 'tiff') throw new Error('Expected TIFF export');
+  expect(custom.export.outputProfileResourceId).toBe('profile-1');
+  expect(custom.colorManagement.outputProfileResourceId).toBe('profile-1');
+
+  const png = replaceExportFormat(custom, 'png');
+  if (png.export.format !== 'png') throw new Error('Expected PNG export');
+  expect(png.export.outputProfileResourceId).toBe('profile-1');
+  expect(png.colorManagement.outputProfileResourceId).toBe('profile-1');
+});
+
+test('rejects missing and non-RGB output profiles', () => {
+  const tiff = replaceExportFormat(makeProject(), 'tiff');
+  const missing = {
+    ...tiff,
+    profiles: tiff.profiles.map((profile) => ({ ...profile, relinkState: 'missing' as const })),
+  };
+  expect(() => replaceExportOutputProfile(missing, 'profile-1')).toThrow('输出 ICC 配置不可用');
+
+  const gray = {
+    ...tiff,
+    profiles: tiff.profiles.map((profile) => ({ ...profile, colorSpace: 'gray' as const })),
+  };
+  expect(() => replaceExportOutputProfile(gray, 'profile-1')).toThrow('输出 ICC 必须为 RGB');
 });

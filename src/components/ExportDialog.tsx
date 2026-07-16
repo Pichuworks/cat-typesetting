@@ -17,6 +17,7 @@ export interface ExportDialogProps {
   onChangeFormat: (format: 'jpeg' | 'png' | 'pdf' | 'tiff') => void;
   onChangePpi: (ppi: number) => void;
   onChangeRange: (range: 'printable-box' | 'paper-box') => void;
+  onChangeOutputProfile: (profileId: string) => void;
   onProgress: (progress: ProfessionalRenderProgress | undefined) => void;
   onClose: () => void;
 }
@@ -64,6 +65,7 @@ export function ExportDialog({
   onChangeFormat,
   onChangePpi,
   onChangeRange,
+  onChangeOutputProfile,
   onProgress,
   onClose,
 }: ExportDialogProps) {
@@ -187,6 +189,29 @@ export function ExportDialog({
                 <option value="paper-box">{strings.export.rangePaper}</option>
               </select>
             </label>
+            {(project.export.format === 'png' || project.export.format === 'tiff') && (
+              <label>
+                <span>{strings.export.outputProfile}</span>
+                <select
+                  aria-label={strings.export.outputProfile}
+                  value={project.export.outputProfileResourceId}
+                  disabled={running}
+                  onChange={(event) => onChangeOutputProfile(event.currentTarget.value)}
+                >
+                  <option value="builtin-srgb">{strings.export.builtinSrgb}</option>
+                  {project.profiles.map((profile) => (
+                    <option
+                      key={profile.id}
+                      value={profile.id}
+                      disabled={profile.relinkState !== 'linked' || profile.colorSpace !== 'rgb'}
+                    >
+                      {profile.name} · {profile.colorSpace.toUpperCase()}
+                      {profile.relinkState === 'missing' ? ` · ${strings.profiles.missing}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </section>
           {plan === undefined ? (
             <p className="export-error" role="alert">

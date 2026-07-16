@@ -115,6 +115,42 @@ test('renders a local image through float XYZ to verified JPEG, PNG, TIFF, and P
   });
   expect(metadata.iccProfile?.byteLength).toBeGreaterThan(0);
 
+  const customOutputProfile = metadata.iccProfile;
+  if (customOutputProfile === undefined) throw new Error('TIFF output ICC unavailable');
+  await page
+    .getByRole('dialog', { name: '导出拼版文件' })
+    .locator('.dialog-header')
+    .getByRole('button', { name: '关闭' })
+    .click();
+  await page.getByRole('tab', { name: '导出', exact: true }).click();
+  await page.getByRole('button', { name: '导入 ICC 配置' }).click();
+  await page.getByLabel('选择要导入的 ICC 配置文件').setInputFiles({
+    name: 'verified-output.icc',
+    mimeType: 'application/vnd.iccprofile',
+    buffer: Buffer.from(customOutputProfile),
+  });
+  await expect(
+    page
+      .getByRole('status', { name: '项目状态' })
+      .getByText('ICC 已导入并验证：verified-output.icc'),
+  ).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('verified-output.icc', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '导出', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'RGB 输出 ICC' })
+    .selectOption({ label: 'verified-output.icc · RGB' });
+  const customTiffDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '开始导出' }).click();
+  const customTiffDownload = await customTiffDownloadPromise;
+  await expect(page.getByText('已验证 578 × 825 px · 72 PPI · 16-bit')).toBeVisible({
+    timeout: 120_000,
+  });
+  const customTiffPath = await customTiffDownload.path();
+  if (customTiffPath === null) throw new Error('Custom-profile TIFF path unavailable');
+  const customMetadata = readClassicTiffMetadata(new Uint8Array(await readFile(customTiffPath)));
+  expect(customMetadata.iccProfile).toEqual(customOutputProfile);
+
   await page.getByRole('combobox', { name: '格式' }).selectOption('pdf');
   await page.getByRole('combobox', { name: '导出范围' }).selectOption('paper-box');
   await expect(

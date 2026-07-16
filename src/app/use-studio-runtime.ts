@@ -29,6 +29,9 @@ export interface StudioRuntimeState {
   relinkAsset: (assetId: string, file: File) => Promise<void>;
   relinkProfile: (profileId: string, file: File) => Promise<void>;
   relinkingProfileId: string | undefined;
+  importProfile: (file: File) => Promise<void>;
+  profileImporting: boolean;
+  cancelProfileImport: () => void;
   cancelImport: () => void;
   packageBusy: boolean;
   createPackage: (project: ProjectDocument) => Promise<Blob | undefined>;
@@ -48,11 +51,13 @@ export function useStudioRuntime(
   const [previews, setPreviews] = useState<Record<string, RuntimeAssetPreview>>({});
   const [importing, setImporting] = useState<StudioRuntimeState['importing']>();
   const [relinkingProfileId, setRelinkingProfileId] = useState<string>();
+  const [profileImporting, setProfileImporting] = useState(false);
   const [message, setMessage] = useState<string>();
   const [packageMessage, setPackageMessage] = useState<string>();
   const [packageBusy, setPackageBusy] = useState(false);
   const [registry] = useState(() => new RuntimeAssetRegistry());
   const importController = useRef<AbortController | undefined>(undefined);
+  const profileController = useRef<AbortController | undefined>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
@@ -106,6 +111,7 @@ export function useStudioRuntime(
       active = false;
       unsubscribe?.();
       importController.current?.abort();
+      profileController.current?.abort();
       registry.clear();
       if (autosave !== undefined) {
         void autosave
@@ -228,6 +234,48 @@ export function useStudioRuntime(
     [database, projectStore],
   );
 
+  const importProfile = useCallback(
+    async (file: File) => {
+      if (database === undefined) return;
+      const controller = new AbortController();
+      profileController.current?.abort();
+      profileController.current = controller;
+      setProfileImporting(true);
+      setMessage(strings.profiles.validating(file.name));
+      try {
+        const { prepareIccProfile } = await import('./color/import-icc-profile');
+        const prepared = await prepareIccProfile(file, controller.signal);
+        const existing = projectStore
+          .getState()
+          .project.profiles.find((profile) => profile.sha256 === prepared.profile.sha256);
+        if (existing?.relinkState === 'linked') {
+          setMessage(strings.profiles.alreadyImported(existing.name));
+          return;
+        }
+        const alreadyStored =
+          (await database.getKey('profiles', prepared.profile.blobKey)) !== undefined;
+        await saveProfileBlob(database, prepared.profile.blobKey, prepared.blob);
+        try {
+          projectStore.getState().addProfile(prepared.profile);
+        } catch (error) {
+          if (!alreadyStored) await removeProfileBlob(database, prepared.profile.blobKey);
+          throw error;
+        }
+        setMessage(strings.profiles.imported(prepared.profile.name));
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setMessage(error instanceof Error ? error.message : String(error));
+        }
+      } finally {
+        if (profileController.current === controller) {
+          profileController.current = undefined;
+          setProfileImporting(false);
+        }
+      }
+    },
+    [database, projectStore],
+  );
+
   const createPackage = useCallback(
     async (project: ProjectDocument) => {
       if (database === undefined) return undefined;
@@ -317,6 +365,9 @@ export function useStudioRuntime(
     relinkAsset,
     relinkProfile,
     relinkingProfileId,
+    importProfile,
+    profileImporting,
+    cancelProfileImport: () => profileController.current?.abort(),
     cancelImport: () => importController.current?.abort(),
     packageBusy,
     createPackage,

@@ -342,6 +342,31 @@ describe('undoable project commands', () => {
     expect(store.getState().project.profiles[0]?.relinkState).toBe('missing');
   });
 
+  test('adds a standalone ICC and selects it for TIFF through undoable commands', () => {
+    const store = createProjectStore(makeProject());
+    const profile = {
+      id: 'icc-output',
+      name: 'Output RGB',
+      sha256: 'b'.repeat(64),
+      byteLength: 512,
+      colorSpace: 'rgb' as const,
+      relinkState: 'linked' as const,
+      blobKey: `profile:${'b'.repeat(64)}`,
+    };
+    store.getState().addProfile(profile);
+    store.getState().setExportFormat('tiff');
+    store.getState().setExportOutputProfile(profile.id);
+
+    const selected = store.getState().project.export;
+    if (selected.format !== 'tiff') throw new Error('Expected TIFF export');
+    expect(selected.outputProfileResourceId).toBe(profile.id);
+    expect(store.getState().history.past).toHaveLength(3);
+    store.getState().undo();
+    const restored = store.getState().project.export;
+    if (restored.format !== 'tiff') throw new Error('Expected TIFF export');
+    expect(restored.outputProfileResourceId).toBe('builtin-srgb');
+  });
+
   test('undoes and redoes logical asset deletion without losing product geometry', () => {
     const store = createProjectStore(makeProject());
     const initial = store.getState().project;

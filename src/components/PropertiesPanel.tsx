@@ -38,6 +38,9 @@ export interface PropertiesPanelProps {
   onCommitImageEdit: () => void;
   relinkingProfileId: string | undefined;
   onRelinkProfile: (profileId: string, file: File) => void;
+  profileImporting: boolean;
+  onImportProfile: (file: File) => void;
+  onCancelProfileImport: () => void;
   onClose: () => void;
 }
 
@@ -62,6 +65,9 @@ export function PropertiesPanel({
   onCommitImageEdit,
   relinkingProfileId,
   onRelinkProfile,
+  profileImporting,
+  onImportProfile,
+  onCancelProfileImport,
   onClose,
 }: PropertiesPanelProps) {
   const [tab, setTab] = useState<PropertyTab>('page');
@@ -151,6 +157,9 @@ export function PropertiesPanel({
             project={project}
             relinkingProfileId={relinkingProfileId}
             onRelinkProfile={onRelinkProfile}
+            profileImporting={profileImporting}
+            onImportProfile={onImportProfile}
+            onCancelProfileImport={onCancelProfileImport}
           />
         )}
       </div>
@@ -762,10 +771,16 @@ function ExportProperties({
   project,
   relinkingProfileId,
   onRelinkProfile,
+  profileImporting,
+  onImportProfile,
+  onCancelProfileImport,
 }: {
   project: ProjectDocument;
   relinkingProfileId: string | undefined;
   onRelinkProfile: (profileId: string, file: File) => void;
+  profileImporting: boolean;
+  onImportProfile: (file: File) => void;
+  onCancelProfileImport: () => void;
 }) {
   return (
     <>
@@ -780,7 +795,10 @@ function ExportProperties({
       <ColorProfileResources
         profiles={project.profiles}
         relinkingProfileId={relinkingProfileId}
+        importing={profileImporting}
         onRelink={onRelinkProfile}
+        onImport={onImportProfile}
+        onCancelImport={onCancelProfileImport}
       />
     </>
   );

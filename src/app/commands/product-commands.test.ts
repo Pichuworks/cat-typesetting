@@ -3,6 +3,7 @@ import { ProjectDocumentSchema } from '@/domain/project';
 import { makeProject } from '../../tests/builders';
 import {
   createFixedProjectProducts,
+  addProjectProfile,
   deleteProjectAsset,
   replaceProjectAsset,
   replaceProjectProfile,
@@ -148,4 +149,27 @@ test('relinks an ICC descriptor without changing its project references', () => 
   expect(next.profiles[0]).toEqual(linked);
   expect(next.assets[0]?.iccProfileResourceId).toBe(linked.id);
   expect(next.colorManagement.inputProfileAssignments['asset-1']).toBe(linked.id);
+});
+
+test('adds a standalone ICC and merges an identical missing descriptor', () => {
+  const project = makeProject();
+  const standalone = {
+    id: 'icc-standalone',
+    name: 'Standalone RGB',
+    sha256: 'b'.repeat(64),
+    byteLength: 512,
+    colorSpace: 'rgb' as const,
+    relinkState: 'linked' as const,
+    blobKey: `profile:${'b'.repeat(64)}`,
+  };
+  const added = addProjectProfile(project, standalone);
+  expect(added.profiles.at(-1)).toEqual(standalone);
+
+  const missing = {
+    ...added,
+    profiles: added.profiles.map((profile) =>
+      profile.id === standalone.id ? { ...profile, relinkState: 'missing' as const } : profile,
+    ),
+  };
+  expect(addProjectProfile(missing, standalone).profiles.at(-1)).toEqual(standalone);
 });
