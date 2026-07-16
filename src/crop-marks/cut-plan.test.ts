@@ -37,3 +37,26 @@ test('reports a non-guillotine or gapped arrangement as incomplete', () => {
   expect(result.complete).toBe(false);
   expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain('CUT_PLAN_INCOMPLETE');
 });
+
+test('formats both physical cuts needed to remove a channel', () => {
+  const leaf = (id: string, x: number) => ({
+    type: 'leaf' as const,
+    itemIds: [id],
+    boundsMm: { x, y: 0, width: 50, height: 70 },
+  });
+  const plan = {
+    type: 'cut' as const,
+    direction: 'vertical' as const,
+    positionMm: 50,
+    channelWidthMm: 3,
+    boundsMm: { x: 0, y: 0, width: 103, height: 70 },
+    first: leaf('left', 0),
+    second: leaf('right', 53),
+  };
+
+  expect(CutPlanSchema.parse(plan)).toEqual(plan);
+  expect(formatCutPlanSteps(plan)).toEqual([
+    '1. 从 X = 50.0 mm 纵向切开',
+    '2. 同一分割处再从 X = 53.0 mm 纵向切开，移除 3.0 mm 裁切通道',
+  ]);
+});

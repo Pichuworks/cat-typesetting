@@ -185,9 +185,9 @@ can add and remove named size groups, set each quantity and rotation policy,
 and choose deterministic Guillotine cut-efficiency or MaxRects sheet-
 utilization packing. Both strategies reserve the requested Trim gap in
 millimetres and reject an incomplete original-size packing without scaling.
-Guillotine produces a visible vector cut sequence when the Trim gap is zero;
-nonzero gaps remain geometrically valid but report that a common-cut sequence
-cannot be generated. One command creates group-linked products, assigns assets,
+Guillotine produces a visible common-cut sequence when the Trim gap is zero;
+nonzero gaps produce two-cut instructions that remove the exact reserved
+channel without crossing a Trim interior. One command creates group-linked products, assigns assets,
 applies placement, records the validated mixed request, and restores it after a
 reload. These first-stage heuristics are deterministic and tested, but they do
 not claim a globally optimal packing for every possible item set.
@@ -246,8 +246,8 @@ handles are available. Metadata and ICC bytes are verified with bounded random
 reads instead of copying the complete output back into memory. Browsers without
 that API use an in-memory target only below a 512 MiB raw-output limit. OPFS
 reduces encoded-output copies but does not remove source-decode, colour-transform,
-or libvips tile/cache limits. Exhaustive mixed-size search and non-common-cut
-channel planning remain later algorithm upgrades.
+or libvips tile/cache limits. Exhaustive mixed-size search remains a later
+algorithm upgrade.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

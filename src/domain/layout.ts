@@ -165,6 +165,8 @@ type CutPlanNode =
       type: 'cut';
       direction: 'horizontal' | 'vertical';
       positionMm: number;
+      /** Optional material strip removed by a second parallel cut. */
+      channelWidthMm?: number | undefined;
       boundsMm: z.infer<typeof RectMmSchema>;
       first: CutPlanNode;
       second: CutPlanNode;
@@ -184,6 +186,7 @@ const RecursiveCutPlanSchema: z.ZodType<CutPlanNode> = z.lazy(() =>
         type: z.literal('cut'),
         direction: z.enum(['horizontal', 'vertical']),
         positionMm: MmSchema,
+        channelWidthMm: PositiveMmSchema.optional(),
         boundsMm: RectMmSchema,
         first: RecursiveCutPlanSchema,
         second: RecursiveCutPlanSchema,

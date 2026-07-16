@@ -27,8 +27,8 @@ calibrated output pixel boundaries, image source/destination/clip rectangles,
 ICC resource selection, crop-mark snapping, draw order, PPI/containment
 preflight, and peak-memory estimates before a worker starts. The disposable
 production worker and unified verified JPEG/16-bit PNG/TIFF plus exact-page PDF adapters are complete;
-complete validated project packages are also implemented. An OPFS streaming
-target remains a later task.
+complete validated project packages are also implemented. TIFF output now uses
+a seekable OPFS target with a capped in-memory fallback.
 The JPEG metadata adapter now replaces conflicting JFIF/EXIF density fields,
 preserves unrelated APP segments and scan bytes, and independently verifies
 that both representations match the requested integer PPI.
@@ -174,8 +174,9 @@ The dialog supports group add/remove/edit, both strategy targets, common
 bleed/safe/gap controls, asset shortage policy, live diagnostics, and cut-plan
 display. The project command maps temporary IDs to real group-linked products
 and persists the mixed Zod request in one undoable snapshot; browser coverage
-proves undo/redo and IndexedDB restoration. Exhaustive global optimization and
-non-common-cut channel sequences remain later algorithm work.
+proves undo/redo and IndexedDB restoration. Nonzero gaps now produce explicit
+two-cut channel sequences whose bounded strokes are verified against every Trim
+interior. Exhaustive global optimization remains later algorithm work.
 The export dialog now exposes format and PPI commands, physical/pixel output
 facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real

@@ -222,7 +222,11 @@ Zod layout request in one history snapshot.
 Mixed-size layout uses the same `LayoutResult` boundary through a single
 `layoutMixedSize` strategy entry point. `cut-efficiency` maintains a
 non-overlapping Guillotine partition tree and converts that tree directly to a
-`CutPlan` for zero-gap common cutting. `sheet-utilization` uses deterministic
+`CutPlan`. Zero-gap nodes describe one common cut; nonzero-gap nodes describe
+two parallel physical cuts and the exact channel width removed between them.
+Splits whose other branch contains only waste are removed from the plan, and
+tests verify that every bounded cut segment remains outside all Trim interiors.
+`sheet-utilization` uses deterministic
 Best Short Side Fit MaxRects free-rectangle splitting and does not invent a
 guillotine sequence. Both strategies pack `Trim + gap` footprints inside a
 virtual bounds extension so the final Trim rectangles reach the real page edge
@@ -323,5 +327,5 @@ fflate compression and decompression. The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
 are implemented. Project packages still use an in-memory compatibility target;
-streaming package output, exhaustive packing search, non-common-cut channel
-planning, and the remaining advanced editor tools are not yet implemented.
+streaming package output, exhaustive packing search, and the remaining advanced
+editor tools are not yet implemented.

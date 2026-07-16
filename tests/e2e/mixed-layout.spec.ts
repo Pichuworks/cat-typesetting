@@ -42,3 +42,24 @@ test('creates, undoes, and restores a mixed Guillotine imposition', async ({ pag
   );
   await expect(page.getByRole('spinbutton', { name: '组别 2 数量' })).toHaveValue('4');
 });
+
+test('shows a two-cut Guillotine channel plan for a nonzero gap', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('本地项目已连接')).toBeVisible();
+
+  const properties = page.getByRole('region', { name: '属性面板' });
+  await properties.getByRole('combobox', { name: '预留空间' }).selectOption('none');
+  await page.getByRole('button', { name: '拼版方式' }).click();
+  const dialog = page.getByRole('dialog', { name: '自动拼版' });
+  await dialog.getByRole('tab', { name: '任意尺寸混拼' }).click();
+  await dialog.getByRole('spinbutton', { name: '组别 1 成品宽度' }).fill('89');
+  await dialog.getByRole('spinbutton', { name: '组别 1 成品高度' }).fill('127');
+  await dialog.getByRole('spinbutton', { name: '组别 1 数量' }).fill('2');
+  await dialog.getByRole('button', { name: '删除组别 2' }).click();
+  await dialog.getByRole('spinbutton', { name: '成品间距' }).fill('3');
+  await dialog.getByRole('button', { name: '计算并应用' }).click();
+
+  await expect(dialog.getByText(/每个分割位置移除 3\.00 mm 裁切通道/)).toBeVisible();
+  await expect(dialog.getByText(/移除 3\.0 mm 裁切通道/).first()).toBeVisible();
+  await expect(dialog.getByText(/不能生成共刀/)).toHaveCount(0);
+});

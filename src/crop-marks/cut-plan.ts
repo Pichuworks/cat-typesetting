@@ -157,6 +157,12 @@ export function formatCutPlanSteps(plan: CutPlan, fractionDigits = 1): string[] 
     steps.push(
       `${steps.length + 1}. ${prefix} ${coordinateLabel(node.direction)} = ${node.positionMm.toFixed(fractionDigits)} mm ${actionLabel(node.direction)}`,
     );
+    if (node.channelWidthMm !== undefined) {
+      const secondPositionMm = node.positionMm + node.channelWidthMm;
+      steps.push(
+        `${steps.length + 1}. 同一分割处再从 ${coordinateLabel(node.direction)} = ${secondPositionMm.toFixed(fractionDigits)} mm ${actionLabel(node.direction)}，移除 ${node.channelWidthMm.toFixed(fractionDigits)} mm 裁切通道`,
+      );
+    }
     const firstRegion = node.direction === 'vertical' ? '左侧区域' : '上方区域';
     const secondRegion = node.direction === 'vertical' ? '右侧区域' : '下方区域';
     visit(node.first, firstRegion);

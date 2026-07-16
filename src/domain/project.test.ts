@@ -730,6 +730,7 @@ describe('CutPlanSchema', () => {
       type: 'cut',
       direction: 'horizontal',
       positionMm: 50,
+      channelWidthMm: 3,
       boundsMm: { x: 0, y: 0, width: 100, height: 100 },
       first: {
         type: 'leaf',
@@ -744,6 +745,7 @@ describe('CutPlanSchema', () => {
     };
 
     expect(CutPlanSchema.safeParse(validPlan).success).toBe(true);
+    expect(CutPlanSchema.safeParse({ ...validPlan, channelWidthMm: 0 }).success).toBe(false);
     expect(
       CutPlanSchema.safeParse({
         ...validPlan,

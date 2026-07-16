@@ -312,20 +312,59 @@ const splitFreeNode = (
   };
 };
 
-const toCutPlan = (node: GuillotineNode): CutPlan => {
+interface CutPlanBuildResult {
+  plan: CutPlan;
+  itemCount: number;
+}
+
+const unionPlanBounds = (first: CutPlan, second: CutPlan): RectMm => {
+  const x = Math.min(first.boundsMm.x, second.boundsMm.x);
+  const y = Math.min(first.boundsMm.y, second.boundsMm.y);
+  const right = Math.max(
+    first.boundsMm.x + first.boundsMm.width,
+    second.boundsMm.x + second.boundsMm.width,
+  );
+  const bottom = Math.max(
+    first.boundsMm.y + first.boundsMm.height,
+    second.boundsMm.y + second.boundsMm.height,
+  );
+  return { x, y, width: right - x, height: bottom - y };
+};
+
+const toCutPlan = (
+  node: GuillotineNode,
+  channelWidthMm: number,
+): CutPlanBuildResult | undefined => {
   if (node.type === 'item') {
-    return { type: 'leaf', itemIds: [node.itemId], boundsMm: { ...node.boundsMm } };
+    return {
+      itemCount: 1,
+      plan: {
+        type: 'leaf',
+        itemIds: [node.itemId],
+        boundsMm: {
+          ...node.boundsMm,
+          width: node.boundsMm.width - channelWidthMm,
+          height: node.boundsMm.height - channelWidthMm,
+        },
+      },
+    };
   }
-  if (node.type === 'free') {
-    return { type: 'leaf', itemIds: [], boundsMm: { ...node.boundsMm } };
-  }
+  if (node.type === 'free') return undefined;
+  const first = toCutPlan(node.first, channelWidthMm);
+  const second = toCutPlan(node.second, channelWidthMm);
+  if (first === undefined) return second;
+  if (second === undefined) return first;
   return {
-    type: 'cut',
-    direction: node.direction,
-    positionMm: node.positionMm,
-    boundsMm: { ...node.boundsMm },
-    first: toCutPlan(node.first),
-    second: toCutPlan(node.second),
+    itemCount: first.itemCount + second.itemCount,
+    plan: {
+      type: 'cut',
+      direction: node.direction,
+      positionMm: node.positionMm - channelWidthMm,
+      ...(channelWidthMm > EPSILON_MM && { channelWidthMm }),
+      boundsMm: unionPlanBounds(first.plan, second.plan),
+      first: first.plan,
+      second: second.plan,
+    },
   };
 };
 
@@ -376,10 +415,11 @@ const packGuillotine = (
       scale: 1,
     });
   }
+  const cutPlan = failedItems.length === 0 ? toCutPlan(root, gapMm)?.plan : undefined;
   return {
     placements,
     failedItems,
-    ...(failedItems.length === 0 && gapMm <= EPSILON_MM && { cutPlan: toCutPlan(root) }),
+    ...(cutPlan !== undefined && { cutPlan }),
   };
 };
 
@@ -514,9 +554,9 @@ const diagnosticsFor = (
   ];
   if (input.optimization === 'cut-efficiency' && input.gapMm > EPSILON_MM) {
     diagnostics.push({
-      severity: 'warning',
-      code: 'CUT_PLAN_REQUIRES_COMMON_CUT',
-      message: '当前 Trim 间距不为 0；布局保持可用，但不能生成共刀 Guillotine 切序。',
+      severity: 'info',
+      code: 'CUT_CHANNEL_PLAN_APPLIED',
+      message: `已生成双刀 Guillotine 切序；每个分割位置移除 ${input.gapMm.toFixed(2)} mm 裁切通道。`,
     });
   }
   return diagnostics;

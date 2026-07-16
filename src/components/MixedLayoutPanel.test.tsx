@@ -78,6 +78,38 @@ test('uses the automatic crop-mark reserve for mixed-size solving', async () => 
   );
 });
 
+test('shows a two-cut channel sequence for a nonzero trim gap', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.cropMarks.reserveSpace = 'none';
+  render(
+    <MixedLayoutPanel
+      project={project}
+      spec={{
+        ...spec,
+        groups: [
+          {
+            id: 'photos',
+            name: '照片',
+            trimWidthMm: 89,
+            trimHeightMm: 127,
+            quantity: 2,
+            allowRotation: true,
+          },
+        ],
+        gapMm: 3,
+      }}
+      onChange={vi.fn()}
+      onCreate={vi.fn()}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: '计算并应用' }));
+  expect(screen.getByRole('heading', { name: '裁切顺序' })).toBeTruthy();
+  expect(screen.getAllByText(/移除 3\.0 mm 裁切通道/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/不能生成共刀/)).toBeNull();
+});
+
 test('updates mixed groups and optimization controls through explicit specs', async () => {
   const user = userEvent.setup();
   const change = vi.fn<(next: MixedProductCreationSpec) => void>();

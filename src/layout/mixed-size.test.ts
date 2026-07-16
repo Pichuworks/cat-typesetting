@@ -1,4 +1,5 @@
 import { LayoutResultSchema } from '@/domain/layout';
+import { formatCutPlanSteps } from '@/crop-marks';
 import { describe, expect, test } from 'vitest';
 import { layoutMixedSize } from './mixed-size';
 
@@ -44,7 +45,7 @@ describe('mixed-size Guillotine packing', () => {
     expect(LayoutResultSchema.parse(result)).toEqual(result);
   });
 
-  test('does not claim a common-cut plan when a white gap is reserved', () => {
+  test('emits a two-cut channel plan when a white gap is reserved', () => {
     const result = layoutMixedSize({
       boundsMm,
       gapMm: 3,
@@ -61,10 +62,46 @@ describe('mixed-size Guillotine packing', () => {
       ],
     });
     expect(result.geometricFit).toBe(true);
-    expect(result.cutPlan).toBeUndefined();
-    expect(result.diagnostics.some((item) => item.code === 'CUT_PLAN_REQUIRES_COMMON_CUT')).toBe(
-      true,
+    expect(result.cutPlan?.type).toBe('cut');
+    expect(result.diagnostics.some((item) => item.code === 'CUT_CHANNEL_PLAN_APPLIED')).toBe(true);
+    expect(formatCutPlanSteps(result.cutPlan!)).toEqual(
+      expect.arrayContaining([expect.stringContaining('移除 3.0 mm 裁切通道')]),
     );
+    expect(LayoutResultSchema.parse(result)).toEqual(result);
+
+    const cuts: Array<{
+      direction: 'horizontal' | 'vertical';
+      positions: number[];
+      boundsMm: { x: number; y: number; width: number; height: number };
+    }> = [];
+    const visit = (node: NonNullable<typeof result.cutPlan>) => {
+      if (node.type === 'leaf') return;
+      cuts.push({
+        direction: node.direction,
+        positions: [node.positionMm, node.positionMm + (node.channelWidthMm ?? 0)],
+        boundsMm: node.boundsMm,
+      });
+      visit(node.first);
+      visit(node.second);
+    };
+    visit(result.cutPlan!);
+    for (const cut of cuts) {
+      for (const position of cut.positions) {
+        expect(
+          result.placements.some(({ rectMm }) =>
+            cut.direction === 'vertical'
+              ? position > rectMm.x + 1e-9 &&
+                position < rectMm.x + rectMm.width - 1e-9 &&
+                rectMm.y < cut.boundsMm.y + cut.boundsMm.height - 1e-9 &&
+                rectMm.y + rectMm.height > cut.boundsMm.y + 1e-9
+              : position > rectMm.y + 1e-9 &&
+                position < rectMm.y + rectMm.height - 1e-9 &&
+                rectMm.x < cut.boundsMm.x + cut.boundsMm.width - 1e-9 &&
+                rectMm.x + rectMm.width > cut.boundsMm.x + 1e-9,
+          ),
+        ).toBe(false);
+      }
+    }
   });
 });
 
