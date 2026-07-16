@@ -1,5 +1,5 @@
 import type { InsetsMm, RectMm } from '@/domain/common';
-import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
+import type { CropMarkSpec, LayoutResult, MixedSizeGroup } from '@/domain/layout';
 import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
 import type { PrintConditionProfile } from '@/domain/print-profile';
 import type {
@@ -13,6 +13,7 @@ import type {
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getImpositionBoxMm, getPaperBoxMm } from '@/geometry/boxes';
 import { alignRects, distributeRects, type AlignmentMode } from '@/editor/alignment';
+import { mixedLayoutItemId } from '@/layout/mixed-size';
 
 export interface FixedProductCreationSpec {
   trimWidthMm: number;
@@ -29,7 +30,19 @@ export interface FixedProductCreationSpec {
 export type OptimizedFixedLayoutMode =
   'fixed-size-maximum-quantity' | 'fixed-quantity-maximum-size';
 
+export interface MixedProductCreationSpec {
+  groups: MixedSizeGroup[];
+  optimization: 'cut-efficiency' | 'sheet-utilization';
+  bleedMm: number;
+  safeMm: number;
+  gapMm: number;
+  assetShortagePolicy: 'blank' | 'cycle';
+}
+
 export const effectiveFixedProductGapMm = (spec: FixedProductCreationSpec) =>
+  spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;
+
+export const effectiveMixedProductGapMm = (spec: MixedProductCreationSpec) =>
   spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;
 
 const itemIdSet = (itemIds: readonly string[]) => new Set(itemIds);
@@ -422,6 +435,140 @@ export const createOptimizedFixedProjectProducts = (
             ...spacing,
           },
   };
+};
+
+const validateMixedProductCreationSpec = (spec: MixedProductCreationSpec) => {
+  if (
+    spec.groups.length === 0 ||
+    !Number.isFinite(spec.bleedMm) ||
+    spec.bleedMm < 0 ||
+    !Number.isFinite(spec.safeMm) ||
+    spec.safeMm < 0 ||
+    !Number.isFinite(spec.gapMm) ||
+    spec.gapMm < 0
+  ) {
+    throw new RangeError('Mixed product groups, bleed, safe area and gap are invalid');
+  }
+  const groupIds = new Set<string>();
+  for (const group of spec.groups) {
+    if (
+      groupIds.has(group.id) ||
+      !Number.isFinite(group.trimWidthMm) ||
+      !Number.isFinite(group.trimHeightMm) ||
+      group.trimWidthMm <= 0 ||
+      group.trimHeightMm <= 0 ||
+      !Number.isInteger(group.quantity) ||
+      group.quantity < 1 ||
+      spec.safeMm * 2 > group.trimWidthMm ||
+      spec.safeMm * 2 > group.trimHeightMm
+    ) {
+      throw new RangeError('Mixed product group dimensions or quantities are invalid');
+    }
+    groupIds.add(group.id);
+  }
+};
+
+/** Create mixed products and apply one authoritative packing result atomically. */
+export const createMixedProjectProducts = (
+  project: ProjectDocument,
+  spec: MixedProductCreationSpec,
+  result: LayoutResult,
+  createId: () => string = () => crypto.randomUUID(),
+): ProjectDocument => {
+  validateMixedProductCreationSpec(spec);
+  const expectedPlaceholders = spec.groups.flatMap((group) =>
+    Array.from({ length: group.quantity }, (_, index) => mixedLayoutItemId(group.id, index)),
+  );
+  const placementIds = result.placements.map((placement) => placement.itemId);
+  if (
+    !result.geometricFit ||
+    result.scaleApplied !== 1 ||
+    placementIds.length !== expectedPlaceholders.length ||
+    new Set(placementIds).size !== placementIds.length ||
+    expectedPlaceholders.some((id) => !placementIds.includes(id))
+  ) {
+    throw new RangeError('Mixed layout must fit at authoritative size and match every group item');
+  }
+  const origin = getImpositionBoxMm(project);
+  const uniformBleed = {
+    top: spec.bleedMm,
+    right: spec.bleedMm,
+    bottom: spec.bleedMm,
+    left: spec.bleedMm,
+  };
+  const uniformSafe = {
+    top: spec.safeMm,
+    right: spec.safeMm,
+    bottom: spec.safeMm,
+    left: spec.safeMm,
+  };
+  let assetIndex = 0;
+  const placeholderToItemId = new Map<string, string>();
+  const items = spec.groups.flatMap((group) =>
+    Array.from({ length: group.quantity }, (_, index): ProductItem => {
+      const placeholder = mixedLayoutItemId(group.id, index);
+      const id = `item-${createId()}`;
+      placeholderToItemId.set(placeholder, id);
+      const asset =
+        project.assets[assetIndex] ??
+        (spec.assetShortagePolicy === 'cycle' && project.assets.length > 0
+          ? project.assets[assetIndex % project.assets.length]
+          : undefined);
+      assetIndex += 1;
+      const trimBoxMm = {
+        x: origin.x,
+        y: origin.y,
+        width: group.trimWidthMm,
+        height: group.trimHeightMm,
+      };
+      return {
+        id,
+        name: `${group.name} #${index + 1}`,
+        trimBoxMm,
+        bleedInsetsMm: { ...uniformBleed },
+        safeInsetsMm: { ...uniformSafe },
+        ...(asset !== undefined && {
+          placement: {
+            assetId: asset.id,
+            frameMm: { ...trimBoxMm },
+            crop: { x: 0, y: 0, width: 1, height: 1 },
+            fitMode: 'cover' as const,
+            bleedMode: 'fill' as const,
+            alignment: { horizontal: 'center' as const, vertical: 'center' as const },
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            rotationDeg: 0 as const,
+            opacity: 1,
+          },
+        }),
+        quantityGroupId: group.id,
+        locked: false,
+        aspectRatioLocked: true,
+      };
+    }),
+  );
+  const placements = result.placements.map((placement) => {
+    const itemId = placeholderToItemId.get(placement.itemId);
+    if (itemId === undefined) throw new Error(`Missing mixed product mapping: ${placement.itemId}`);
+    return { ...placement, itemId };
+  });
+  const effectiveGapMm = effectiveMixedProductGapMm(spec);
+  const created: ProjectDocument = {
+    ...project,
+    items,
+    layoutRequest: {
+      mode: 'mixed-size',
+      groups: spec.groups.map((group) => ({ ...group })),
+      optimization: spec.optimization,
+      gapMm: effectiveGapMm,
+      cuttingChannelMm: 0,
+      spacingStrategy:
+        spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap',
+      assetShortagePolicy: spec.assetShortagePolicy,
+    },
+  };
+  return applyLayoutToProject(created, { ...result, placements });
 };
 
 export const addProjectAsset = (

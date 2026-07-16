@@ -15,6 +15,7 @@ import {
   addProjectAsset,
   applyLayoutToProject,
   createFixedProjectProducts,
+  createMixedProjectProducts,
   createOptimizedFixedProjectProducts,
   deleteProjectItems,
   duplicateProjectItems,
@@ -40,6 +41,7 @@ import type { AlignmentMode } from '@/editor/alignment';
 import type {
   FixedProductCreationSpec,
   ImagePlacementControls,
+  MixedProductCreationSpec,
   OptimizedFixedLayoutMode,
 } from '../commands/project-commands';
 import {
@@ -78,6 +80,7 @@ export interface ProjectStoreState {
     result: LayoutResult,
     mode: OptimizedFixedLayoutMode,
   ): string[];
+  createMixedProducts(spec: MixedProductCreationSpec, result: LayoutResult): string[];
   deleteItems(itemIds: readonly string[]): void;
   setPrintProfile(profile: PrintConditionProfile): void;
   setCropMarks(spec: CropMarkSpec): void;
@@ -200,6 +203,15 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         let itemIds: string[] = [];
         apply('optimized-layout', (project) => {
           const next = createOptimizedFixedProjectProducts(project, spec, result, mode);
+          itemIds = next.items.map((item) => item.id);
+          return next;
+        });
+        return itemIds;
+      },
+      createMixedProducts: (spec, result) => {
+        let itemIds: string[] = [];
+        apply('mixed-layout', (project) => {
+          const next = createMixedProjectProducts(project, spec, result);
           itemIds = next.items.map((item) => item.id);
           return next;
         });

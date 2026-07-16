@@ -1,0 +1,60 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
+import type { MixedProductCreationSpec } from '@/app/commands/project-commands';
+import type { LayoutResult } from '@/domain/layout';
+import { makeProject } from '../tests/builders';
+import { MixedLayoutPanel } from './MixedLayoutPanel';
+
+const spec: MixedProductCreationSpec = {
+  groups: [
+    {
+      id: 'postcards',
+      name: '明信片',
+      trimWidthMm: 100,
+      trimHeightMm: 148,
+      quantity: 2,
+      allowRotation: true,
+    },
+    {
+      id: 'cards',
+      name: '小卡',
+      trimWidthMm: 50,
+      trimHeightMm: 70,
+      quantity: 4,
+      allowRotation: true,
+    },
+  ],
+  optimization: 'cut-efficiency',
+  bleedMm: 0,
+  safeMm: 5,
+  gapMm: 0,
+  assetShortagePolicy: 'cycle',
+};
+
+test('calculates a mixed Guillotine layout and displays its cut order', async () => {
+  const user = userEvent.setup();
+  const create = vi.fn<(next: MixedProductCreationSpec, result: LayoutResult) => void>();
+  render(
+    <MixedLayoutPanel project={makeProject()} spec={spec} onChange={vi.fn()} onCreate={create} />,
+  );
+
+  await user.click(screen.getByRole('button', { name: '计算并应用' }));
+  expect(create).toHaveBeenCalledOnce();
+  expect(create.mock.calls[0]?.[1].placements).toHaveLength(6);
+  expect(screen.getByRole('heading', { name: '裁切顺序' })).toBeTruthy();
+  expect(screen.getByText('结果数量').nextSibling?.textContent).toBe('6');
+});
+
+test('updates mixed groups and optimization controls through explicit specs', async () => {
+  const user = userEvent.setup();
+  const change = vi.fn<(next: MixedProductCreationSpec) => void>();
+  render(
+    <MixedLayoutPanel project={makeProject()} spec={spec} onChange={change} onCreate={vi.fn()} />,
+  );
+
+  await user.selectOptions(screen.getByRole('combobox', { name: '优化目标' }), 'sheet-utilization');
+  expect(change.mock.calls.at(-1)?.[0].optimization).toBe('sheet-utilization');
+  await user.click(screen.getByRole('button', { name: '删除组别 2' }));
+  expect(change.mock.calls.at(-1)?.[0].groups).toHaveLength(1);
+});

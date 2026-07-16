@@ -106,6 +106,18 @@ placements, persist their discriminated Zod request, participate in undo/redo,
 and restore from IndexedDB. Unit, component, history, and browser tests cover
 the 3-postcard maximum and the approximately 143.77 x 204 mm two-up A5-ratio
 result.
+Arbitrary mixed-size imposition now expands validated named quantity groups and
+routes them through one deterministic strategy interface. Cut-efficiency uses
+a non-overlapping Guillotine partition and exposes its zero-gap common-cut tree
+as a numbered cut plan. Sheet-utilization uses Best Short Side Fit MaxRects
+with free-rectangle pruning. Both reserve physical gaps, allow rotation only
+per group, keep `scaleApplied = 1`, and return explicit unplaced-item failures.
+The dialog supports group add/remove/edit, both strategy targets, common
+bleed/safe/gap controls, asset shortage policy, live diagnostics, and cut-plan
+display. The project command maps temporary IDs to real group-linked products
+and persists the mixed Zod request in one undoable snapshot; browser coverage
+proves undo/redo and IndexedDB restoration. Exhaustive global optimization and
+non-common-cut channel sequences remain later algorithm work.
 The export dialog now exposes format and PPI commands, physical/pixel output
 facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real

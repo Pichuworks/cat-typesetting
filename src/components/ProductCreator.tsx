@@ -2,15 +2,17 @@ import type { FixedProductCreationSpec } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 
 export interface ProductCreatorProps {
-  mode: ImpositionMode;
+  mode: FixedImpositionMode;
   spec: ImpositionWorkflowSpec;
   assetCount: number;
   onChange: (spec: ImpositionWorkflowSpec) => void;
   onCreate: () => void;
 }
 
-export type ImpositionMode =
+export type FixedImpositionMode =
   'fixed-size-fixed-quantity' | 'fixed-size-maximum-quantity' | 'fixed-quantity-maximum-size';
+
+export type ImpositionMode = FixedImpositionMode | 'mixed-size';
 
 export interface ImpositionWorkflowSpec extends FixedProductCreationSpec {
   aspectRatio: number;
@@ -26,7 +28,7 @@ type NumericField = readonly [
   'mm' | '',
 ];
 
-const fieldsForMode = (mode: ImpositionMode): NumericField[] => [
+const fieldsForMode = (mode: FixedImpositionMode): NumericField[] => [
   ...(mode === 'fixed-quantity-maximum-size'
     ? ([
         ['quantity', strings.imposition.quantity, 1, ''],

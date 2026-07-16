@@ -118,6 +118,17 @@ physical Trim dimensions at the requested aspect ratio. Both paths keep
 `scaleApplied` at `1`, create and place the resolved products as one undoable
 project mutation, persist the corresponding validated layout request, and
 restore it from IndexedDB after refresh.
+Arbitrary mixed-size imposition is now available from the same dialog. Users
+can add and remove named size groups, set each quantity and rotation policy,
+and choose deterministic Guillotine cut-efficiency or MaxRects sheet-
+utilization packing. Both strategies reserve the requested Trim gap in
+millimetres and reject an incomplete original-size packing without scaling.
+Guillotine produces a visible vector cut sequence when the Trim gap is zero;
+nonzero gaps remain geometrically valid but report that a common-cut sequence
+cannot be generated. One command creates group-linked products, assigns assets,
+applies placement, records the validated mixed request, and restores it after a
+reload. These first-stage heuristics are deterministic and tested, but they do
+not claim a globally optimal packing for every possible item set.
 The shared immutable `RenderPlan` builder is now implemented. It validates a
 project snapshot, independently rounds millimetre boundaries into output
 pixels, resolves image source/destination/clip rectangles in stable order,
@@ -147,8 +158,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-User-authored persistent guides, mixed-size workflow UI, and OPFS streaming
-targets remain in development and must not be treated as implemented yet.
+User-authored persistent guides and OPFS streaming targets remain in
+development and must not be treated as implemented yet. Exhaustive mixed-size
+search and non-common-cut channel planning remain later algorithm upgrades.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,
@@ -218,7 +230,10 @@ Use these Cloudflare Pages settings:
 Development and Vite preview send cross-origin isolation headers. Cloudflare
 Pages receives matching `public/_headers`, the root SPA fallback in
 `public/_redirects`, and immutable caching for hashed assets. Vite emits the
-worker and WASM as separate lazy-loaded production assets.
+worker and WASM as separate lazy-loaded production assets. Rolldown separates
+the initial React/Zustand framework, Zod validation, and icon modules from the
+application entry; the current minified application chunk is approximately
+253 kB rather than crossing the 500 kB warning threshold.
 
 ## Architecture
 

@@ -160,6 +160,19 @@ React passes the result through one validated project command that creates the
 real item IDs, remaps placements, applies geometry, and persists the matching
 Zod layout request in one history snapshot.
 
+Mixed-size layout uses the same `LayoutResult` boundary through a single
+`layoutMixedSize` strategy entry point. `cut-efficiency` maintains a
+non-overlapping Guillotine partition tree and converts that tree directly to a
+`CutPlan` for zero-gap common cutting. `sheet-utilization` uses deterministic
+Best Short Side Fit MaxRects free-rectangle splitting and does not invent a
+guillotine sequence. Both strategies pack `Trim + gap` footprints inside a
+virtual bounds extension so the final Trim rectangles reach the real page edge
+without losing the required pairwise gap. A failed heuristic result returns
+the specific unplaced IDs and `scaleApplied = 1`; it never falls through to a
+smaller physical size. The application command maps pre-project placeholders
+to persistent item IDs, records `quantityGroupId`, applies the layout, and
+persists the discriminated mixed request in one undo snapshot.
+
 ## Rendering boundary
 
 There is one professional rendering path:
@@ -217,14 +230,15 @@ atomic IndexedDB transaction installs any entry.
 
 ## Implementation status
 
-The strict domain, geometry, fixed-size and optimized fixed-product layouts,
-crop-mark, SVG editor, IndexedDB asset recovery, immutable RenderPlan, and unified JPEG/TIFF worker
-paths are implemented and covered by unit or browser tests. The current TIFF
+The strict domain, geometry, fixed-size, optimized fixed-product, Guillotine,
+and MaxRects layouts, crop-mark and cut-plan layers, SVG editor, IndexedDB asset
+recovery, immutable RenderPlan, and unified JPEG/TIFF worker paths are
+implemented and covered by unit or browser tests. The current TIFF
 adapter uses an in-memory target guarded by a conservative preflight budget.
 Transactional `.imposition.zip` packages are implemented with asynchronous
 fflate compression and decompression. The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG and exact-page PDF adapters are implemented. Packages and raster adapters
-still use in-memory compatibility targets; OPFS streaming targets, mixed-size
-Guillotine/MaxRects packing and cut-plan UI, and the remaining advanced editor
-tools are not yet implemented.
+still use in-memory compatibility targets; OPFS streaming targets, exhaustive
+packing search, non-common-cut channel planning, and the remaining advanced
+editor tools are not yet implemented.

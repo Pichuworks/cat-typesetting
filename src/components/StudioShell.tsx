@@ -184,6 +184,10 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             const itemIds = projectState.createOptimizedProducts(spec, result, mode);
             workspaceState.selectItems(itemIds);
           }}
+          onCreateMixed={(spec, result) => {
+            const itemIds = projectState.createMixedProducts(spec, result);
+            workspaceState.selectItems(itemIds);
+          }}
           onClose={() => setImpositionOpen(false)}
         />
       )}

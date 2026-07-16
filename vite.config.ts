@@ -35,6 +35,34 @@ export default defineConfig({
   preview: {
     headers: isolationHeaders,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'framework',
+              test: /node_modules[\\/](?:react|react-dom|scheduler|zustand)[\\/]/,
+              priority: 30,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'validation',
+              test: /node_modules[\\/]zod[\\/]/,
+              priority: 20,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'icons',
+              test: /node_modules[\\/]lucide-react[\\/]/,
+              priority: 10,
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['src/tests/setup.ts'],

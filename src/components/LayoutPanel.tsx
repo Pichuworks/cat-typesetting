@@ -11,10 +11,10 @@ import type { LayoutResult } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getImpositionBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
 import { layoutFixedSize, layoutMaximumQuantity, layoutMaximumSize } from '@/layout';
-import type { ImpositionMode, ImpositionWorkflowSpec } from './ProductCreator';
+import type { FixedImpositionMode, ImpositionWorkflowSpec } from './ProductCreator';
 
 export interface LayoutPanelProps {
-  mode: ImpositionMode;
+  mode: FixedImpositionMode;
   project: ProjectDocument;
   spec: ImpositionWorkflowSpec;
   onApply: (result: LayoutResult) => void;
@@ -25,9 +25,9 @@ export interface LayoutPanelProps {
   ) => void;
 }
 
-interface ResolvedLayoutSpec {
-  trimWidthMm: number;
-  trimHeightMm: number;
+export interface ResolvedLayoutSpec {
+  trimWidthMm?: number;
+  trimHeightMm?: number;
   quantity: number;
 }
 
@@ -198,7 +198,7 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
   );
 }
 
-function LayoutSummary({
+export function LayoutSummary({
   result,
   resolved,
 }: {
@@ -230,10 +230,12 @@ function LayoutSummary({
               <dt>{strings.imposition.resultQuantity}</dt>
               <dd>{resolved.quantity}</dd>
             </div>
-            <div>
-              <dt>{strings.imposition.resultTrimSize}</dt>
-              <dd>{`${resolved.trimWidthMm.toFixed(2)} × ${resolved.trimHeightMm.toFixed(2)} mm`}</dd>
-            </div>
+            {resolved.trimWidthMm !== undefined && resolved.trimHeightMm !== undefined && (
+              <div>
+                <dt>{strings.imposition.resultTrimSize}</dt>
+                <dd>{`${resolved.trimWidthMm.toFixed(2)} × ${resolved.trimHeightMm.toFixed(2)} mm`}</dd>
+              </div>
+            )}
           </>
         )}
       </dl>

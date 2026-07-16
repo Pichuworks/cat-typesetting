@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { LayoutGrid, X } from 'lucide-react';
 import type {
   FixedProductCreationSpec,
+  MixedProductCreationSpec,
   OptimizedFixedLayoutMode,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import type { LayoutResult } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { LayoutPanel } from './LayoutPanel';
+import { MixedLayoutPanel } from './MixedLayoutPanel';
 import { ProductCreator, type ImpositionMode, type ImpositionWorkflowSpec } from './ProductCreator';
 
 export interface ImpositionDialogProps {
@@ -19,6 +21,7 @@ export interface ImpositionDialogProps {
     result: LayoutResult,
     mode: OptimizedFixedLayoutMode,
   ) => void;
+  onCreateMixed: (spec: MixedProductCreationSpec, result: LayoutResult) => void;
   onClose: () => void;
 }
 
@@ -26,9 +29,50 @@ const initialMode = (project: ProjectDocument): ImpositionMode => {
   const mode = project.layoutRequest.mode;
   return mode === 'fixed-size-fixed-quantity' ||
     mode === 'fixed-size-maximum-quantity' ||
-    mode === 'fixed-quantity-maximum-size'
+    mode === 'fixed-quantity-maximum-size' ||
+    mode === 'mixed-size'
     ? mode
     : 'fixed-size-fixed-quantity';
+};
+
+const initialMixedSpec = (project: ProjectDocument): MixedProductCreationSpec => {
+  const request = project.layoutRequest;
+  const item = project.items[0];
+  if (request.mode === 'mixed-size') {
+    return {
+      groups: request.groups.map((group) => ({ ...group })),
+      optimization: request.optimization,
+      bleedMm: item?.bleedInsetsMm.top ?? 0,
+      safeMm: item?.safeInsetsMm.top ?? 5,
+      gapMm: request.gapMm,
+      assetShortagePolicy: request.assetShortagePolicy,
+    };
+  }
+  return {
+    groups: [
+      {
+        id: 'mixed-group-1',
+        name: strings.imposition.defaultMixedGroupName(1),
+        trimWidthMm: item?.trimBoxMm.width ?? 100,
+        trimHeightMm: item?.trimBoxMm.height ?? 148,
+        quantity: 1,
+        allowRotation: true,
+      },
+      {
+        id: 'mixed-group-2',
+        name: strings.imposition.defaultMixedGroupName(2),
+        trimWidthMm: 50,
+        trimHeightMm: 70,
+        quantity: 1,
+        allowRotation: true,
+      },
+    ],
+    optimization: 'cut-efficiency',
+    bleedMm: item?.bleedInsetsMm.top ?? 0,
+    safeMm: item?.safeInsetsMm.top ?? 5,
+    gapMm: 0,
+    assetShortagePolicy: 'blank',
+  };
 };
 
 const initialSpec = (project: ProjectDocument): ImpositionWorkflowSpec => {
@@ -96,10 +140,12 @@ export function ImpositionDialog({
   onCreate,
   onApplyLayout,
   onCreateOptimized,
+  onCreateMixed,
   onClose,
 }: ImpositionDialogProps) {
   const [mode, setMode] = useState<ImpositionMode>(() => initialMode(project));
   const [spec, setSpec] = useState(() => initialSpec(project));
+  const [mixedSpec, setMixedSpec] = useState(() => initialMixedSpec(project));
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     dialogRef.current?.querySelector<HTMLElement>('input, select, button')?.focus();
@@ -138,6 +184,7 @@ export function ImpositionDialog({
                 ['fixed-size-fixed-quantity', strings.imposition.modeFixed],
                 ['fixed-size-maximum-quantity', strings.imposition.modeMaximumQuantity],
                 ['fixed-quantity-maximum-size', strings.imposition.modeMaximumSize],
+                ['mixed-size', strings.imposition.modeMixed],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -151,21 +198,32 @@ export function ImpositionDialog({
               </button>
             ))}
           </div>
-          <ProductCreator
-            mode={mode}
-            spec={spec}
-            assetCount={project.assets.length}
-            onChange={setSpec}
-            onCreate={() => onCreate(spec)}
-          />
-          <LayoutPanel
-            key={mode}
-            mode={mode}
-            project={project}
-            spec={spec}
-            onApply={onApplyLayout}
-            onCreateOptimized={onCreateOptimized}
-          />
+          {mode === 'mixed-size' ? (
+            <MixedLayoutPanel
+              project={project}
+              spec={mixedSpec}
+              onChange={setMixedSpec}
+              onCreate={onCreateMixed}
+            />
+          ) : (
+            <>
+              <ProductCreator
+                mode={mode}
+                spec={spec}
+                assetCount={project.assets.length}
+                onChange={setSpec}
+                onCreate={() => onCreate(spec)}
+              />
+              <LayoutPanel
+                key={mode}
+                mode={mode}
+                project={project}
+                spec={spec}
+                onApply={onApplyLayout}
+                onCreateOptimized={onCreateOptimized}
+              />
+            </>
+          )}
         </div>
       </div>
     </div>

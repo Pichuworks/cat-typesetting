@@ -38,6 +38,25 @@ export interface MaximumSizeLayoutResult {
   trimHeightMm: number;
 }
 
+/** One repeated product group for mixed-size imposition. */
+export interface MixedSizeLayoutGroupInput {
+  id: string;
+  name: string;
+  trimWidthMm: number;
+  trimHeightMm: number;
+  quantity: number;
+  allowRotation: boolean;
+  itemIds?: readonly string[];
+}
+
+/** Input for deterministic mixed-size packing in Paper-global millimetres. */
+export interface MixedSizeLayoutInput {
+  boundsMm: RectMm;
+  groups: readonly MixedSizeLayoutGroupInput[];
+  gapMm: number;
+  optimization: 'cut-efficiency' | 'sheet-utilization';
+}
+
 export interface LayoutRowSpec {
   count: number;
   rotatedCount: number;

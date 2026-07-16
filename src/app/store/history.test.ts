@@ -1,5 +1,6 @@
 import { ProjectDocumentSchema } from '@/domain/project';
 import { layoutFixedSize } from '../../layout/fixed-size';
+import { layoutMixedSize } from '../../layout/mixed-size';
 import { makeProject } from '../../tests/builders';
 import { describe, expect, test } from 'vitest';
 import { HISTORY_LIMIT } from './history';
@@ -117,6 +118,59 @@ test('creates and applies an optimized layout as one undoable command', () => {
   expect(ids).toHaveLength(3);
   expect(store.getState().project.items.map((item) => item.id)).toEqual(ids);
   expect(store.getState().project.layoutRequest.mode).toBe('fixed-size-maximum-quantity');
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(store.getState().project).toEqual(initial);
+});
+
+test('creates and applies a mixed layout as one undoable command', () => {
+  const store = createProjectStore(makeProject());
+  const initial = store.getState().project;
+  const groups = [
+    {
+      id: 'postcards',
+      name: '明信片',
+      trimWidthMm: 100,
+      trimHeightMm: 148,
+      quantity: 2,
+      allowRotation: true,
+    },
+    {
+      id: 'cards',
+      name: '小卡',
+      trimWidthMm: 50,
+      trimHeightMm: 70,
+      quantity: 4,
+      allowRotation: true,
+    },
+  ];
+  const result = layoutMixedSize({
+    boundsMm: { x: 3, y: 3, width: 204, height: 291 },
+    groups,
+    gapMm: 0,
+    optimization: 'cut-efficiency',
+  });
+  const ids = store.getState().createMixedProducts(
+    {
+      groups,
+      optimization: 'cut-efficiency',
+      bleedMm: 0,
+      safeMm: 5,
+      gapMm: 0,
+      assetShortagePolicy: 'cycle',
+    },
+    result,
+  );
+  expect(ids).toHaveLength(6);
+  expect(store.getState().project.items.map((item) => item.quantityGroupId)).toEqual([
+    'postcards',
+    'postcards',
+    'cards',
+    'cards',
+    'cards',
+    'cards',
+  ]);
+  expect(store.getState().project.layoutRequest.mode).toBe('mixed-size');
   expect(store.getState().history.past).toHaveLength(1);
   store.getState().undo();
   expect(store.getState().project).toEqual(initial);
