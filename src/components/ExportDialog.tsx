@@ -460,7 +460,10 @@ export function ExportDialog({
               className="primary-button"
               type="button"
               disabled={
-                plan === undefined || estimate?.memoryRisk === 'blocked' || !encoderSupported
+                plan === undefined ||
+                !plan.processingFit ||
+                estimate?.memoryRisk === 'blocked' ||
+                !encoderSupported
               }
               onClick={() => plan !== undefined && void start(plan)}
             >

@@ -342,6 +342,12 @@ A failed job leaves the project and resource stores intact. No failure path may
 silently change format, sample depth, output range, physical dimensions,
 profile, or renderer.
 
+`processingFit` is an execution gate, not an informational badge. The export
+dialog disables delivery and every public encoder rejects the plan before
+resource loading when calibrated Bleed, crop-mark, or pixel-snap preflight has
+failed. The user must correct the geometry or explicitly disable the conflicting
+production feature and build a new valid RenderPlan.
+
 The dedicated-worker capability proof and production RenderPlan worker are
 implemented and browser-tested. The immutable plan independently rounds all
 physical boundaries, resolves calibrated source/destination/clip geometry,

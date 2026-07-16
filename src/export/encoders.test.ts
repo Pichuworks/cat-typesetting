@@ -55,9 +55,31 @@ test('rejects a RenderPlan routed to the wrong format adapter', () => {
   );
 });
 
+test('rejects a RenderPlan that failed processing preflight before starting a worker', async () => {
+  const plan = buildRenderPlan(makeProject());
+  const invalidPlan = {
+    ...plan,
+    processingFit: false,
+    diagnostics: [
+      {
+        severity: 'error' as const,
+        code: 'RENDER_CROP_MARK_OUTSIDE_PIXEL_CANVAS',
+        message: '裁切标记在像素吸附后超出导出画布',
+      },
+    ],
+  };
+
+  await expect(getExportEncoder('jpeg').encode({ plan: invalidPlan })).rejects.toThrow(
+    'RenderPlan 未通过加工可行性检查：裁切标记在像素吸附后超出导出画布',
+  );
+  expect(mocks.renderProfessionalFile).not.toHaveBeenCalled();
+});
+
 test('public encode returns a Blob through the verified professional render path', async () => {
   vi.stubGlobal('Worker', class WorkerStub {});
-  const plan = buildRenderPlan(makeProject());
+  const project = makeProject();
+  project.cropMarks.enabled = false;
+  const plan = buildRenderPlan(project);
   const encoded = new Blob(['verified'], { type: 'image/jpeg' });
   mocks.renderProfessionalFile.mockResolvedValue({
     kind: 'file',

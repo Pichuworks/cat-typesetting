@@ -392,9 +392,9 @@ export const zhCN = {
     recipeMatches: '当前导出与打印配置一致',
     recipeMismatch: (actual: string, expected: string) =>
       `不一致 · 当前 ${actual}；配置期望 ${expected}`,
-    processing: '裁切加工',
+    processing: '加工可行性',
     processingReady: '可加工',
-    processingBlocked: '存在不可输出裁切标记',
+    processingBlocked: '存在加工错误',
     start: '开始导出',
     cancel: '取消导出',
     cancelled: '导出已取消，项目数据未改变。',

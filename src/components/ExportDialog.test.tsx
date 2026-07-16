@@ -117,6 +117,8 @@ test('reports low-PPI and Printable Box preflight failures without hiding export
   expect(screen.getByText('超出 Printable Box').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText(/校准后出血范围超出 Printable Box/)).toBeTruthy();
+  expect(screen.getByText('加工可行性').parentElement?.textContent).toContain('存在加工错误');
+  expect(screen.getByRole('button', { name: '开始导出' })).toHaveProperty('disabled', true);
 });
 
 test('warns when a manual export override conflicts with the print profile recipe', () => {

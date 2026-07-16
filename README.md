@@ -267,8 +267,11 @@ verified 16-bit RGB Deflate PNG/TIFF, or an exact-size PDF page containing an
 8-bit sRGB lossless raster. All four adapters consume the same
 `RenderPlan`; input and output transforms use the project rendering intent and
 black-point compensation setting. Cancellation terminates the worker without
-mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
-depth, compression, ICC metadata, and PDF page geometry. The export dialog lets
+mutating project data. The export dialog and public encoder boundary both reject
+a RenderPlan whose processing preflight fails, so clipped Bleed content or
+removed crop marks cannot be downloaded as a production-ready result. Browser
+tests reparse downloaded dimensions, PPI, sample depth, compression, ICC
+metadata, and PDF page geometry. The export dialog lets
 the user choose Printable Box or full Paper Box; the tested A4 PDF is exactly
 210 x 297 mm. Its downstream-print summary is derived from the active profile's
 application/controller, paper, orientation, border mode, output canvas, and

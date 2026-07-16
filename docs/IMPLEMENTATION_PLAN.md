@@ -248,6 +248,9 @@ facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real
 local image through float XYZ D50 into JPEG, 16-bit PNG, 16-bit TIFF, and an
 exact-size PDF page and reparse the output metadata/page geometry.
+Processing feasibility is now a hard delivery gate in both the dialog and the
+public encoder contract; failed Bleed or crop-mark preflight cannot be bypassed
+by a later caller.
 All four formats now enter that pipeline through a single `ExportEncoder`
 registry. Its public contract returns Blob output and exposes support plus
 RenderPlan-derived estimates; the verified application extension retains

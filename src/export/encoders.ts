@@ -50,6 +50,13 @@ const assertMatchingFormat = (id: ExportEncoderId, plan: RenderPlan) => {
 const createEncoder = (id: ExportEncoderId, label: string): VerifiedExportEncoder => {
   const encodeVerified = async (spec: ExportJob) => {
     assertMatchingFormat(id, spec.plan);
+    if (!spec.plan.processingFit) {
+      const failures = spec.plan.diagnostics
+        .filter((diagnostic) => diagnostic.severity === 'error')
+        .map((diagnostic) => diagnostic.message)
+        .join('；');
+      throw new Error(`RenderPlan 未通过加工可行性检查${failures ? `：${failures}` : ''}`);
+    }
     const capability = getRequiredImagingCapabilityStatus();
     if (!capability.supported) {
       throw new Error(`${label} 编码器不可用：缺少 ${capability.missing.join(', ')}`);
