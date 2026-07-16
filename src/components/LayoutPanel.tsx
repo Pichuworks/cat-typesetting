@@ -3,56 +3,163 @@ import { CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 import {
   effectiveFixedProductGapMm,
   type FixedProductCreationSpec,
+  type OptimizedFixedLayoutMode,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import { applySharedCropMarkProcessing } from '@/crop-marks';
 import type { LayoutResult } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getImpositionBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
-import { layoutFixedSize } from '@/layout/fixed-size';
+import { layoutFixedSize, layoutMaximumQuantity, layoutMaximumSize } from '@/layout';
+import type { ImpositionMode, ImpositionWorkflowSpec } from './ProductCreator';
 
 export interface LayoutPanelProps {
+  mode: ImpositionMode;
   project: ProjectDocument;
-  spec: FixedProductCreationSpec;
+  spec: ImpositionWorkflowSpec;
   onApply: (result: LayoutResult) => void;
+  onCreateOptimized: (
+    spec: FixedProductCreationSpec,
+    result: LayoutResult,
+    mode: OptimizedFixedLayoutMode,
+  ) => void;
 }
 
-export function LayoutPanel({ project, spec, onApply }: LayoutPanelProps) {
+interface ResolvedLayoutSpec {
+  trimWidthMm: number;
+  trimHeightMm: number;
+  quantity: number;
+}
+
+const processCropMarks = (
+  project: ProjectDocument,
+  spec: ImpositionWorkflowSpec,
+  geometric: LayoutResult,
+) =>
+  applySharedCropMarkProcessing(
+    geometric,
+    getPrintableBoxMm(project.printProfile),
+    { top: spec.bleedMm, right: spec.bleedMm, bottom: spec.bleedMm, left: spec.bleedMm },
+    project.cropMarks,
+  ).layout;
+
+export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }: LayoutPanelProps) {
   const [result, setResult] = useState<LayoutResult>();
+  const [resolved, setResolved] = useState<ResolvedLayoutSpec>();
   const [localError, setLocalError] = useState<string>();
-  const valid =
+  const fixedDimensionsValid =
     spec.trimWidthMm > 0 &&
     spec.trimHeightMm > 0 &&
+    spec.safeMm * 2 <= spec.trimWidthMm &&
+    spec.safeMm * 2 <= spec.trimHeightMm;
+  const valid =
     Number.isInteger(spec.quantity) &&
     spec.quantity > 0 &&
     spec.gapMm >= 0 &&
-    spec.bleedMm >= 0;
+    spec.bleedMm >= 0 &&
+    spec.safeMm >= 0 &&
+    (mode === 'fixed-quantity-maximum-size' ? spec.aspectRatio > 0 : fixedDimensionsValid);
+
+  const applyOptimized = (
+    optimizedSpec: FixedProductCreationSpec,
+    geometric: LayoutResult,
+    optimizedMode: OptimizedFixedLayoutMode,
+  ) => {
+    const processed = processCropMarks(project, spec, geometric);
+    setResult(processed);
+    setResolved({
+      trimWidthMm: optimizedSpec.trimWidthMm,
+      trimHeightMm: optimizedSpec.trimHeightMm,
+      quantity: optimizedSpec.quantity,
+    });
+    if (processed.geometricFit) onCreateOptimized(optimizedSpec, processed, optimizedMode);
+  };
+
   const runLayout = () => {
-    if (project.items.length !== spec.quantity) {
-      setLocalError(strings.imposition.createFirst);
-      setResult(undefined);
-      return;
-    }
     setLocalError(undefined);
     const effectiveGapMm = effectiveFixedProductGapMm(spec);
-    const geometric = layoutFixedSize({
-      boundsMm: getImpositionBoxMm(project),
-      trimWidthMm: spec.trimWidthMm,
-      trimHeightMm: spec.trimHeightMm,
+    const boundsMm = getImpositionBoxMm(project);
+    if (mode === 'fixed-size-fixed-quantity') {
+      if (project.items.length !== spec.quantity) {
+        setLocalError(strings.imposition.createFirst);
+        setResult(undefined);
+        setResolved(undefined);
+        return;
+      }
+      const geometric = layoutFixedSize({
+        boundsMm,
+        trimWidthMm: spec.trimWidthMm,
+        trimHeightMm: spec.trimHeightMm,
+        quantity: spec.quantity,
+        gapMm: effectiveGapMm,
+        allowRotation: spec.allowRotation,
+        allowScaleDown: spec.allowScaleDown,
+        itemIds: project.items.map((item) => item.id),
+      });
+      const processed = processCropMarks(project, spec, geometric);
+      setResult(processed);
+      setResolved({
+        trimWidthMm: spec.trimWidthMm,
+        trimHeightMm: spec.trimHeightMm,
+        quantity: spec.quantity,
+      });
+      if (processed.geometricFit) onApply(processed);
+      return;
+    }
+
+    if (mode === 'fixed-size-maximum-quantity') {
+      const geometric = layoutMaximumQuantity({
+        boundsMm,
+        trimWidthMm: spec.trimWidthMm,
+        trimHeightMm: spec.trimHeightMm,
+        gapMm: effectiveGapMm,
+        allowRotation: spec.allowRotation,
+      });
+      if (!geometric.geometricFit) {
+        setResult(geometric);
+        setResolved(undefined);
+        return;
+      }
+      applyOptimized(
+        { ...spec, quantity: geometric.placements.length, allowScaleDown: false },
+        geometric,
+        mode,
+      );
+      return;
+    }
+
+    const maximum = layoutMaximumSize({
+      boundsMm,
       quantity: spec.quantity,
+      aspectRatio: spec.aspectRatio,
       gapMm: effectiveGapMm,
       allowRotation: spec.allowRotation,
-      allowScaleDown: spec.allowScaleDown,
-      itemIds: project.items.map((item) => item.id),
     });
-    const processed = applySharedCropMarkProcessing(
-      geometric,
-      getPrintableBoxMm(project.printProfile),
-      { top: spec.bleedMm, right: spec.bleedMm, bottom: spec.bleedMm, left: spec.bleedMm },
-      project.cropMarks,
-    ).layout;
-    setResult(processed);
-    if (processed.geometricFit) onApply(processed);
+    if (!maximum.layout.geometricFit) {
+      setResult(maximum.layout);
+      setResolved(undefined);
+      return;
+    }
+    if (spec.safeMm * 2 > maximum.trimWidthMm || spec.safeMm * 2 > maximum.trimHeightMm) {
+      setLocalError(strings.imposition.safeExceedsMaximumSize);
+      setResult(maximum.layout);
+      setResolved({
+        trimWidthMm: maximum.trimWidthMm,
+        trimHeightMm: maximum.trimHeightMm,
+        quantity: spec.quantity,
+      });
+      return;
+    }
+    applyOptimized(
+      {
+        ...spec,
+        trimWidthMm: maximum.trimWidthMm,
+        trimHeightMm: maximum.trimHeightMm,
+        allowScaleDown: false,
+      },
+      maximum.layout,
+      mode,
+    );
   };
 
   return (
@@ -67,7 +174,9 @@ export function LayoutPanel({ project, spec, onApply }: LayoutPanelProps) {
         disabled={!valid}
         onClick={runLayout}
       >
-        {strings.imposition.runLayout}
+        {mode === 'fixed-size-fixed-quantity'
+          ? strings.imposition.runLayout
+          : strings.imposition.calculateAndApply}
       </button>
       {effectiveFixedProductGapMm(spec) > spec.gapMm && (
         <p className="workflow-diagnostic">
@@ -84,12 +193,18 @@ export function LayoutPanel({ project, spec, onApply }: LayoutPanelProps) {
           {localError}
         </p>
       )}
-      {result !== undefined && <LayoutSummary result={result} />}
+      {result !== undefined && <LayoutSummary result={result} resolved={resolved} />}
     </section>
   );
 }
 
-function LayoutSummary({ result }: { result: LayoutResult }) {
+function LayoutSummary({
+  result,
+  resolved,
+}: {
+  result: LayoutResult;
+  resolved: ResolvedLayoutSpec | undefined;
+}) {
   return (
     <div className="layout-summary" aria-live="polite">
       <div className="layout-fit-grid">
@@ -109,6 +224,18 @@ function LayoutSummary({ result }: { result: LayoutResult }) {
           <dt>{strings.imposition.utilization}</dt>
           <dd>{(result.utilization * 100).toFixed(1)}%</dd>
         </div>
+        {resolved !== undefined && (
+          <>
+            <div>
+              <dt>{strings.imposition.resultQuantity}</dt>
+              <dd>{resolved.quantity}</dd>
+            </div>
+            <div>
+              <dt>{strings.imposition.resultTrimSize}</dt>
+              <dd>{`${resolved.trimWidthMm.toFixed(2)} × ${resolved.trimHeightMm.toFixed(2)} mm`}</dd>
+            </div>
+          </>
+        )}
       </dl>
       <div className="layout-diagnostics">
         {result.diagnostics.length === 0 ? (

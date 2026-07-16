@@ -15,6 +15,7 @@ import {
   addProjectAsset,
   applyLayoutToProject,
   createFixedProjectProducts,
+  createOptimizedFixedProjectProducts,
   deleteProjectItems,
   duplicateProjectItems,
   distributeProjectItems,
@@ -39,6 +40,7 @@ import type { AlignmentMode } from '@/editor/alignment';
 import type {
   FixedProductCreationSpec,
   ImagePlacementControls,
+  OptimizedFixedLayoutMode,
 } from '../commands/project-commands';
 import {
   appendPastEntry,
@@ -71,6 +73,11 @@ export interface ProjectStoreState {
   addItem(item: ProductItem): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
+  createOptimizedProducts(
+    spec: FixedProductCreationSpec,
+    result: LayoutResult,
+    mode: OptimizedFixedLayoutMode,
+  ): string[];
   deleteItems(itemIds: readonly string[]): void;
   setPrintProfile(profile: PrintConditionProfile): void;
   setCropMarks(spec: CropMarkSpec): void;
@@ -189,6 +196,15 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),
       createFixedProducts: (spec) =>
         apply('create-products', (project) => createFixedProjectProducts(project, spec)),
+      createOptimizedProducts: (spec, result, mode) => {
+        let itemIds: string[] = [];
+        apply('optimized-layout', (project) => {
+          const next = createOptimizedFixedProjectProducts(project, spec, result, mode);
+          itemIds = next.items.map((item) => item.id);
+          return next;
+        });
+        return itemIds;
+      },
       deleteItems: (itemIds) =>
         apply('delete-items', (project) => deleteProjectItems(project, itemIds)),
       setPrintProfile: (profile) =>

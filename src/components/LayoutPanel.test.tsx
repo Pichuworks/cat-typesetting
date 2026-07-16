@@ -18,12 +18,21 @@ const a5Spec: FixedProductCreationSpec = {
   allowScaleDown: false,
   assetShortagePolicy: 'blank',
 };
+const a5WorkflowSpec = { ...a5Spec, aspectRatio: 148 / 210 };
 
 test('shows exact A5 failure diagnostics and never applies a scaled layout', async () => {
   const user = userEvent.setup();
   const project = createFixedProjectProducts(makeProject(), a5Spec, () => crypto.randomUUID());
   const apply = vi.fn<(result: LayoutResult) => void>();
-  render(<LayoutPanel project={project} spec={a5Spec} onApply={apply} />);
+  render(
+    <LayoutPanel
+      mode="fixed-size-fixed-quantity"
+      project={project}
+      spec={a5WorkflowSpec}
+      onApply={apply}
+      onCreateOptimized={vi.fn()}
+    />,
+  );
   await user.click(screen.getByRole('button', { name: '自动拼版' }));
   expect(screen.getByText(/最大统一缩放率为 97.14%/)).toBeTruthy();
   expect(apply).not.toHaveBeenCalled();
@@ -32,10 +41,25 @@ test('shows exact A5 failure diagnostics and never applies a scaled layout', asy
 
 test('applies the mixed three-postcard arrangement with project item IDs', async () => {
   const user = userEvent.setup();
-  const spec = { ...a5Spec, trimWidthMm: 100, trimHeightMm: 148, quantity: 3, gapMm: 3 };
+  const spec = {
+    ...a5WorkflowSpec,
+    trimWidthMm: 100,
+    trimHeightMm: 148,
+    quantity: 3,
+    gapMm: 3,
+    aspectRatio: 100 / 148,
+  };
   const project = createFixedProjectProducts(makeProject(), spec, () => crypto.randomUUID());
   const apply = vi.fn<(result: LayoutResult) => void>();
-  render(<LayoutPanel project={project} spec={spec} onApply={apply} />);
+  render(
+    <LayoutPanel
+      mode="fixed-size-fixed-quantity"
+      project={project}
+      spec={spec}
+      onApply={apply}
+      onCreateOptimized={vi.fn()}
+    />,
+  );
   await user.click(screen.getByRole('button', { name: '自动拼版' }));
   expect(apply).toHaveBeenCalledOnce();
   const applied = apply.mock.calls[0]?.[0];
@@ -43,4 +67,61 @@ test('applies the mixed three-postcard arrangement with project item IDs', async
   expect(applied.placements.map((placement) => placement.itemId)).toEqual(
     project.items.map((item) => item.id),
   );
+});
+
+test('calculates and applies the maximum fixed-size quantity', async () => {
+  const user = userEvent.setup();
+  const createOptimized = vi.fn();
+  const spec = {
+    ...a5WorkflowSpec,
+    trimWidthMm: 100,
+    trimHeightMm: 148,
+    gapMm: 3,
+    aspectRatio: 100 / 148,
+  };
+  render(
+    <LayoutPanel
+      mode="fixed-size-maximum-quantity"
+      project={makeProject()}
+      spec={spec}
+      onApply={vi.fn()}
+      onCreateOptimized={createOptimized}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '计算并应用' }));
+  expect(createOptimized).toHaveBeenCalledOnce();
+  const [createdSpec, result, mode] = createOptimized.mock.calls[0] as [
+    FixedProductCreationSpec,
+    LayoutResult,
+    string,
+  ];
+  expect(createdSpec.quantity).toBe(3);
+  expect(result.placements).toHaveLength(3);
+  expect(mode).toBe('fixed-size-maximum-quantity');
+  expect(screen.getByText('当前条件最多可放置 3 个成品。')).toBeTruthy();
+});
+
+test('calculates and applies the largest Trim size for a fixed quantity', async () => {
+  const user = userEvent.setup();
+  const createOptimized = vi.fn();
+  render(
+    <LayoutPanel
+      mode="fixed-quantity-maximum-size"
+      project={makeProject()}
+      spec={a5WorkflowSpec}
+      onApply={vi.fn()}
+      onCreateOptimized={createOptimized}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '计算并应用' }));
+  expect(createOptimized).toHaveBeenCalledOnce();
+  const [createdSpec, result, mode] = createOptimized.mock.calls[0] as [
+    FixedProductCreationSpec,
+    LayoutResult,
+    string,
+  ];
+  expect(createdSpec.trimWidthMm).toBeCloseTo((148 / 210) * 204, 6);
+  expect(createdSpec.trimHeightMm).toBeCloseTo(204, 6);
+  expect(result.scaleApplied).toBe(1);
+  expect(mode).toBe('fixed-quantity-maximum-size');
 });

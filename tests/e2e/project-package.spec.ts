@@ -17,7 +17,7 @@ test('saves and reopens a complete project package after local cache removal', a
   await expect(page.getByText('package-proof.png')).toBeVisible({ timeout: 120_000 });
 
   await page.getByRole('button', { name: '拼版方式' }).click();
-  const imposition = page.getByRole('dialog', { name: '固定尺寸拼版' });
+  const imposition = page.getByRole('dialog', { name: '自动拼版' });
   await expect(imposition.getByText('1 个可用资源')).toBeVisible();
   await imposition.getByRole('button', { name: '创建成品' }).click();
   await imposition.getByRole('button', { name: '关闭拼版面板' }).click();

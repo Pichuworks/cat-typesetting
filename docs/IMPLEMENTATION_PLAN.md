@@ -97,6 +97,15 @@ prove the no-silent-scaling A5 case and distinguish it from the geometrically
 valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
+Fixed-size maximum-quantity and fixed-quantity maximum-size modes are now
+implemented through a shared shelf-capacity solver. Mixed rotated rows are
+enumerated for quantity optimization; maximum-size optimization binary-searches
+the largest authoritative Trim dimensions at the requested ratio without
+reporting a scale operation. Both modes atomically create real products, apply
+placements, persist their discriminated Zod request, participate in undo/redo,
+and restore from IndexedDB. Unit, component, history, and browser tests cover
+the 3-postcard maximum and the approximately 143.77 x 204 mm two-up A5-ratio
+result.
 The export dialog now exposes format and PPI commands, physical/pixel output
 facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real

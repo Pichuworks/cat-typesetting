@@ -110,6 +110,14 @@ suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
 mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
 automatically enforces the minimum sum of adjacent bleed edges and displays the
 effective Trim gap.
+The same workflow now also supports fixed-size maximum-quantity and
+fixed-quantity maximum-size targets. Maximum quantity enumerates ordinary and
+quarter-turned shelf rows, including mixed row orientations. Maximum size uses
+the same exact-count feasibility predicate while binary-searching the largest
+physical Trim dimensions at the requested aspect ratio. Both paths keep
+`scaleApplied` at `1`, create and place the resolved products as one undoable
+project mutation, persist the corresponding validated layout request, and
+restore it from IndexedDB after refresh.
 The shared immutable `RenderPlan` builder is now implemented. It validates a
 project snapshot, independently rounds millimetre boundaries into output
 pixels, resolves image source/destination/clip rectangles in stable order,
@@ -139,9 +147,8 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-User-authored persistent guides, maximum-quantity and mixed-size workflow UI,
-and OPFS streaming targets remain in development and must not be treated as
-implemented yet.
+User-authored persistent guides, mixed-size workflow UI, and OPFS streaming
+targets remain in development and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { FixedProductCreationSpec } from '@/app/commands/project-commands';
-import { ProductCreator } from './ProductCreator';
+import { ProductCreator, type ImpositionWorkflowSpec } from './ProductCreator';
 
-const startingSpec: FixedProductCreationSpec = {
+const startingSpec: ImpositionWorkflowSpec = {
   trimWidthMm: 100,
   trimHeightMm: 148,
   quantity: 1,
@@ -15,6 +15,7 @@ const startingSpec: FixedProductCreationSpec = {
   allowRotation: true,
   allowScaleDown: false,
   assetShortagePolicy: 'blank',
+  aspectRatio: 100 / 148,
 };
 
 test('collects fixed product dimensions and quantity without enabling scaling', async () => {
@@ -23,7 +24,13 @@ test('collects fixed product dimensions and quantity without enabling scaling', 
   function Harness() {
     const [spec, setSpec] = useState(startingSpec);
     return (
-      <ProductCreator spec={spec} assetCount={1} onChange={setSpec} onCreate={() => create(spec)} />
+      <ProductCreator
+        mode="fixed-size-fixed-quantity"
+        spec={spec}
+        assetCount={1}
+        onChange={setSpec}
+        onCreate={() => create(spec)}
+      />
     );
   }
   render(<Harness />);

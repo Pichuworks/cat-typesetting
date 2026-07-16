@@ -23,7 +23,7 @@ test('renders a local image through float XYZ to verified JPEG, PNG, TIFF, and P
   await expect(page.getByText('gray-proof.png')).toBeVisible({ timeout: 120_000 });
 
   await page.getByRole('button', { name: '拼版方式' }).click();
-  const imposition = page.getByRole('dialog', { name: '固定尺寸拼版' });
+  const imposition = page.getByRole('dialog', { name: '自动拼版' });
   await expect(imposition.getByText('1 个可用资源')).toBeVisible();
   await imposition.getByRole('spinbutton', { name: '出血' }).fill('3');
   await imposition.getByRole('button', { name: '创建成品' }).click();

@@ -2,47 +2,86 @@ import type { FixedProductCreationSpec } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 
 export interface ProductCreatorProps {
-  spec: FixedProductCreationSpec;
+  mode: ImpositionMode;
+  spec: ImpositionWorkflowSpec;
   assetCount: number;
-  onChange: (spec: FixedProductCreationSpec) => void;
+  onChange: (spec: ImpositionWorkflowSpec) => void;
   onCreate: () => void;
 }
 
-const numericFields = [
-  ['trimWidthMm', strings.imposition.trimWidth, 0.1],
-  ['trimHeightMm', strings.imposition.trimHeight, 0.1],
-  ['quantity', strings.imposition.quantity, 1],
-  ['bleedMm', strings.imposition.bleed, 0.1],
-  ['safeMm', strings.imposition.safe, 0.1],
-  ['gapMm', strings.imposition.gap, 0.1],
-] as const;
+export type ImpositionMode =
+  'fixed-size-fixed-quantity' | 'fixed-size-maximum-quantity' | 'fixed-quantity-maximum-size';
 
-export function ProductCreator({ spec, assetCount, onChange, onCreate }: ProductCreatorProps) {
+export interface ImpositionWorkflowSpec extends FixedProductCreationSpec {
+  aspectRatio: number;
+}
+
+type NumericField = readonly [
+  keyof Pick<
+    ImpositionWorkflowSpec,
+    'trimWidthMm' | 'trimHeightMm' | 'quantity' | 'aspectRatio' | 'bleedMm' | 'safeMm' | 'gapMm'
+  >,
+  string,
+  number,
+  'mm' | '',
+];
+
+const fieldsForMode = (mode: ImpositionMode): NumericField[] => [
+  ...(mode === 'fixed-quantity-maximum-size'
+    ? ([
+        ['quantity', strings.imposition.quantity, 1, ''],
+        ['aspectRatio', strings.imposition.aspectRatio, 0.01, ''],
+      ] satisfies NumericField[])
+    : ([
+        ['trimWidthMm', strings.imposition.trimWidth, 0.1, 'mm'],
+        ['trimHeightMm', strings.imposition.trimHeight, 0.1, 'mm'],
+        ...(mode === 'fixed-size-fixed-quantity'
+          ? ([['quantity', strings.imposition.quantity, 1, '']] satisfies NumericField[])
+          : []),
+      ] satisfies NumericField[])),
+  ['bleedMm', strings.imposition.bleed, 0.1, 'mm'],
+  ['safeMm', strings.imposition.safe, 0.1, 'mm'],
+  ['gapMm', strings.imposition.gap, 0.1, 'mm'],
+];
+
+export function ProductCreator({
+  mode,
+  spec,
+  assetCount,
+  onChange,
+  onCreate,
+}: ProductCreatorProps) {
   const valid =
-    spec.trimWidthMm > 0 &&
-    spec.trimHeightMm > 0 &&
     Number.isInteger(spec.quantity) &&
     spec.quantity > 0 &&
+    spec.aspectRatio > 0 &&
     spec.bleedMm >= 0 &&
     spec.safeMm >= 0 &&
     spec.gapMm >= 0 &&
-    spec.safeMm * 2 <= spec.trimWidthMm &&
-    spec.safeMm * 2 <= spec.trimHeightMm;
+    (mode === 'fixed-quantity-maximum-size' ||
+      (spec.trimWidthMm > 0 &&
+        spec.trimHeightMm > 0 &&
+        spec.safeMm * 2 <= spec.trimWidthMm &&
+        spec.safeMm * 2 <= spec.trimHeightMm));
   return (
     <section className="imposition-section" aria-labelledby="product-creator-title">
       <div className="imposition-section-heading">
-        <h3 id="product-creator-title">{strings.imposition.productSection}</h3>
-        <span>{`${assetCount} 个可用资源`}</span>
+        <h3 id="product-creator-title">
+          {mode === 'fixed-size-fixed-quantity'
+            ? strings.imposition.productSection
+            : strings.imposition.parametersSection}
+        </h3>
+        <span>{strings.imposition.availableAssets(assetCount)}</span>
       </div>
       <div className="workflow-field-grid">
-        {numericFields.map(([field, label, step]) => (
+        {fieldsForMode(mode).map(([field, label, step, suffix]) => (
           <label className="workflow-field" key={field}>
             <span>{label}</span>
             <span>
               <input
                 aria-label={label}
                 type="number"
-                min={field === 'quantity' ? 1 : 0}
+                min={field === 'quantity' ? 1 : field === 'aspectRatio' ? 0.01 : 0}
                 step={step}
                 value={spec[field]}
                 onChange={(event) => {
@@ -50,7 +89,7 @@ export function ProductCreator({ spec, assetCount, onChange, onCreate }: Product
                   onChange({ ...spec, [field]: Number.isFinite(value) ? value : 0 });
                 }}
               />
-              {field !== 'quantity' && <small>mm</small>}
+              {suffix !== '' && <small>{suffix}</small>}
             </span>
           </label>
         ))}
@@ -64,14 +103,18 @@ export function ProductCreator({ spec, assetCount, onChange, onCreate }: Product
           />
           {strings.imposition.allowRotation}
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={spec.allowScaleDown}
-            onChange={(event) => onChange({ ...spec, allowScaleDown: event.currentTarget.checked })}
-          />
-          {strings.imposition.allowScaleDown}
-        </label>
+        {mode === 'fixed-size-fixed-quantity' && (
+          <label>
+            <input
+              type="checkbox"
+              checked={spec.allowScaleDown}
+              onChange={(event) =>
+                onChange({ ...spec, allowScaleDown: event.currentTarget.checked })
+              }
+            />
+            {strings.imposition.allowScaleDown}
+          </label>
+        )}
       </div>
       <label className="workflow-select">
         <span>{strings.imposition.shortagePolicy}</span>
@@ -89,14 +132,16 @@ export function ProductCreator({ spec, assetCount, onChange, onCreate }: Product
           <option value="cycle">{strings.imposition.shortageCycle}</option>
         </select>
       </label>
-      <button
-        className="primary-workflow-button"
-        type="button"
-        disabled={!valid}
-        onClick={onCreate}
-      >
-        {strings.imposition.createProducts}
-      </button>
+      {mode === 'fixed-size-fixed-quantity' && (
+        <button
+          className="primary-workflow-button"
+          type="button"
+          disabled={!valid}
+          onClick={onCreate}
+        >
+          {strings.imposition.createProducts}
+        </button>
+      )}
     </section>
   );
 }

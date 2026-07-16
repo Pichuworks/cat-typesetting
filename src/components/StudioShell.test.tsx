@@ -36,7 +36,7 @@ test('creates and automatically lays out three postcards from the imposition wor
   const user = userEvent.setup();
   const { container } = render(<StudioShell persistenceEnabled={false} />);
   await user.click(screen.getByRole('button', { name: '拼版方式' }));
-  expect(screen.getByRole('dialog', { name: '固定尺寸拼版' })).toBeTruthy();
+  expect(screen.getByRole('dialog', { name: '自动拼版' })).toBeTruthy();
   const quantity = screen.getByRole('spinbutton', { name: '数量' });
   await user.clear(quantity);
   await user.type(quantity, '3');

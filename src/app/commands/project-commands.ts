@@ -26,6 +26,9 @@ export interface FixedProductCreationSpec {
   assetShortagePolicy: 'blank' | 'cycle';
 }
 
+export type OptimizedFixedLayoutMode =
+  'fixed-size-maximum-quantity' | 'fixed-quantity-maximum-size';
+
 export const effectiveFixedProductGapMm = (spec: FixedProductCreationSpec) =>
   spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;
 
@@ -366,6 +369,58 @@ export const createFixedProjectProducts = (
         spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap',
       assetShortagePolicy: spec.assetShortagePolicy,
     },
+  };
+};
+
+/** Create and place an optimized fixed-product result as one validated project mutation. */
+export const createOptimizedFixedProjectProducts = (
+  project: ProjectDocument,
+  spec: FixedProductCreationSpec,
+  result: LayoutResult,
+  mode: OptimizedFixedLayoutMode,
+  createId: () => string = () => crypto.randomUUID(),
+): ProjectDocument => {
+  validateProductCreationSpec(spec);
+  if (
+    !result.geometricFit ||
+    result.scaleApplied !== 1 ||
+    result.placements.length !== spec.quantity
+  ) {
+    throw new RangeError('Optimized layout must fit at authoritative size and match quantity');
+  }
+  const created = createFixedProjectProducts(project, spec, createId);
+  const placements = result.placements.map((placement, index) => ({
+    ...placement,
+    itemId: created.items[index]!.id,
+  }));
+  const applied = applyLayoutToProject(created, { ...result, placements });
+  const effectiveGapMm = effectiveFixedProductGapMm(spec);
+  const spacingStrategy: 'independent-bleed' | 'common-cut' | 'white-gap' =
+    spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap';
+  const spacing = {
+    gapMm: effectiveGapMm,
+    cuttingChannelMm: 0,
+    spacingStrategy,
+    assetShortagePolicy: spec.assetShortagePolicy,
+  };
+  return {
+    ...applied,
+    layoutRequest:
+      mode === 'fixed-size-maximum-quantity'
+        ? {
+            mode,
+            trimWidthMm: spec.trimWidthMm,
+            trimHeightMm: spec.trimHeightMm,
+            allowRotation: spec.allowRotation,
+            ...spacing,
+          }
+        : {
+            mode,
+            quantity: spec.quantity,
+            aspectRatio: spec.trimWidthMm / spec.trimHeightMm,
+            allowRotation: spec.allowRotation,
+            ...spacing,
+          },
   };
 };
 

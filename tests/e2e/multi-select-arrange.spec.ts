@@ -7,7 +7,7 @@ test('aligns an automatically selected postcard layout and restores it with one 
   await expect(page.getByText('本地项目已连接')).toBeVisible();
 
   await page.getByRole('button', { name: '拼版方式' }).click();
-  const dialog = page.getByRole('dialog', { name: '固定尺寸拼版' });
+  const dialog = page.getByRole('dialog', { name: '自动拼版' });
   await dialog.getByRole('spinbutton', { name: '数量' }).fill('3');
   await dialog.getByRole('button', { name: '创建成品' }).click();
   await dialog.getByRole('button', { name: '自动拼版' }).click();

@@ -13,6 +13,31 @@ export interface FixedSizeLayoutInput {
   itemIds?: readonly string[];
 }
 
+/** Find the largest count of one fixed Trim size inside millimetre bounds. */
+export interface MaximumQuantityLayoutInput {
+  boundsMm: RectMm;
+  trimWidthMm: number;
+  trimHeightMm: number;
+  gapMm: number;
+  allowRotation: boolean;
+}
+
+/** Find the largest physical Trim size for a fixed count and aspect ratio. */
+export interface MaximumSizeLayoutInput {
+  boundsMm: RectMm;
+  quantity: number;
+  aspectRatio: number;
+  gapMm: number;
+  allowRotation: boolean;
+  itemIds?: readonly string[];
+}
+
+export interface MaximumSizeLayoutResult {
+  layout: LayoutResult;
+  trimWidthMm: number;
+  trimHeightMm: number;
+}
+
 export interface LayoutRowSpec {
   count: number;
   rotatedCount: number;

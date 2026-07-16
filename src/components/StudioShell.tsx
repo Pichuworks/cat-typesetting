@@ -180,6 +180,10 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             projectState.applyLayout(result);
             workspaceState.selectItems(result.placements.map((placement) => placement.itemId));
           }}
+          onCreateOptimized={(spec, result, mode) => {
+            const itemIds = projectState.createOptimizedProducts(spec, result, mode);
+            workspaceState.selectItems(itemIds);
+          }}
           onClose={() => setImpositionOpen(false)}
         />
       )}

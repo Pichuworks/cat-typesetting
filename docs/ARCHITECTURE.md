@@ -149,6 +149,17 @@ The item's Trim rectangle, derived Bleed/Safe rectangles, image frame, and crop
 marks are not rewritten. Escape cancels an active gesture and leaves the mode;
 pointer-up commits exactly one history entry.
 
+Automatic fixed-product optimization is a pure `layout/` concern. The
+maximum-quantity and maximum-size modes share one shelf-capacity predicate so
+the UI cannot preview one feasibility rule and commit another. The former
+enumerates combinations of ordinary and rotated rows; the latter performs a
+bounded binary search over physical Trim height while preserving the requested
+aspect ratio. The resolved dimensions are document authority, not a hidden
+scale operation, so successful optimization always reports `scaleApplied = 1`.
+React passes the result through one validated project command that creates the
+real item IDs, remaps placements, applies geometry, and persists the matching
+Zod layout request in one history snapshot.
+
 ## Rendering boundary
 
 There is one professional rendering path:
@@ -206,8 +217,8 @@ atomic IndexedDB transaction installs any entry.
 
 ## Implementation status
 
-The strict domain, geometry, fixed-size layout, crop-mark, SVG editor,
-IndexedDB asset recovery, immutable RenderPlan, and unified JPEG/TIFF worker
+The strict domain, geometry, fixed-size and optimized fixed-product layouts,
+crop-mark, SVG editor, IndexedDB asset recovery, immutable RenderPlan, and unified JPEG/TIFF worker
 paths are implemented and covered by unit or browser tests. The current TIFF
 adapter uses an in-memory target guarded by a conservative preflight budget.
 Transactional `.imposition.zip` packages are implemented with asynchronous
@@ -215,4 +226,5 @@ fflate compression and decompression. The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG and exact-page PDF adapters are implemented. Packages and raster adapters
 still use in-memory compatibility targets; OPFS streaming targets, mixed-size
-packing, and the remaining advanced editor tools are not yet implemented.
+Guillotine/MaxRects packing and cut-plan UI, and the remaining advanced editor
+tools are not yet implemented.

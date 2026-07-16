@@ -87,6 +87,41 @@ test('coalesces direct image-content dragging without changing Trim geometry', (
   });
 });
 
+test('creates and applies an optimized layout as one undoable command', () => {
+  const store = createProjectStore(makeProject());
+  const initial = store.getState().project;
+  const result = layoutFixedSize({
+    boundsMm: { x: 3, y: 3, width: 204, height: 291 },
+    trimWidthMm: 100,
+    trimHeightMm: 148,
+    quantity: 3,
+    gapMm: 3,
+    allowRotation: true,
+    allowScaleDown: false,
+  });
+  const ids = store.getState().createOptimizedProducts(
+    {
+      trimWidthMm: 100,
+      trimHeightMm: 148,
+      quantity: 3,
+      bleedMm: 0,
+      safeMm: 5,
+      gapMm: 3,
+      allowRotation: true,
+      allowScaleDown: false,
+      assetShortagePolicy: 'cycle',
+    },
+    result,
+    'fixed-size-maximum-quantity',
+  );
+  expect(ids).toHaveLength(3);
+  expect(store.getState().project.items.map((item) => item.id)).toEqual(ids);
+  expect(store.getState().project.layoutRequest.mode).toBe('fixed-size-maximum-quantity');
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(store.getState().project).toEqual(initial);
+});
+
 test('cancels a transaction without adding history', () => {
   const store = createProjectStore(makeProject());
   const initial = findItem(store, 'item-1').trimBoxMm;

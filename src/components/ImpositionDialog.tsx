@@ -1,20 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { LayoutGrid, X } from 'lucide-react';
-import type { FixedProductCreationSpec } from '@/app/commands/project-commands';
+import type {
+  FixedProductCreationSpec,
+  OptimizedFixedLayoutMode,
+} from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import type { LayoutResult } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { LayoutPanel } from './LayoutPanel';
-import { ProductCreator } from './ProductCreator';
+import { ProductCreator, type ImpositionMode, type ImpositionWorkflowSpec } from './ProductCreator';
 
 export interface ImpositionDialogProps {
   project: ProjectDocument;
   onCreate: (spec: FixedProductCreationSpec) => void;
   onApplyLayout: (result: LayoutResult) => void;
+  onCreateOptimized: (
+    spec: FixedProductCreationSpec,
+    result: LayoutResult,
+    mode: OptimizedFixedLayoutMode,
+  ) => void;
   onClose: () => void;
 }
 
-const initialSpec = (project: ProjectDocument): FixedProductCreationSpec => {
+const initialMode = (project: ProjectDocument): ImpositionMode => {
+  const mode = project.layoutRequest.mode;
+  return mode === 'fixed-size-fixed-quantity' ||
+    mode === 'fixed-size-maximum-quantity' ||
+    mode === 'fixed-quantity-maximum-size'
+    ? mode
+    : 'fixed-size-fixed-quantity';
+};
+
+const initialSpec = (project: ProjectDocument): ImpositionWorkflowSpec => {
   const request = project.layoutRequest;
   if (request.mode === 'fixed-size-fixed-quantity') {
     return {
@@ -27,9 +44,39 @@ const initialSpec = (project: ProjectDocument): FixedProductCreationSpec => {
       allowRotation: request.allowRotation,
       allowScaleDown: request.allowScaleDown,
       assetShortagePolicy: request.assetShortagePolicy,
+      aspectRatio: request.trimWidthMm / request.trimHeightMm,
     };
   }
   const item = project.items[0];
+  if (request.mode === 'fixed-size-maximum-quantity') {
+    return {
+      trimWidthMm: request.trimWidthMm,
+      trimHeightMm: request.trimHeightMm,
+      quantity: project.items.length || 1,
+      bleedMm: item?.bleedInsetsMm.top ?? 0,
+      safeMm: item?.safeInsetsMm.top ?? 5,
+      gapMm: request.gapMm,
+      allowRotation: request.allowRotation,
+      allowScaleDown: false,
+      assetShortagePolicy: request.assetShortagePolicy,
+      aspectRatio: request.trimWidthMm / request.trimHeightMm,
+    };
+  }
+  if (request.mode === 'fixed-quantity-maximum-size') {
+    const trimHeightMm = item?.trimBoxMm.height ?? 100;
+    return {
+      trimWidthMm: trimHeightMm * request.aspectRatio,
+      trimHeightMm,
+      quantity: request.quantity,
+      bleedMm: item?.bleedInsetsMm.top ?? 0,
+      safeMm: item?.safeInsetsMm.top ?? 5,
+      gapMm: request.gapMm,
+      allowRotation: request.allowRotation,
+      allowScaleDown: false,
+      assetShortagePolicy: request.assetShortagePolicy,
+      aspectRatio: request.aspectRatio,
+    };
+  }
   return {
     trimWidthMm: item?.trimBoxMm.width ?? 100,
     trimHeightMm: item?.trimBoxMm.height ?? 148,
@@ -40,6 +87,7 @@ const initialSpec = (project: ProjectDocument): FixedProductCreationSpec => {
     allowRotation: true,
     allowScaleDown: false,
     assetShortagePolicy: 'blank',
+    aspectRatio: (item?.trimBoxMm.width ?? 100) / (item?.trimBoxMm.height ?? 148),
   };
 };
 
@@ -47,8 +95,10 @@ export function ImpositionDialog({
   project,
   onCreate,
   onApplyLayout,
+  onCreateOptimized,
   onClose,
 }: ImpositionDialogProps) {
+  const [mode, setMode] = useState<ImpositionMode>(() => initialMode(project));
   const [spec, setSpec] = useState(() => initialSpec(project));
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -82,13 +132,40 @@ export function ImpositionDialog({
           </button>
         </header>
         <div className="imposition-dialog-body">
+          <div className="imposition-mode-tabs" role="tablist" aria-label={strings.imposition.mode}>
+            {(
+              [
+                ['fixed-size-fixed-quantity', strings.imposition.modeFixed],
+                ['fixed-size-maximum-quantity', strings.imposition.modeMaximumQuantity],
+                ['fixed-quantity-maximum-size', strings.imposition.modeMaximumSize],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => setMode(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <ProductCreator
+            mode={mode}
             spec={spec}
             assetCount={project.assets.length}
             onChange={setSpec}
             onCreate={() => onCreate(spec)}
           />
-          <LayoutPanel project={project} spec={spec} onApply={onApplyLayout} />
+          <LayoutPanel
+            key={mode}
+            mode={mode}
+            project={project}
+            spec={spec}
+            onApply={onApplyLayout}
+            onCreateOptimized={onCreateOptimized}
+          />
         </div>
       </div>
     </div>
