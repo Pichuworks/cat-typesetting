@@ -132,6 +132,17 @@ test('records PPI threshold configuration as one undoable project command', () =
   expect(store.getState().project.ppiThresholds).toEqual({ high: 600, normal: 300, low: 200 });
 });
 
+test('records project renaming without changing production data', () => {
+  const project = makeProject();
+  const store = createProjectStore(project);
+  store.getState().setProjectName('Client reprint');
+  expect(store.getState().project.name).toBe('Client reprint');
+  expect(store.getState().project.items).toEqual(project.items);
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(store.getState().project.name).toBe(project.name);
+});
+
 test('creates and applies an optimized layout as one undoable command', () => {
   const store = createProjectStore(makeProject());
   const initial = store.getState().project;

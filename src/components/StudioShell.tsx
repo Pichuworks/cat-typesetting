@@ -20,6 +20,7 @@ import { ExportDialog } from './ExportDialog';
 import { GuideToolbar } from './GuideToolbar';
 import { HelpDialog } from './HelpDialog';
 import { ImpositionDialog } from './ImpositionDialog';
+import { NewProjectDialog } from './NewProjectDialog';
 import { PropertiesPanel } from './PropertiesPanel';
 import { PrintProfileDialog } from './PrintProfileDialog';
 import { SelectionArrangeToolbar } from './SelectionArrangeToolbar';
@@ -67,6 +68,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const [printProfileOpen, setPrintProfileOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
   );
@@ -179,13 +181,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onExport={() => setExportOpen(true)}
         onOpenHelp={() => setHelpOpen(true)}
         projectFileBusy={runtime.packageBusy}
-        onNewProject={() => {
-          runtime.clearRuntimeResources();
-          projectState.replaceProject(createDefaultProject());
-          workspaceState.setImageEditItemId(undefined);
-          workspaceState.selectGuide(undefined);
-          workspaceState.selectItems([]);
-        }}
+        onNewProject={() => setNewProjectOpen(true)}
         onOpenProject={(file) => void runtime.openProjectFile(file)}
         onSaveProject={saveProjectPackage}
         onSaveProjectJson={saveProjectJson}
@@ -240,6 +236,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           }
           onChangeImageCrop={(itemId, crop) => projectState.setImageCrop(itemId, crop)}
           onChangeCropMarks={(spec) => projectState.setCropMarks(spec)}
+          onChangeProjectName={(name) => projectState.setProjectName(name)}
           onChangeImpositionInsets={(insets) => projectState.setImpositionInsets(insets)}
           onEditPrintProfile={() => setPrintProfileOpen(true)}
           onBeginImageEdit={() => projectState.beginTransaction('image-placement')}
@@ -311,6 +308,20 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         />
       )}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      {newProjectOpen && (
+        <NewProjectDialog
+          initialName={strings.newProject.defaultName}
+          onCreate={(name) => {
+            runtime.clearRuntimeResources();
+            projectState.replaceProject(createDefaultProject(name));
+            workspaceState.setImageEditItemId(undefined);
+            workspaceState.selectGuide(undefined);
+            workspaceState.selectItems([]);
+            setNewProjectOpen(false);
+          }}
+          onClose={() => setNewProjectOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { InsetsMm, RectMm } from '@/domain/common';
+import { NameSchema, type InsetsMm, type RectMm } from '@/domain/common';
 import type { CropMarkSpec, LayoutResult, MixedSizeGroup } from '@/domain/layout';
 import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
 import { PpiThresholdsSchema, type PpiThresholds } from '@/domain/ppi';
@@ -46,6 +46,12 @@ export interface MixedProductCreationSpec {
   gapMm: number;
   assetShortagePolicy: 'blank' | 'cycle';
 }
+
+/** Rename a project without changing production geometry or resource references. */
+export const replaceProjectName = (project: ProjectDocument, name: string): ProjectDocument => ({
+  ...project,
+  name: NameSchema.parse(name),
+});
 
 export const effectiveFixedProductGapMm = (spec: FixedProductCreationSpec) =>
   spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;

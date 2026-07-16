@@ -33,6 +33,7 @@ export interface PropertiesPanelProps {
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
+  onChangeProjectName: (name: string) => void;
   onChangeImpositionInsets: (insets: InsetsMm) => void;
   onEditPrintProfile: () => void;
   onBeginImageEdit: () => void;
@@ -61,6 +62,7 @@ export function PropertiesPanel({
   onChangeImagePlacement,
   onChangeImageCrop,
   onChangeCropMarks,
+  onChangeProjectName,
   onChangeImpositionInsets,
   onEditPrintProfile,
   onBeginImageEdit,
@@ -125,6 +127,7 @@ export function PropertiesPanel({
         {tab === 'page' && (
           <PageProperties
             project={project}
+            onChangeProjectName={onChangeProjectName}
             onChangeCropMarks={onChangeCropMarks}
             onChangeImpositionInsets={onChangeImpositionInsets}
             onEditPrintProfile={onEditPrintProfile}
@@ -189,11 +192,13 @@ export function PropertiesPanel({
 
 function PageProperties({
   project,
+  onChangeProjectName,
   onChangeCropMarks,
   onChangeImpositionInsets,
   onEditPrintProfile,
 }: {
   project: ProjectDocument;
+  onChangeProjectName: (name: string) => void;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
   onChangeImpositionInsets: (insets: InsetsMm) => void;
   onEditPrintProfile: () => void;
@@ -203,6 +208,27 @@ function PageProperties({
   const paper = project.printProfile.paper;
   return (
     <>
+      <section className="property-section">
+        <h3>{strings.properties.project}</h3>
+        <label className="field-stack">
+          <span>{strings.properties.projectName}</span>
+          <input
+            key={`${project.id}-${project.name}`}
+            aria-label={strings.properties.projectName}
+            type="text"
+            maxLength={120}
+            defaultValue={project.name}
+            onBlur={(event) => {
+              const name = event.currentTarget.value.trim();
+              if (name.length === 0) {
+                event.currentTarget.value = project.name;
+                return;
+              }
+              onChangeProjectName(name);
+            }}
+          />
+        </label>
+      </section>
       <section className="property-section">
         <h3>{strings.properties.printCondition}</h3>
         <div className="property-profile-control">

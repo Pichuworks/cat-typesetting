@@ -9,6 +9,7 @@ const renderPanel = (project = makeProject()) => {
   const onChangeImageCrop = vi.fn();
   const onChangeCropMarks = vi.fn();
   const onChangeImpositionInsets = vi.fn();
+  const onChangeProjectName = vi.fn();
   const onEditPrintProfile = vi.fn();
   const onChangeItemRect = vi.fn();
   const onChangeItemAspectRatioLocked = vi.fn();
@@ -39,6 +40,7 @@ const renderPanel = (project = makeProject()) => {
       onChangeImageCrop={onChangeImageCrop}
       onChangeCropMarks={onChangeCropMarks}
       onChangeImpositionInsets={onChangeImpositionInsets}
+      onChangeProjectName={onChangeProjectName}
       onEditPrintProfile={onEditPrintProfile}
       onBeginImageEdit={onBeginImageEdit}
       onCommitImageEdit={onCommitImageEdit}
@@ -55,6 +57,7 @@ const renderPanel = (project = makeProject()) => {
     onChangeImageCrop,
     onChangeCropMarks,
     onChangeImpositionInsets,
+    onChangeProjectName,
     onEditPrintProfile,
     onChangeItemRect,
     onChangeItemAspectRatioLocked,
@@ -69,6 +72,20 @@ const renderPanel = (project = makeProject()) => {
     onRelinkProfile,
   };
 };
+
+test('renames the project from page properties and rejects an empty name', () => {
+  const project = makeProject();
+  const callbacks = renderPanel(project);
+  const name = screen.getByRole('textbox', { name: '项目名称' });
+  fireEvent.change(name, { target: { value: '  夏季明信片  ' } });
+  fireEvent.blur(name);
+  expect(callbacks.onChangeProjectName).toHaveBeenCalledWith('夏季明信片');
+
+  fireEvent.change(name, { target: { value: '   ' } });
+  fireEvent.blur(name);
+  expect(callbacks.onChangeProjectName).toHaveBeenCalledTimes(1);
+  expect((name as HTMLInputElement).value).toBe(project.name);
+});
 
 test('assigns and clears the selected product image through a keyboard-accessible resource list', async () => {
   const user = userEvent.setup();

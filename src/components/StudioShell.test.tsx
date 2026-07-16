@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { StudioShell } from './StudioShell';
@@ -28,6 +28,20 @@ test('exposes the primary project and import commands', () => {
     if (!(button instanceof HTMLButtonElement)) throw new Error(`${name} must be a button`);
     expect(button.disabled).toBe(false);
   }
+});
+
+test('opens a confirmation dialog before replacing the current project', async () => {
+  const user = userEvent.setup();
+  render(<StudioShell persistenceEnabled={false} />);
+  await user.click(screen.getByRole('button', { name: '新建项目' }));
+  const dialog = screen.getByRole('dialog', { name: '新建项目' });
+  expect(dialog).toBeTruthy();
+  expect(within(dialog).getByRole('textbox', { name: '项目名称' })).toHaveProperty(
+    'value',
+    '未命名拼版',
+  );
+  await user.click(screen.getByRole('button', { name: '取消' }));
+  expect(screen.queryByRole('dialog', { name: '新建项目' })).toBeNull();
 });
 
 test('opens the reusable print-condition editor from the toolbar', async () => {

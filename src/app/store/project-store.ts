@@ -51,6 +51,7 @@ import {
   replaceAssetInputProfile,
   replaceItemAsset,
   replacePpiThresholds,
+  replaceProjectName,
 } from '../commands/project-commands';
 import type { AlignmentMode, CenterAxis } from '@/editor/alignment';
 import type {
@@ -78,6 +79,7 @@ export interface ProjectStoreState {
   commitTransaction(): void;
   cancelTransaction(): void;
   updateProject(label: string, updater: ProjectUpdater): void;
+  setProjectName(name: string): void;
   moveItems(itemIds: readonly string[], dxMm: number, dyMm: number): void;
   moveImageContent(itemId: string, dxMm: number, dyMm: number): void;
   alignItems(itemIds: readonly string[], mode: AlignmentMode): void;
@@ -195,6 +197,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         set({ project: transaction.before, transaction: undefined });
       },
       updateProject: apply,
+      setProjectName: (name) =>
+        apply('project-name', (project) => replaceProjectName(project, name)),
       moveItems: (itemIds, dxMm, dyMm) =>
         apply('move-items', (project) => moveProjectItems(project, itemIds, dxMm, dyMm)),
       moveImageContent: (itemId, dxMm, dyMm) =>

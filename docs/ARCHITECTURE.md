@@ -134,6 +134,14 @@ properties and RenderPlan preflight consume the same parsed values. Threshold
 edits enter history as one snapshot and therefore travel unchanged through
 IndexedDB, lightweight JSON, and complete project packages.
 
+Project identity follows the same boundary. Renaming changes only validated
+document metadata and participates in normal history/autosave. New Project is
+an explicit replacement operation rather than an undoable edit: the UI first
+collects and validates a name, then confirmation creates a fresh document ID,
+clears runtime Object URLs and workspace selection, and replaces history as one
+new recovery root. Cancelling the dialog performs no document or resource
+mutation.
+
 `CropMarkSpec` remains serializable project state and is changed through the
 same validated command/history path as other production geometry. The current
 generator implements automatic/shared-grid and per-item strategies plus

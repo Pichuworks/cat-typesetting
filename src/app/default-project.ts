@@ -4,11 +4,11 @@ import { DEFAULT_PPI_THRESHOLDS } from '@/domain/ppi';
 import { getFactoryPrintProfile } from '@/presets';
 
 /** Create the validated local document shown when no autosave is available. */
-export const createDefaultProject = (): ProjectDocument =>
+export const createDefaultProject = (name = '未命名拼版'): ProjectDocument =>
   ProjectDocumentSchema.parse({
     schemaVersion: 1,
     id: crypto.randomUUID(),
-    name: '未命名拼版',
+    name,
     printProfile: getFactoryPrintProfile('epson-p708-a4-example'),
     impositionInsetsMm: { top: 0, right: 0, bottom: 0, left: 0 },
     assets: [],

@@ -222,6 +222,11 @@ project before mutation, resolves referenced Blobs against IndexedDB, preserves
 placement geometry, and exposes absent images as relinkable resources. Browser
 coverage proves the cross-storage relink workflow, while `Ctrl/Cmd+S` remains
 the complete-package shortcut.
+Project naming is now a validated undoable document command used by package and
+export filenames. New Project opens a focused confirmation dialog with an
+explicit name and replacement warning; cancel is non-mutating, while confirm
+creates a fresh project ID, clears runtime previews and workspace selection,
+resets history, and is covered through autosave/reload browser behavior.
 The export properties now expose linked and missing ICC resources. Exact ICC
 relinking validates binary length, header signature, colour space, and SHA-256,
 writes the Blob before one undoable descriptor replacement, and persists across
