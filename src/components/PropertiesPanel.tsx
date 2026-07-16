@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Cpu, Info, X } from 'lucide-react';
+import { ChevronDown, Cpu, Info, RotateCw, X } from 'lucide-react';
 import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
@@ -19,6 +19,8 @@ export interface PropertiesPanelProps {
   project: ProjectDocument;
   selectedItem?: ProductItem;
   onChangeItemRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
+  onChangeItemAspectRatioLocked: (itemId: string, locked: boolean) => void;
+  onRotateItem: (itemId: string) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onBeginImageEdit: () => void;
@@ -32,6 +34,8 @@ export function PropertiesPanel({
   project,
   selectedItem,
   onChangeItemRect,
+  onChangeItemAspectRatioLocked,
+  onRotateItem,
   onChangeImagePlacement,
   onChangeImageCrop,
   onBeginImageEdit,
@@ -101,6 +105,8 @@ export function PropertiesPanel({
               project={project}
               item={selectedItem}
               onChangeRect={onChangeItemRect}
+              onChangeAspectRatioLocked={onChangeItemAspectRatioLocked}
+              onRotate={onRotateItem}
               onChangeImagePlacement={onChangeImagePlacement}
               onChangeImageCrop={onChangeImageCrop}
               onBeginImageEdit={onBeginImageEdit}
@@ -195,6 +201,8 @@ function ItemProperties({
   project,
   item,
   onChangeRect,
+  onChangeAspectRatioLocked,
+  onRotate,
   onChangeImagePlacement,
   onChangeImageCrop,
   onBeginImageEdit,
@@ -203,6 +211,8 @@ function ItemProperties({
   project: ProjectDocument;
   item: ProductItem;
   onChangeRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
+  onChangeAspectRatioLocked: (itemId: string, locked: boolean) => void;
+  onRotate: (itemId: string) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onBeginImageEdit: () => void;
@@ -215,6 +225,15 @@ function ItemProperties({
     ['height', strings.properties.height],
   ] as const;
   const placement = item.placement;
+  const changeRectField = (field: (typeof fields)[number][0], value: number) => {
+    const next = { ...item.trimBoxMm, [field]: value };
+    if (item.aspectRatioLocked && (field === 'width' || field === 'height')) {
+      const ratio = item.trimBoxMm.width / item.trimBoxMm.height;
+      if (field === 'width') next.height = value / ratio;
+      else next.width = value * ratio;
+    }
+    onChangeRect(item, next);
+  };
   const asset = project.assets.find((candidate) => candidate.id === placement?.assetId);
   const metrics = resolveImageMetrics(project, item, asset);
   const resolved = metrics.resolved;
@@ -256,7 +275,7 @@ function ItemProperties({
                   onBlur={(event) => {
                     const value = event.currentTarget.valueAsNumber;
                     if (Number.isFinite(value) && (field === 'x' || field === 'y' || value > 0)) {
-                      onChangeRect(item, { ...item.trimBoxMm, [field]: value });
+                      changeRectField(field, value);
                     }
                   }}
                 />
@@ -264,6 +283,26 @@ function ItemProperties({
               </span>
             </label>
           ))}
+        </div>
+        <div className="item-geometry-actions">
+          <label>
+            <input
+              type="checkbox"
+              checked={item.aspectRatioLocked}
+              onChange={(event) => onChangeAspectRatioLocked(item.id, event.currentTarget.checked)}
+            />
+            {strings.properties.aspectRatioLocked}
+          </label>
+          <button
+            type="button"
+            disabled={item.locked}
+            aria-label={strings.properties.rotateProduct}
+            title={strings.properties.rotateProduct}
+            onClick={() => onRotate(item.id)}
+          >
+            <RotateCw size={14} />
+            {strings.properties.rotateProduct}
+          </button>
         </div>
         <DataField label={strings.properties.locked} value={item.locked ? '是' : '否'} />
       </section>

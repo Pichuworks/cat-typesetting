@@ -77,6 +77,18 @@ test('caps validated project snapshots at the history limit', () => {
 });
 
 describe('undoable project commands', () => {
+  test('records an aspect-ratio lock change as an undoable project command', () => {
+    const store = createProjectStore(makeProject());
+    expect(findItem(store, 'item-1').aspectRatioLocked).toBe(true);
+
+    store.getState().setItemAspectRatioLocked('item-1', false);
+    expect(findItem(store, 'item-1').aspectRatioLocked).toBe(false);
+    expect(store.getState().history.past).toHaveLength(1);
+
+    store.getState().undo();
+    expect(findItem(store, 'item-1').aspectRatioLocked).toBe(true);
+  });
+
   test('adds asset metadata and its ICC profile in one undoable history entry', () => {
     const store = createProjectStore(makeProject());
     const initial = store.getState().project;

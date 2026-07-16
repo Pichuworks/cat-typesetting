@@ -133,6 +133,10 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onChangeItemRect={(item, next) => {
             if (!item.locked) projectState.setItemRect(item.id, next);
           }}
+          onChangeItemAspectRatioLocked={(itemId, locked) =>
+            projectState.setItemAspectRatioLocked(itemId, locked)
+          }
+          onRotateItem={(itemId) => projectState.rotateItems([itemId])}
           onChangeImagePlacement={(itemId, patch) =>
             projectState.setImagePlacementControls(itemId, patch)
           }

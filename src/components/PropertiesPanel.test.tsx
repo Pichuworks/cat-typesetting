@@ -7,6 +7,9 @@ import { PropertiesPanel } from './PropertiesPanel';
 const renderPanel = (project = makeProject()) => {
   const onChangeImagePlacement = vi.fn();
   const onChangeImageCrop = vi.fn();
+  const onChangeItemRect = vi.fn();
+  const onChangeItemAspectRatioLocked = vi.fn();
+  const onRotateItem = vi.fn();
   const onBeginImageEdit = vi.fn();
   const onCommitImageEdit = vi.fn();
   render(
@@ -15,7 +18,9 @@ const renderPanel = (project = makeProject()) => {
       drawer={false}
       project={project}
       selectedItem={project.items[0]!}
-      onChangeItemRect={vi.fn()}
+      onChangeItemRect={onChangeItemRect}
+      onChangeItemAspectRatioLocked={onChangeItemAspectRatioLocked}
+      onRotateItem={onRotateItem}
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
       onBeginImageEdit={onBeginImageEdit}
@@ -26,10 +31,35 @@ const renderPanel = (project = makeProject()) => {
   return {
     onChangeImagePlacement,
     onChangeImageCrop,
+    onChangeItemRect,
+    onChangeItemAspectRatioLocked,
+    onRotateItem,
     onBeginImageEdit,
     onCommitImageEdit,
   };
 };
+
+test('locks product aspect ratio during numeric resize and exposes product rotation', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  const item = project.items[0]!;
+  const callbacks = renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  const width = screen.getByRole('spinbutton', { name: '宽度' });
+  fireEvent.change(width, { target: { value: '120' } });
+  fireEvent.blur(width);
+  expect(callbacks.onChangeItemRect).toHaveBeenCalledWith(item, {
+    ...item.trimBoxMm,
+    width: 120,
+    height: (120 * item.trimBoxMm.height) / item.trimBoxMm.width,
+  });
+
+  await user.click(screen.getByRole('checkbox', { name: '锁定宽高比' }));
+  expect(callbacks.onChangeItemAspectRatioLocked).toHaveBeenCalledWith(item.id, false);
+  await user.click(screen.getByRole('button', { name: '成品旋转 90°' }));
+  expect(callbacks.onRotateItem).toHaveBeenCalledWith(item.id);
+});
 
 test('edits image fit and bleed independently from product geometry', async () => {
   const user = userEvent.setup();

@@ -61,7 +61,10 @@ The central workspace now renders Paper, quality, Printable, Imposition,
 Bleed, Trim, Safe and shared crop-mark layers as independent SVG geometry
 derived from the validated millimetre document. A starter 100 x 148 mm product
 can be selected and dragged in one undoable transaction, nudged by 0.1 mm (or
-1 mm with Shift), deleted, and edited numerically. The properties and status
+1 mm with Shift), deleted, and edited numerically. Product width/height edits
+can preserve the stored aspect ratio, the ratio lock is an undoable project
+setting, and a product can be rotated by 90 degrees without conflating product
+geometry with image-content controls. The properties and status
 surfaces read the same live Zustand project state, including exact output
 pixels and raw-memory estimates. Locked products reject destructive geometry
 commands.

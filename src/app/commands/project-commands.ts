@@ -160,6 +160,15 @@ export const rotateProjectItems = (
   };
 };
 
+export const setProjectItemAspectRatioLocked = (
+  project: ProjectDocument,
+  itemId: string,
+  aspectRatioLocked: boolean,
+): ProjectDocument => ({
+  ...project,
+  items: project.items.map((item) => (item.id === itemId ? { ...item, aspectRatioLocked } : item)),
+});
+
 export const addProjectItem = (project: ProjectDocument, item: ProductItem): ProjectDocument => ({
   ...project,
   items: [...project.items, item],

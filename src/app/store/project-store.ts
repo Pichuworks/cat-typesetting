@@ -22,6 +22,7 @@ import {
   resizeProjectItem,
   setProjectItemRect,
   rotateProjectItems,
+  setProjectItemAspectRatioLocked,
   updateItemBleed,
   updateImageCrop,
   updateImagePlacementControls,
@@ -55,6 +56,7 @@ export interface ProjectStoreState {
   resizeItem(itemId: string, size: { width: number; height: number }): void;
   setItemRect(itemId: string, rect: { x: number; y: number; width: number; height: number }): void;
   rotateItems(itemIds: readonly string[]): void;
+  setItemAspectRatioLocked(itemId: string, locked: boolean): void;
   addItem(item: ProductItem): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
@@ -150,6 +152,10 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('item-geometry', (project) => setProjectItemRect(project, itemId, rect)),
       rotateItems: (itemIds) =>
         apply('rotate-items', (project) => rotateProjectItems(project, itemIds)),
+      setItemAspectRatioLocked: (itemId, locked) =>
+        apply('aspect-ratio-lock', (project) =>
+          setProjectItemAspectRatioLocked(project, itemId, locked),
+        ),
       addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),
       addAsset: (asset, profile) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),

@@ -78,6 +78,8 @@ export const zhCN = {
     height: '高度',
     millimetres: 'mm',
     locked: '锁定成品',
+    aspectRatioLocked: '锁定宽高比',
+    rotateProduct: '成品旋转 90°',
     imagePlacement: '图片内容',
     fitMode: '适配方式',
     fitContain: '完整显示（允许留白）',

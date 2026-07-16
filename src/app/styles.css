@@ -902,6 +902,41 @@ select:focus-visible {
   font-size: 8px;
 }
 
+.item-geometry-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.item-geometry-actions label,
+.item-geometry-actions button {
+  display: inline-flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 9px;
+}
+
+.item-geometry-actions label input {
+  accent-color: var(--berry);
+}
+
+.item-geometry-actions button {
+  padding: 0 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.item-geometry-actions button:disabled {
+  color: var(--subtle);
+  cursor: not-allowed;
+}
+
 .image-controls {
   display: grid;
   gap: 10px;
