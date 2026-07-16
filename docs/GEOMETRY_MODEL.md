@@ -123,6 +123,14 @@ automatically mirrored. It selects an independently defined/measured profile.
 Calibration translation and scale-error correction are separate transforms and
 must never be folded into hard printer margins.
 
+The print-condition editor exposes the mechanical names as the editable
+authority and displays page-relative top/right/bottom/left values only as a
+derived preview. Changing orientation or feed edge therefore remaps the same
+mechanical measurements; it does not rewrite or rotate the stored inset
+values. A factory profile becomes a new user profile on first edit, and an
+explicit measured save records that the example warning has been resolved for
+that exact media/feed/duplex/borderless condition.
+
 After mapping, for Paper Box `(0, 0, paperWidth, paperHeight)`:
 
 ```text

@@ -25,6 +25,7 @@ interface ToolbarProps {
   onUndo: () => void;
   onRedo: () => void;
   onOpenLayout: () => void;
+  onOpenPrintProfile: () => void;
   onToggleAssets: () => void;
   onToggleProperties: () => void;
   onExport: () => void;
@@ -65,6 +66,7 @@ export function Toolbar({
   onUndo,
   onRedo,
   onOpenLayout,
+  onOpenPrintProfile,
   onToggleAssets,
   onToggleProperties,
   onExport,
@@ -141,7 +143,7 @@ export function Toolbar({
       </div>
       <span className="toolbar-divider" aria-hidden="true" />
       <div className="toolbar-group toolbar-group--commands">
-        <button className="command-button" type="button">
+        <button className="command-button" type="button" onClick={onOpenPrintProfile}>
           <Printer size={16} />
           {strings.toolbar.printCondition}
         </button>

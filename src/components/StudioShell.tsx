@@ -13,6 +13,7 @@ import { AssetPanel } from './AssetPanel';
 import { ExportDialog } from './ExportDialog';
 import { ImpositionDialog } from './ImpositionDialog';
 import { PropertiesPanel } from './PropertiesPanel';
+import { PrintProfileDialog } from './PrintProfileDialog';
 import { StatusBar } from './StatusBar';
 import { Toolbar } from './Toolbar';
 
@@ -38,6 +39,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
   const [impositionOpen, setImpositionOpen] = useState(false);
+  const [printProfileOpen, setPrintProfileOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
@@ -89,6 +91,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onUndo={() => projectState.undo()}
         onRedo={() => projectState.redo()}
         onOpenLayout={() => setImpositionOpen(true)}
+        onOpenPrintProfile={() => setPrintProfileOpen(true)}
         onToggleAssets={() => setAssetPanelOpen((open) => !open)}
         onToggleProperties={() => setPropertiesPanelOpen((open) => !open)}
         onExport={() => setExportOpen(true)}
@@ -157,6 +160,14 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             workspaceState.selectItems(result.placements.map((placement) => placement.itemId));
           }}
           onClose={() => setImpositionOpen(false)}
+        />
+      )}
+      {printProfileOpen && (
+        <PrintProfileDialog
+          currentProfile={projectState.project.printProfile}
+          persistenceEnabled={persistenceEnabled}
+          onApply={(profile) => projectState.setPrintProfile(profile)}
+          onClose={() => setPrintProfileOpen(false)}
         />
       )}
       {exportOpen && (

@@ -48,6 +48,15 @@ asset library, physical page workspace, page/item/export properties, and
 responsive side drawers. User-facing copy is centralized in the Simplified
 Chinese locale module. The existing 16-bit TIFF and ICC browser proof remains
 available from the properties panel.
+The paper and print-condition command now opens a complete profile editor.
+Factory examples remain immutable; the first edit creates a user-owned copy.
+Users can edit paper/feed conditions, feed-relative hard and quality margins,
+page-relative safety margins, calibration, downstream workflow, and output
+recipe while seeing the derived page margins and Printable Box. User-created
+and explicitly measured profiles are validated and stored in a separate
+IndexedDB library, with strict JSON import/export. Saving a measured profile
+also applies it to the project, where normal project autosave preserves the
+selection across reloads.
 The central workspace now renders Paper, quality, Printable, Imposition,
 Bleed, Trim, Safe and shared crop-mark layers as independent SVG geometry
 derived from the validated millimetre document. A starter 100 x 148 mm product
@@ -139,8 +148,9 @@ npm run build
 npm run preview
 ```
 
-`npm run test:e2e` runs local asset recovery, professional JPEG/TIFF export,
-and the browser imaging capability proof. Install the
+`npm run test:e2e` runs local asset recovery, reusable print-profile recovery,
+project-package recovery, professional JPEG/PNG/TIFF/PDF export, and the
+browser imaging capability proof. Install the
 Playwright Chromium runtime once with `npx playwright install chromium`. A
 locally installed Chromium channel can be selected without changing source,
 for example in PowerShell:

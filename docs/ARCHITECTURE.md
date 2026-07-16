@@ -78,6 +78,15 @@ asset and ICC blobs. Restoration loads and validates the project first, then
 resolves resources; a missing resource becomes an explicit relink state rather
 than a partially valid runtime object.
 
+Reusable print-condition profiles have their own `printProfiles` object store.
+Only `user-created` and `measured` profiles may be written there; immutable
+`factory-preset` records are recreated from versioned application presets and
+cannot be shadowed by local writes. Profile JSON import and export cross the
+same strict Zod validation boundary as project loading. Applying a profile
+copies the validated value into `ProjectDocument`, so project autosave and a
+portable package remain self-contained even if the reusable library is later
+deleted.
+
 ## Editor and history boundary
 
 The SVG editor derives a view from Paper-global millimetres and maps pointer
@@ -154,6 +163,8 @@ IndexedDB asset recovery, immutable RenderPlan, and unified JPEG/TIFF worker
 paths are implemented and covered by unit or browser tests. The current TIFF
 adapter uses an in-memory target guarded by a conservative preflight budget.
 Transactional `.imposition.zip` packages are implemented with asynchronous
-fflate compression and decompression. They still use an in-memory compatibility
-target; OPFS streaming targets, PNG/PDF adapters, mixed-size packing, and the
-remaining advanced editor tools are not yet implemented.
+fflate compression and decompression. The print-condition editor persists
+reusable user/measured profiles independently of the project. Verified 16-bit
+PNG and exact-page PDF adapters are implemented. Packages and raster adapters
+still use in-memory compatibility targets; OPFS streaming targets, mixed-size
+packing, and the remaining advanced editor tools are not yet implemented.
