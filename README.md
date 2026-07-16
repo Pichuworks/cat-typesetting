@@ -58,6 +58,12 @@ asset library, physical page workspace, page/item/export properties, and
 responsive side drawers. User-facing copy is centralized in the Simplified
 Chinese locale module. The existing 16-bit TIFF and ICC browser proof remains
 available from the properties panel.
+The toolbar help command now opens a compact, responsive print reference with
+the verified workflow, keyboard operations, supported import/export formats,
+the float XYZ D50 to RGB ICC raster path, the current PDF colour boundary, and
+complete local project-package behavior. It supports Escape and backdrop
+closing, focuses the close command on entry, and remains inside a 360 x 800 px
+viewport.
 The paper and print-condition command now opens a complete profile editor.
 Factory examples remain immutable; the first edit creates a user-owned copy.
 Users can edit paper/feed conditions, feed-relative hard and quality margins,

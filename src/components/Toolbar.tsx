@@ -30,6 +30,7 @@ interface ToolbarProps {
   onToggleAssets: () => void;
   onToggleProperties: () => void;
   onExport: () => void;
+  onOpenHelp: () => void;
   onNewProject: () => void;
   onOpenProject: (file: File) => void;
   onSaveProject: () => void;
@@ -72,6 +73,7 @@ export function Toolbar({
   onToggleAssets,
   onToggleProperties,
   onExport,
+  onOpenHelp,
   onNewProject,
   onOpenProject,
   onSaveProject,
@@ -191,7 +193,7 @@ export function Toolbar({
         <Download size={16} />
         {strings.toolbar.export}
       </button>
-      <IconButton label={strings.toolbar.help}>
+      <IconButton label={strings.toolbar.help} onClick={onOpenHelp}>
         <HelpCircle size={18} />
       </IconButton>
     </div>

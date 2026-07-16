@@ -17,6 +17,7 @@ import { getPaperBoxMm } from '@/geometry/boxes';
 import { AssetPanel } from './AssetPanel';
 import { ExportDialog } from './ExportDialog';
 import { GuideToolbar } from './GuideToolbar';
+import { HelpDialog } from './HelpDialog';
 import { ImpositionDialog } from './ImpositionDialog';
 import { PropertiesPanel } from './PropertiesPanel';
 import { PrintProfileDialog } from './PrintProfileDialog';
@@ -49,6 +50,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const [impositionOpen, setImpositionOpen] = useState(false);
   const [printProfileOpen, setPrintProfileOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
   );
@@ -132,6 +134,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         onToggleAssets={() => setAssetPanelOpen((open) => !open)}
         onToggleProperties={() => setPropertiesPanelOpen((open) => !open)}
         onExport={() => setExportOpen(true)}
+        onOpenHelp={() => setHelpOpen(true)}
         projectFileBusy={runtime.packageBusy}
         onNewProject={() => {
           runtime.clearRuntimeResources();
@@ -249,6 +252,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onClose={() => setExportOpen(false)}
         />
       )}
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }

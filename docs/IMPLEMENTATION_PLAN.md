@@ -70,6 +70,12 @@ project toolbar, resource library, physical page workspace, property tabs,
 light title/status surfaces, centralized Simplified Chinese copy, and inert
 off-canvas drawers below 900 px. The professional imaging proof remains
 available as an expandable property tool rather than occupying the editor.
+The former no-op help icon now opens an accessible, responsive print reference.
+Its centralized Chinese copy records the actual workflow and format support,
+distinguishes the colour-managed 16-bit raster path from the current 8-bit
+sRGB PDF boundary, and explains complete local project packages without
+claiming unsupported OutputIntent behavior. Component and narrow-viewport
+browser tests cover open, focus-safe close, Escape, and containment.
 The workspace now renders Paper, quality, Printable, Imposition, Bleed, Trim,
 Safe, selection, and shared crop marks as independent SVG groups from live
 project data. Pointer coordinates map through a reversible CSS-to-millimetre

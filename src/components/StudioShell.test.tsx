@@ -41,6 +41,20 @@ test('opens the same print-condition editor from page properties', async () => {
   expect(screen.getByRole('combobox', { name: '配置库' })).toBeTruthy();
 });
 
+test('opens the print reference from the toolbar and closes it with Escape', async () => {
+  const user = userEvent.setup();
+  render(<StudioShell persistenceEnabled={false} />);
+
+  const helpButton = screen.getByRole('button', { name: '帮助' });
+  await user.click(helpButton);
+  expect(screen.getByRole('dialog', { name: '印前参考' })).toBeTruthy();
+  expect(screen.getByText(/16-bit RGB TIFF/)).toBeTruthy();
+
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog', { name: '印前参考' })).toBeNull();
+  expect(document.activeElement).toBe(helpButton);
+});
+
 test('fits the complete paper to the measured canvas viewport', async () => {
   const user = userEvent.setup();
   const { container } = render(<StudioShell persistenceEnabled={false} />);
