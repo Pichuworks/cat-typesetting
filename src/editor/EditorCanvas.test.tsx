@@ -7,6 +7,7 @@ import { EditorCanvas, type EditorCanvasProps } from './EditorCanvas';
 
 const callbacks = () => ({
   onSelect: vi.fn(),
+  onGuideSelect: vi.fn(),
   onBeginMove: vi.fn(),
   onMove: vi.fn(),
   onCommitMove: vi.fn(),
@@ -15,6 +16,11 @@ const callbacks = () => ({
   onResize: vi.fn<(itemId: string, rect: ProductItem['trimBoxMm']) => void>(),
   onCommitResize: vi.fn(),
   onCancelResize: vi.fn(),
+  onBeginGuideMove: vi.fn(),
+  onMoveGuide: vi.fn(),
+  onCommitGuideMove: vi.fn(),
+  onCancelGuideMove: vi.fn(),
+  onDeleteGuide: vi.fn(),
   onImageEditItemChange: vi.fn(),
   onBeginImageMove: vi.fn(),
   onMoveImage: vi.fn(),
@@ -36,8 +42,9 @@ const renderCanvas = (overrides: Partial<EditorCanvasProps> = {}) => {
       snapEnabled={false}
       nudgeStepMm={0.1}
       imageEditItemId={undefined}
-      layers={{ trim: true, bleed: true, safe: true, marks: true }}
+      layers={{ trim: true, bleed: true, safe: true, marks: true, guides: true }}
       selectedItemIds={[project.items[0]!.id]}
+      selectedGuideId={undefined}
       {...handlers}
       {...overrides}
     />,
@@ -202,6 +209,62 @@ test('snaps a dragged Trim edge to Printable Box and clears the guide on commit'
   fireEvent.pointerUp(canvas, { pointerId: 12 });
   expect(screen.queryByTestId('snap-guides')).toBeNull();
   expect(handlers.onCommitMove).toHaveBeenCalledOnce();
+});
+
+test('drags, nudges, and deletes a selected persistent guide', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = createDefaultProject();
+  project.guidesMm = [{ id: 'guide-1', axis: 'vertical', positionMm: 40, locked: false }];
+  const { handlers } = renderCanvas({
+    project,
+    selectedItemIds: [],
+    selectedGuideId: 'guide-1',
+  });
+  const guide = screen.getByRole('button', { name: '垂直辅助线 40.00 mm' });
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(guide, { pointerId: 31, clientX: 40, clientY: 50 });
+  fireEvent.pointerMove(canvas, { pointerId: 31, clientX: 50, clientY: 50 });
+  fireEvent.pointerUp(canvas, { pointerId: 31 });
+  expect(handlers.onBeginGuideMove).toHaveBeenCalledOnce();
+  expect(handlers.onMoveGuide).toHaveBeenCalledWith('guide-1', 50);
+  expect(handlers.onCommitGuideMove).toHaveBeenCalledOnce();
+
+  fireEvent.keyDown(canvas, { key: 'ArrowRight' });
+  expect(handlers.onMoveGuide).toHaveBeenLastCalledWith('guide-1', 40.1);
+  fireEvent.keyDown(canvas, { key: 'Delete' });
+  expect(handlers.onDeleteGuide).toHaveBeenCalledWith('guide-1');
+  expect(handlers.onGuideSelect).toHaveBeenLastCalledWith(undefined);
+});
+
+test('selects but does not mutate a locked persistent guide', () => {
+  const project = createDefaultProject();
+  project.guidesMm = [{ id: 'guide-locked', axis: 'horizontal', positionMm: 80, locked: true }];
+  const { handlers } = renderCanvas({
+    project,
+    selectedItemIds: [],
+    selectedGuideId: 'guide-locked',
+  });
+  const guide = screen.getByRole('button', { name: '水平辅助线 80.00 mm' });
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(guide, { pointerId: 32, clientX: 30, clientY: 80 });
+  expect(handlers.onGuideSelect).toHaveBeenCalledWith('guide-locked');
+  expect(handlers.onBeginGuideMove).not.toHaveBeenCalled();
+  fireEvent.keyDown(canvas, { key: 'ArrowDown' });
+  fireEvent.keyDown(canvas, { key: 'Delete' });
+  expect(handlers.onMoveGuide).not.toHaveBeenCalled();
+  expect(handlers.onDeleteGuide).not.toHaveBeenCalled();
 });
 
 test('resizes a selected product from a corner in one aspect-locked transaction', () => {

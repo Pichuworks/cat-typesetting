@@ -141,6 +141,14 @@ aspect-constrained Trim edge actually reaches that axis. Snap enablement and
 keyboard nudge size are workspace state, outside project serialization and
 history.
 
+User-authored guides are different from those transient snap indicators. Each
+persistent guide is validated project data with a Paper-global axis and
+millimetre position, so it survives package/IndexedDB serialization and joins
+project history. The selected guide and guide-layer visibility remain
+workspace-only state. Locked guides reject move/delete commands but continue
+to act as snap candidates; paper changes clamp guide positions to the new Paper
+Box rather than converting them through screen pixels.
+
 Direct image-content editing is also split across this boundary. The active
 item ID and content-edit overlay are workspace-only state. Double-click enters
 the mode; pointer movement issues incremental Paper-space millimetre deltas to

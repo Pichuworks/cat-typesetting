@@ -90,8 +90,18 @@ export const createProjectSnapCandidates = (
     ...project.items.filter((item) => !excluded.has(item.id)).map((item) => item.trimBoxMm),
   ];
   return {
-    xCandidatesMm: uniqueSorted(rects.flatMap((rect) => rectAxes(rect).x)),
-    yCandidatesMm: uniqueSorted(rects.flatMap((rect) => rectAxes(rect).y)),
+    xCandidatesMm: uniqueSorted([
+      ...rects.flatMap((rect) => rectAxes(rect).x),
+      ...project.guidesMm
+        .filter((guide) => guide.axis === 'vertical')
+        .map((guide) => guide.positionMm),
+    ]),
+    yCandidatesMm: uniqueSorted([
+      ...rects.flatMap((rect) => rectAxes(rect).y),
+      ...project.guidesMm
+        .filter((guide) => guide.axis === 'horizontal')
+        .map((guide) => guide.positionMm),
+    ]),
   };
 };
 

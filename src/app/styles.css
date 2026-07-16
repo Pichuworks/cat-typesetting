@@ -493,9 +493,15 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 0 12px;
   background: #f7f9fa;
   border-bottom: 1px solid var(--line);
+}
+
+.canvas-toolbar::-webkit-scrollbar {
+  display: none;
 }
 
 .canvas-page-summary {
@@ -544,6 +550,68 @@ select:focus-visible {
   height: 18px;
   margin: 0 2px;
   background: var(--line-strong);
+}
+
+.guide-toolbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.guide-toolbar button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.guide-toolbar button:hover:not(:disabled) {
+  color: var(--berry-dark);
+  background: var(--berry-soft);
+  border-color: #e7b9c7;
+}
+
+.guide-toolbar button:disabled {
+  color: #a7b0b6;
+}
+
+.guide-toolbar-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--line-strong);
+}
+
+.guide-position-control {
+  display: grid;
+  grid-template-columns: auto 52px auto;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.guide-position-control input {
+  width: 52px;
+  height: 23px;
+  padding: 0 4px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  font-family: var(--numeric);
+  font-size: 9px;
 }
 
 .canvas-toolbar strong {
@@ -788,6 +856,43 @@ select:focus-visible {
   stroke-dasharray: 3 1.5;
   pointer-events: none;
   vector-effect: non-scaling-stroke;
+}
+
+.project-guide-line {
+  stroke: #b44868;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 1;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.project-guide-hit {
+  stroke: transparent;
+  stroke-width: 8;
+  pointer-events: stroke;
+  vector-effect: non-scaling-stroke;
+}
+
+.project-guide[data-axis='vertical'] {
+  cursor: col-resize;
+}
+
+.project-guide[data-axis='horizontal'] {
+  cursor: row-resize;
+}
+
+.project-guide[data-selected='true'] .project-guide-line {
+  stroke: #238ba0;
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+.project-guide[data-locked='true'] {
+  cursor: not-allowed;
+}
+
+.project-guide[data-locked='true'] .project-guide-line {
+  stroke-dasharray: 1 1;
 }
 
 .marquee-selection {
@@ -2240,7 +2345,7 @@ select:focus-visible {
   .toolbar-group--commands,
   .toolbar-divider,
   .zoom-control button:last-child,
-  .canvas-toolbar > div:first-child span,
+  .canvas-page-summary span,
   .layer-toggles label:nth-child(2),
   .layer-toggles label:nth-child(3),
   .layer-toggles label:nth-child(4) {
@@ -2249,6 +2354,14 @@ select:focus-visible {
 
   .canvas-nudge-control {
     display: none !important;
+  }
+
+  .guide-position-control {
+    grid-template-columns: 52px auto;
+  }
+
+  .guide-position-control > span:first-child {
+    display: none;
   }
 
   .paper-stage {
@@ -2263,6 +2376,16 @@ select:focus-visible {
 
   .studio-statusbar > span {
     padding: 0 7px;
+  }
+}
+
+@media (max-width: 1320px) and (min-width: 651px) {
+  .canvas-toolbar {
+    gap: 10px;
+  }
+
+  .canvas-page-summary span {
+    display: none;
   }
 }
 

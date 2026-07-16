@@ -35,6 +35,10 @@ test('leaves an axis unchanged when every candidate is outside tolerance', () =>
 
 test('collects unique page, printable, imposition, and other-product axes', () => {
   const project = makeProject();
+  project.guidesMm = [
+    { id: 'guide-x', axis: 'vertical', positionMm: 42.25, locked: false },
+    { id: 'guide-y', axis: 'horizontal', positionMm: 86.5, locked: true },
+  ];
   project.items.push({
     ...project.items[0]!,
     id: 'item-2',
@@ -42,10 +46,10 @@ test('collects unique page, printable, imposition, and other-product axes', () =
   });
   const candidates = createProjectSnapCandidates(project, ['item-1']);
   expect(candidates.xCandidatesMm).toEqual(
-    expect.arrayContaining([0, 3, 10, 30, 50, 105, 207, 210]),
+    expect.arrayContaining([0, 3, 10, 30, 42.25, 50, 105, 207, 210]),
   );
   expect(candidates.yCandidatesMm).toEqual(
-    expect.arrayContaining([0, 3, 20, 50, 80, 148.5, 294, 297]),
+    expect.arrayContaining([0, 3, 20, 50, 80, 86.5, 148.5, 294, 297]),
   );
   expect(candidates.xCandidatesMm).toEqual([...new Set(candidates.xCandidatesMm)]);
 });

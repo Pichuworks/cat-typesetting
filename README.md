@@ -96,6 +96,12 @@ scale, transient full-paper guide lines show the chosen axes, and Alt bypasses
 snapping for the active movement. Snapping can be disabled from the canvas
 toolbar. The keyboard nudge step is workspace-configurable, defaults to
 0.1 mm, and Shift applies exactly ten times that value.
+Paper-space persistent guides can now be added vertically or horizontally,
+positioned by pointer or exact millimetre input, locked, hidden, and deleted.
+Guide changes participate in project undo/redo and IndexedDB recovery, while a
+complete drag or numeric edit produces one history entry. Product move and
+resize snapping includes unlocked and locked project guides without changing
+Trim, Bleed, Safe, or crop-mark geometry.
 Double-clicking a placed image now enters a direct image-content mode. Dragging
 updates only the placement's millimetre offsets in one undoable transaction;
 Trim, Bleed, Safe, and crop-mark geometry remain fixed. The editor shows a
@@ -158,9 +164,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-User-authored persistent guides and OPFS streaming targets remain in
-development and must not be treated as implemented yet. Exhaustive mixed-size
-search and non-common-cut channel planning remain later algorithm upgrades.
+OPFS streaming targets remain in development and must not be treated as
+implemented yet. Exhaustive mixed-size search and non-common-cut channel
+planning remain later algorithm upgrades.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

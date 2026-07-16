@@ -105,6 +105,7 @@ export const makeProject = (): ProjectDocument => ({
     bottom: 0,
     left: 0,
   },
+  guidesMm: [],
   assets: [
     {
       id: 'asset-1',

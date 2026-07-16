@@ -110,6 +110,18 @@ export const ProductItemSchema = z
 
 export type ProductItem = z.infer<typeof ProductItemSchema>;
 
+export const GuideSpecSchema = z
+  .object({
+    id: IdSchema,
+    axis: z.enum(['horizontal', 'vertical']),
+    positionMm: MmSchema,
+    locked: z.boolean(),
+  })
+  .strict();
+
+/** Persistent Paper-global alignment guide expressed in millimetres. */
+export type GuideSpec = z.infer<typeof GuideSpecSchema>;
+
 const IccProfileResourceFields = {
   id: IdSchema,
   name: NameSchema,
@@ -139,7 +151,7 @@ export type IccProfileResource = z.infer<typeof IccProfileResourceSchema>;
 
 const addDuplicateIssues = (
   values: readonly string[],
-  collection: 'assets' | 'profiles' | 'items',
+  collection: 'assets' | 'profiles' | 'items' | 'guidesMm',
   field: 'id' | 'sha256',
   context: z.RefinementCtx,
 ) => {
@@ -163,6 +175,7 @@ export const ProjectDocumentSchema = z
     name: NameSchema,
     printProfile: PrintConditionProfileSchema,
     impositionInsetsMm: InsetsMmSchema,
+    guidesMm: z.array(GuideSpecSchema).default([]),
     assets: z.array(AssetRecordSchema),
     profiles: z.array(IccProfileResourceSchema),
     items: z.array(ProductItemSchema),
@@ -197,6 +210,31 @@ export const ProjectDocumentSchema = z
       'id',
       context,
     );
+    addDuplicateIssues(
+      project.guidesMm.map((guide) => guide.id),
+      'guidesMm',
+      'id',
+      context,
+    );
+
+    const paperWidthMm =
+      project.printProfile.orientation === 'portrait'
+        ? project.printProfile.paper.widthMm
+        : project.printProfile.paper.heightMm;
+    const paperHeightMm =
+      project.printProfile.orientation === 'portrait'
+        ? project.printProfile.paper.heightMm
+        : project.printProfile.paper.widthMm;
+    project.guidesMm.forEach((guide, index) => {
+      const limitMm = guide.axis === 'vertical' ? paperWidthMm : paperHeightMm;
+      if (guide.positionMm < 0 || guide.positionMm > limitMm) {
+        context.addIssue({
+          code: 'custom',
+          message: `Guide position exceeds the ${guide.axis} paper axis`,
+          path: ['guidesMm', index, 'positionMm'],
+        });
+      }
+    });
 
     const assetIds = new Set(project.assets.map((asset) => asset.id));
     const profileIds = new Set(project.profiles.map((profile) => profile.id));

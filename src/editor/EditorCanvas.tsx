@@ -4,7 +4,8 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { ProductItem, ProjectDocument } from '@/domain/project';
+import { strings } from '@/app/i18n';
+import type { GuideSpec, ProductItem, ProjectDocument } from '@/domain/project';
 import { getPaperBoxMm } from '@/geometry/boxes';
 import { createViewportTransform } from './viewport-transform';
 import { GeometryLayers, type LayerVisibility } from './GeometryLayers';
@@ -28,7 +29,9 @@ export interface EditorCanvasProps {
   imageEditItemId: string | undefined;
   layers: LayerVisibility;
   selectedItemIds: readonly string[];
+  selectedGuideId: string | undefined;
   onSelect: (itemIds: readonly string[]) => void;
+  onGuideSelect: (guideId: string | undefined) => void;
   onBeginMove: () => void;
   onMove: (itemIds: readonly string[], dxMm: number, dyMm: number) => void;
   onCommitMove: () => void;
@@ -37,6 +40,11 @@ export interface EditorCanvasProps {
   onResize: (itemId: string, rect: ProductItem['trimBoxMm']) => void;
   onCommitResize: () => void;
   onCancelResize: () => void;
+  onBeginGuideMove: () => void;
+  onMoveGuide: (guideId: string, positionMm: number) => void;
+  onCommitGuideMove: () => void;
+  onCancelGuideMove: () => void;
+  onDeleteGuide: (guideId: string) => void;
   onImageEditItemChange: (itemId: string | undefined) => void;
   onBeginImageMove: () => void;
   onMoveImage: (itemId: string, dxMm: number, dyMm: number) => void;
@@ -61,6 +69,14 @@ export function EditorCanvas(props: EditorCanvasProps) {
   const imageDragItemId = useRef<string | undefined>(undefined);
   const doubleClickItemId = useRef<string | undefined>(undefined);
   const snapSuppressed = useRef(false);
+  const guideMoveState = useRef<
+    | {
+        guideId: string;
+        axis: GuideSpec['axis'];
+        startPositionMm: number;
+      }
+    | undefined
+  >(undefined);
   const dragSnapState = useRef<
     | (SnapCandidateSet & {
         sourceRectsMm: ProductItem['trimBoxMm'][];
@@ -184,6 +200,27 @@ export function EditorCanvas(props: EditorCanvasProps) {
       props.onCancelImageMove();
     },
   });
+  const guideTransaction = usePointerTransaction({
+    begin: props.onBeginGuideMove,
+    update: (_delta, totalDelta) => {
+      const state = guideMoveState.current;
+      if (state === undefined) return;
+      const deltaMm = state.axis === 'vertical' ? totalDelta.x : totalDelta.y;
+      const maximumMm = state.axis === 'vertical' ? paper.width : paper.height;
+      props.onMoveGuide(
+        state.guideId,
+        Math.min(maximumMm, Math.max(0, state.startPositionMm + deltaMm)),
+      );
+    },
+    commit: () => {
+      guideMoveState.current = undefined;
+      props.onCommitGuideMove();
+    },
+    cancel: () => {
+      guideMoveState.current = undefined;
+      props.onCancelGuideMove();
+    },
+  });
 
   const screenToPaper = (event: ReactPointerEvent) => {
     const svg = svgRef.current;
@@ -211,11 +248,13 @@ export function EditorCanvas(props: EditorCanvasProps) {
       event.button !== 0 ||
       transaction.active() ||
       resizeTransaction.active() ||
-      imageTransaction.active()
+      imageTransaction.active() ||
+      guideTransaction.active()
     )
       return;
     doubleClickItemId.current = undefined;
     if (props.imageEditItemId !== undefined) props.onImageEditItemChange(undefined);
+    props.onGuideSelect(undefined);
     const startMm = clampToPaper(screenToPaper(event));
     const baseSelection = event.shiftKey ? [...props.selectedItemIds] : [];
     marqueeState.current = {
@@ -256,7 +295,14 @@ export function EditorCanvas(props: EditorCanvasProps) {
   const startItemDrag = (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => {
     event.stopPropagation();
     doubleClickItemId.current = item.id;
-    if (transaction.active() || resizeTransaction.active() || imageTransaction.active()) return;
+    if (
+      transaction.active() ||
+      resizeTransaction.active() ||
+      imageTransaction.active() ||
+      guideTransaction.active()
+    )
+      return;
+    props.onGuideSelect(undefined);
     if (event.detail >= 2 && item.placement !== undefined) {
       props.onSelect([item.id]);
       props.onImageEditItemChange(item.id);
@@ -333,6 +379,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.active() ||
       resizeTransaction.active() ||
       imageTransaction.active() ||
+      guideTransaction.active() ||
       props.imageEditItemId !== undefined
     )
       return;
@@ -349,6 +396,30 @@ export function EditorCanvas(props: EditorCanvasProps) {
     };
     setSnapGuides([]);
     resizeTransaction.start(event.pointerId, pointerMm);
+    svgRef.current?.setPointerCapture?.(event.pointerId);
+  };
+
+  const startGuideDrag = (event: ReactPointerEvent<SVGGElement>, guide: GuideSpec) => {
+    event.stopPropagation();
+    if (
+      transaction.active() ||
+      resizeTransaction.active() ||
+      imageTransaction.active() ||
+      guideTransaction.active()
+    )
+      return;
+    props.onSelect([]);
+    props.onImageEditItemChange(undefined);
+    props.onGuideSelect(guide.id);
+    svgRef.current?.focus();
+    if (guide.locked) return;
+    guideMoveState.current = {
+      guideId: guide.id,
+      axis: guide.axis,
+      startPositionMm: guide.positionMm,
+    };
+    const pointMm = screenToPaper(event);
+    guideTransaction.start(event.pointerId, pointMm);
     svgRef.current?.setPointerCapture?.(event.pointerId);
   };
 
@@ -374,9 +445,22 @@ export function EditorCanvas(props: EditorCanvasProps) {
       transaction.cancel();
       resizeTransaction.cancel();
       imageTransaction.cancel();
+      guideTransaction.cancel();
       cancelMarquee();
       resizeState.current = undefined;
       props.onImageEditItemChange(undefined);
+      props.onGuideSelect(undefined);
+      return;
+    }
+    const selectedGuide = props.project.guidesMm.find(
+      (guide) => guide.id === props.selectedGuideId,
+    );
+    if ((event.key === 'Delete' || event.key === 'Backspace') && selectedGuide !== undefined) {
+      event.preventDefault();
+      if (!selectedGuide.locked) {
+        props.onDeleteGuide(selectedGuide.id);
+        props.onGuideSelect(undefined);
+      }
       return;
     }
     if ((event.key === 'Delete' || event.key === 'Backspace') && props.selectedItemIds.length > 0) {
@@ -394,6 +478,20 @@ export function EditorCanvas(props: EditorCanvasProps) {
       ArrowDown: { x: 0, y: step },
     };
     const delta = deltas[event.key];
+    if (delta !== undefined && selectedGuide !== undefined) {
+      const guideDelta = selectedGuide.axis === 'vertical' ? delta.x : delta.y;
+      if (guideDelta !== 0) {
+        event.preventDefault();
+        if (!selectedGuide.locked) {
+          const maximumMm = selectedGuide.axis === 'vertical' ? paper.width : paper.height;
+          props.onMoveGuide(
+            selectedGuide.id,
+            Math.min(maximumMm, Math.max(0, selectedGuide.positionMm + guideDelta)),
+          );
+        }
+      }
+      return;
+    }
     if (delta !== undefined && props.selectedItemIds.length > 0) {
       event.preventDefault();
       if (props.imageEditItemId !== undefined) {
@@ -418,6 +516,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         transaction.move(event.pointerId, point);
         resizeTransaction.move(event.pointerId, point);
         imageTransaction.move(event.pointerId, point);
+        guideTransaction.move(event.pointerId, point);
         updateMarquee(event);
       }}
       onPointerUp={(event) => {
@@ -425,6 +524,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         transaction.commit(event.pointerId);
         resizeTransaction.commit(event.pointerId);
         imageTransaction.commit(event.pointerId);
+        guideTransaction.commit(event.pointerId);
         finishMarquee(event.pointerId);
         resizeState.current = undefined;
       }}
@@ -433,6 +533,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
         transaction.cancel();
         resizeTransaction.cancel();
         imageTransaction.cancel();
+        guideTransaction.cancel();
         cancelMarquee();
         resizeState.current = undefined;
       }}
@@ -451,6 +552,37 @@ export function EditorCanvas(props: EditorCanvasProps) {
         onItemDoubleClick={startImageEdit}
         onResizeHandlePointerDown={startResize}
       />
+      {props.layers.guides && (
+        <g className="project-guides" data-testid="project-guides">
+          {props.project.guidesMm.map((guide) => {
+            const selected = guide.id === props.selectedGuideId;
+            const label =
+              guide.axis === 'vertical'
+                ? strings.canvas.verticalGuideLabel(guide.positionMm.toFixed(2))
+                : strings.canvas.horizontalGuideLabel(guide.positionMm.toFixed(2));
+            const line =
+              guide.axis === 'vertical'
+                ? { x1: guide.positionMm, y1: 0, x2: guide.positionMm, y2: paper.height }
+                : { x1: 0, y1: guide.positionMm, x2: paper.width, y2: guide.positionMm };
+            return (
+              <g
+                key={guide.id}
+                className="project-guide"
+                data-guide-id={guide.id}
+                data-axis={guide.axis}
+                data-selected={selected}
+                data-locked={guide.locked}
+                role="button"
+                aria-label={label}
+                onPointerDown={(event) => startGuideDrag(event, guide)}
+              >
+                <line className="project-guide-line" {...line} />
+                <line className="project-guide-hit" {...line} />
+              </g>
+            );
+          })}
+        </g>
+      )}
       {snapGuides.length > 0 && (
         <g className="snap-guides" data-testid="snap-guides" aria-hidden="true">
           {snapGuides.map((guide) =>

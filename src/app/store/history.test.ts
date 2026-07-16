@@ -176,6 +176,53 @@ test('creates and applies a mixed layout as one undoable command', () => {
   expect(store.getState().project).toEqual(initial);
 });
 
+test('persists guide edits as commands and coalesces a drag transaction', () => {
+  const store = createProjectStore(makeProject());
+  const guideId = store.getState().addGuide('vertical', 42);
+  expect(guideId).not.toBe('');
+  expect(store.getState().project.guidesMm).toEqual([
+    { id: guideId, axis: 'vertical', positionMm: 42, locked: false },
+  ]);
+
+  store.getState().beginTransaction('guide-position');
+  store.getState().setGuidePosition(guideId, 43);
+  store.getState().setGuidePosition(guideId, 44);
+  store.getState().commitTransaction();
+  expect(store.getState().history.past).toHaveLength(2);
+  expect(store.getState().project.guidesMm[0]?.positionMm).toBe(44);
+
+  store.getState().setGuideLocked(guideId, true);
+  const locked = store.getState().project;
+  store.getState().setGuidePosition(guideId, 60);
+  store.getState().deleteGuide(guideId);
+  expect(store.getState().project).toEqual(locked);
+
+  store.getState().setGuideLocked(guideId, false);
+  store.getState().deleteGuide(guideId);
+  expect(store.getState().project.guidesMm).toEqual([]);
+  store.getState().undo();
+  expect(store.getState().project.guidesMm[0]).toMatchObject({
+    id: guideId,
+    positionMm: 44,
+    locked: false,
+  });
+});
+
+test('clamps persistent guides when applying a smaller paper profile', () => {
+  const project = makeProject();
+  project.guidesMm = [
+    { id: 'guide-x', axis: 'vertical', positionMm: 200, locked: true },
+    { id: 'guide-y', axis: 'horizontal', positionMm: 290, locked: false },
+  ];
+  const store = createProjectStore(project);
+  const profile = {
+    ...project.printProfile,
+    paper: { id: 'small', name: 'Small', widthMm: 100, heightMm: 150 },
+  };
+  store.getState().setPrintProfile(profile);
+  expect(store.getState().project.guidesMm.map((guide) => guide.positionMm)).toEqual([100, 150]);
+});
+
 test('cancels a transaction without adding history', () => {
   const store = createProjectStore(makeProject());
   const initial = findItem(store, 'item-1').trimBoxMm;

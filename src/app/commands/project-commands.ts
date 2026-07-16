@@ -4,6 +4,7 @@ import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
 import type { PrintConditionProfile } from '@/domain/print-profile';
 import type {
   AssetRecord,
+  GuideSpec,
   IccProfileResource,
   ImagePlacement,
   NormalizedCrop,
@@ -286,6 +287,73 @@ export const addProjectItem = (project: ProjectDocument, item: ProductItem): Pro
   ...project,
   items: [...project.items, item],
 });
+
+/** Result of atomically adding a persistent guide to a project snapshot. */
+export interface AddProjectGuideResult {
+  project: ProjectDocument;
+  guideId: string;
+}
+
+const guideLimitMm = (project: ProjectDocument, axis: GuideSpec['axis']) => {
+  const paper = getPaperBoxMm(project.printProfile);
+  return axis === 'vertical' ? paper.width : paper.height;
+};
+
+/** Add one persistent Paper-global guide. */
+export const addProjectGuide = (
+  project: ProjectDocument,
+  axis: GuideSpec['axis'],
+  positionMm: number,
+  createId: () => string = () => crypto.randomUUID(),
+): AddProjectGuideResult => {
+  requireFinite(positionMm, 'Guide position');
+  if (positionMm < 0 || positionMm > guideLimitMm(project, axis)) {
+    throw new RangeError('Guide position must stay inside the Paper Box');
+  }
+  const guideId = `guide-${createId()}`;
+  return {
+    project: {
+      ...project,
+      guidesMm: [...project.guidesMm, { id: guideId, axis, positionMm, locked: false }],
+    },
+    guideId,
+  };
+};
+
+/** Set one unlocked guide position without changing its axis. */
+export const setProjectGuidePosition = (
+  project: ProjectDocument,
+  guideId: string,
+  positionMm: number,
+): ProjectDocument => {
+  requireFinite(positionMm, 'Guide position');
+  const guide = project.guidesMm.find((candidate) => candidate.id === guideId);
+  if (guide === undefined || guide.locked) return project;
+  if (positionMm < 0 || positionMm > guideLimitMm(project, guide.axis)) {
+    throw new RangeError('Guide position must stay inside the Paper Box');
+  }
+  return {
+    ...project,
+    guidesMm: project.guidesMm.map((candidate) =>
+      candidate.id === guideId ? { ...candidate, positionMm } : candidate,
+    ),
+  };
+};
+
+export const setProjectGuideLocked = (
+  project: ProjectDocument,
+  guideId: string,
+  locked: boolean,
+): ProjectDocument => ({
+  ...project,
+  guidesMm: project.guidesMm.map((guide) => (guide.id === guideId ? { ...guide, locked } : guide)),
+});
+
+export const deleteProjectGuide = (project: ProjectDocument, guideId: string): ProjectDocument => {
+  const guide = project.guidesMm.find((candidate) => candidate.id === guideId);
+  if (guide?.locked !== false) return project;
+  return { ...project, guidesMm: project.guidesMm.filter((candidate) => candidate.id !== guideId) };
+};
 
 const validateProductCreationSpec = (spec: FixedProductCreationSpec) => {
   if (
@@ -607,7 +675,20 @@ export const deleteProjectItems = (
 export const replacePrintProfile = (
   project: ProjectDocument,
   printProfile: PrintConditionProfile,
-): ProjectDocument => ({ ...project, printProfile });
+): ProjectDocument => {
+  const paper = getPaperBoxMm(printProfile);
+  return {
+    ...project,
+    printProfile,
+    guidesMm: project.guidesMm.map((guide) => ({
+      ...guide,
+      positionMm: Math.min(
+        guide.positionMm,
+        guide.axis === 'vertical' ? paper.width : paper.height,
+      ),
+    })),
+  };
+};
 
 export const replaceCropMarks = (
   project: ProjectDocument,

@@ -11,7 +11,7 @@ test('renders physical boxes and independent shared crop-mark geometry', () => {
     <svg>
       <GeometryLayers
         project={project}
-        layers={{ trim: true, bleed: true, safe: true, marks: true }}
+        layers={{ trim: true, bleed: true, safe: true, marks: true, guides: true }}
         selectedItemIds={[item.id]}
         imageEditItemId={undefined}
       />
@@ -33,7 +33,7 @@ test('clips a fill-mode runtime preview to its bleed box without persisting the 
       <GeometryLayers
         project={project}
         previewUrls={{ 'asset-1': 'blob:preview-1' }}
-        layers={{ trim: true, bleed: true, safe: true, marks: false }}
+        layers={{ trim: true, bleed: true, safe: true, marks: false, guides: true }}
         selectedItemIds={[]}
         imageEditItemId={undefined}
       />

@@ -11,6 +11,7 @@ import type {
 import { createStore } from 'zustand/vanilla';
 import {
   addProjectItem,
+  addProjectGuide,
   alignProjectItems,
   addProjectAsset,
   applyLayoutToProject,
@@ -18,6 +19,7 @@ import {
   createMixedProjectProducts,
   createOptimizedFixedProjectProducts,
   deleteProjectItems,
+  deleteProjectGuide,
   duplicateProjectItems,
   distributeProjectItems,
   moveProjectItems,
@@ -30,6 +32,8 @@ import {
   rotateProjectItems,
   setProjectItemAspectRatioLocked,
   setProjectItemLocked,
+  setProjectGuideLocked,
+  setProjectGuidePosition,
   updateItemBleed,
   updateImageCrop,
   updateImagePlacementControls,
@@ -44,6 +48,7 @@ import type {
   MixedProductCreationSpec,
   OptimizedFixedLayoutMode,
 } from '../commands/project-commands';
+import type { GuideSpec } from '@/domain/project';
 import {
   appendPastEntry,
   createProjectSnapshot,
@@ -73,6 +78,10 @@ export interface ProjectStoreState {
   setItemLocked(itemId: string, locked: boolean): void;
   duplicateItems(itemIds: readonly string[]): string[];
   addItem(item: ProductItem): void;
+  addGuide(axis: GuideSpec['axis'], positionMm: number): string;
+  setGuidePosition(guideId: string, positionMm: number): void;
+  setGuideLocked(guideId: string, locked: boolean): void;
+  deleteGuide(guideId: string): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
   createOptimizedProducts(
@@ -195,6 +204,21 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         return duplicatedItemIds;
       },
       addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),
+      addGuide: (axis, positionMm) => {
+        let guideId = '';
+        apply('add-guide', (project) => {
+          const result = addProjectGuide(project, axis, positionMm);
+          guideId = result.guideId;
+          return result.project;
+        });
+        return guideId;
+      },
+      setGuidePosition: (guideId, positionMm) =>
+        apply('guide-position', (project) => setProjectGuidePosition(project, guideId, positionMm)),
+      setGuideLocked: (guideId, locked) =>
+        apply('guide-lock', (project) => setProjectGuideLocked(project, guideId, locked)),
+      deleteGuide: (guideId) =>
+        apply('delete-guide', (project) => deleteProjectGuide(project, guideId)),
       addAsset: (asset, profile) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),
       createFixedProducts: (spec) =>

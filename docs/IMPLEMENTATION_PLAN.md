@@ -84,6 +84,11 @@ other Trim edges/centres using a zoom-independent screen tolerance. The SVG
 shows transient full-paper snap guides, the canvas exposes an enable switch,
 and the workspace stores a user-configurable 0.1 mm keyboard nudge step with a
 tenfold Shift multiplier.
+Persistent vertical and horizontal guides are now validated Paper-space
+project data. The canvas supports exact millimetre entry, pointer dragging,
+keyboard nudging, locking, deletion, visibility control, and snapping. Guide
+gestures coalesce into single undo transactions, survive IndexedDB recovery,
+and are clamped when a paper change reduces the available axis length.
 Placed images now support direct content editing from the SVG canvas.
 Double-click enters a workspace-only edit mode, pointer dragging changes only
 the placement's millimetre offsets inside one undoable transaction, and Escape

@@ -33,6 +33,37 @@ describe('ProjectDocumentSchema', () => {
     expect(ProjectDocumentSchema.parse(makeProject())).toEqual(makeProject());
   });
 
+  test('adds an empty guide collection when opening a legacy version-one project', () => {
+    const legacy = { ...makeProject() };
+    delete (legacy as Partial<typeof legacy>).guidesMm;
+    expect(ProjectDocumentSchema.parse(legacy).guidesMm).toEqual([]);
+  });
+
+  test('validates guide IDs and Paper-global positions', () => {
+    const duplicate = makeProject();
+    duplicate.guidesMm = [
+      { id: 'guide-1', axis: 'vertical', positionMm: 20, locked: false },
+      { id: 'guide-1', axis: 'horizontal', positionMm: 30, locked: false },
+    ];
+    const duplicateResult = ProjectDocumentSchema.safeParse(duplicate);
+    expect(duplicateResult.success).toBe(false);
+    if (!duplicateResult.success) {
+      expect(duplicateResult.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'guidesMm.1.id',
+      );
+    }
+
+    const outside = makeProject();
+    outside.guidesMm = [{ id: 'guide-outside', axis: 'vertical', positionMm: 211, locked: false }];
+    const outsideResult = ProjectDocumentSchema.safeParse(outside);
+    expect(outsideResult.success).toBe(false);
+    if (!outsideResult.success) {
+      expect(outsideResult.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'guidesMm.0.positionMm',
+      );
+    }
+  });
+
   test.each([0, 2])('rejects unsupported schema version %s', (schemaVersion) => {
     expect(ProjectDocumentSchema.safeParse({ ...makeProject(), schemaVersion }).success).toBe(
       false,

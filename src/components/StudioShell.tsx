@@ -11,6 +11,7 @@ import { EditorCanvas, type LayerVisibility } from '@/editor';
 import { getPaperBoxMm } from '@/geometry/boxes';
 import { AssetPanel } from './AssetPanel';
 import { ExportDialog } from './ExportDialog';
+import { GuideToolbar } from './GuideToolbar';
 import { ImpositionDialog } from './ImpositionDialog';
 import { PropertiesPanel } from './PropertiesPanel';
 import { PrintProfileDialog } from './PrintProfileDialog';
@@ -45,6 +46,9 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const selectedItem = projectState.project.items.find((item) =>
     workspaceState.selectedItemIds.includes(item.id),
   );
+  const selectedGuide = projectState.project.guidesMm.find(
+    (guide) => guide.id === workspaceState.selectedGuideId,
+  );
   useEffect(() => {
     if (
       workspaceState.imageEditItemId !== undefined &&
@@ -55,6 +59,11 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
       workspaceState.setImageEditItemId(undefined);
     }
   }, [projectState.project.items, workspaceState]);
+  useEffect(() => {
+    if (workspaceState.selectedGuideId !== undefined && selectedGuide === undefined) {
+      workspaceState.selectGuide(undefined);
+    }
+  }, [selectedGuide, workspaceState]);
   const assets = useMemo(
     () =>
       projectState.project.assets.map((asset) => {
@@ -111,6 +120,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           runtime.clearRuntimeResources();
           projectState.replaceProject(createDefaultProject());
           workspaceState.setImageEditItemId(undefined);
+          workspaceState.selectGuide(undefined);
           workspaceState.selectItems([]);
         }}
         onOpenProject={(file) => void runtime.openPackage(file)}
@@ -253,8 +263,12 @@ function CanvasRegion({
     bleed: true,
     safe: true,
     marks: true,
+    guides: true,
   });
   const paper = getPaperBoxMm(projectState.project.printProfile);
+  const selectedGuide = projectState.project.guidesMm.find(
+    (guide) => guide.id === workspaceState.selectedGuideId,
+  );
   const selectedItems = projectState.project.items.filter((item) =>
     workspaceState.selectedItemIds.includes(item.id),
   );
@@ -283,6 +297,40 @@ function CanvasRegion({
             projectState.distributeItems(workspaceState.selectedItemIds, axis)
           }
         />
+        <GuideToolbar
+          selectedGuide={selectedGuide}
+          maximumMm={
+            selectedGuide?.axis === 'vertical'
+              ? paper.width
+              : selectedGuide === undefined
+                ? undefined
+                : paper.height
+          }
+          onAdd={(axis) => {
+            const guideId = projectState.addGuide(
+              axis,
+              axis === 'vertical' ? paper.width / 2 : paper.height / 2,
+            );
+            workspaceState.selectGuide(guideId);
+          }}
+          onBeginPositionEdit={() => projectState.beginTransaction('guide-position')}
+          onChangePosition={(positionMm) => {
+            if (workspaceState.selectedGuideId !== undefined)
+              projectState.setGuidePosition(workspaceState.selectedGuideId, positionMm);
+          }}
+          onCommitPositionEdit={() => projectState.commitTransaction()}
+          onCancelPositionEdit={() => projectState.cancelTransaction()}
+          onToggleLocked={() => {
+            if (selectedGuide !== undefined)
+              projectState.setGuideLocked(selectedGuide.id, !selectedGuide.locked);
+          }}
+          onDelete={() => {
+            if (workspaceState.selectedGuideId !== undefined) {
+              projectState.deleteGuide(workspaceState.selectedGuideId);
+              workspaceState.selectGuide(undefined);
+            }
+          }}
+        />
         <div className="layer-toggles" aria-label="显示边界">
           {(
             [
@@ -290,6 +338,7 @@ function CanvasRegion({
               ['bleed', strings.canvas.toggleBleed],
               ['safe', strings.canvas.toggleSafe],
               ['marks', strings.canvas.toggleMarks],
+              ['guides', strings.canvas.toggleGuides],
             ] as const
           ).map(([id, label]) => (
             <label key={id}>
@@ -335,7 +384,9 @@ function CanvasRegion({
             imageEditItemId={workspaceState.imageEditItemId}
             layers={layers}
             selectedItemIds={workspaceState.selectedItemIds}
+            selectedGuideId={workspaceState.selectedGuideId}
             onSelect={(ids) => workspaceState.selectItems(ids)}
+            onGuideSelect={(guideId) => workspaceState.selectGuide(guideId)}
             onBeginMove={() => projectState.beginTransaction('move-items')}
             onMove={(ids, dx, dy) => projectState.moveItems(ids, dx, dy)}
             onCommitMove={() => projectState.commitTransaction()}
@@ -344,6 +395,13 @@ function CanvasRegion({
             onResize={(itemId, rect) => projectState.setItemRect(itemId, rect)}
             onCommitResize={() => projectState.commitTransaction()}
             onCancelResize={() => projectState.cancelTransaction()}
+            onBeginGuideMove={() => projectState.beginTransaction('guide-position')}
+            onMoveGuide={(guideId, positionMm) =>
+              projectState.setGuidePosition(guideId, positionMm)
+            }
+            onCommitGuideMove={() => projectState.commitTransaction()}
+            onCancelGuideMove={() => projectState.cancelTransaction()}
+            onDeleteGuide={(guideId) => projectState.deleteGuide(guideId)}
             onImageEditItemChange={(itemId) => workspaceState.setImageEditItemId(itemId)}
             onBeginImageMove={() => projectState.beginTransaction('image-content')}
             onMoveImage={(itemId, dxMm, dyMm) => projectState.moveImageContent(itemId, dxMm, dyMm)}

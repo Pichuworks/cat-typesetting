@@ -15,6 +15,7 @@ export interface LayerVisibility {
   bleed: boolean;
   safe: boolean;
   marks: boolean;
+  guides: boolean;
 }
 
 export interface GeometryLayersProps {

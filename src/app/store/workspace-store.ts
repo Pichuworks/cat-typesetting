@@ -12,12 +12,14 @@ export interface WorkspaceStoreState {
   snapEnabled: boolean;
   nudgeStepMm: number;
   imageEditItemId: string | undefined;
+  selectedGuideId: string | undefined;
   exportProgress: ExportProgressState;
   selectItems(itemIds: readonly string[]): void;
   setZoom(zoom: number): void;
   setSnapEnabled(enabled: boolean): void;
   setNudgeStepMm(stepMm: number): void;
   setImageEditItemId(itemId: string | undefined): void;
+  selectGuide(guideId: string | undefined): void;
   setExportProgress(progress: ExportProgressState): void;
 }
 
@@ -28,8 +30,15 @@ export const createWorkspaceStore = () =>
     snapEnabled: true,
     nudgeStepMm: 0.1,
     imageEditItemId: undefined,
+    selectedGuideId: undefined,
     exportProgress: { status: 'idle', progress: 0 },
-    selectItems: (itemIds) => set({ selectedItemIds: [...new Set(itemIds)] }),
+    selectItems: (itemIds) => {
+      const selectedItemIds = [...new Set(itemIds)];
+      set({
+        selectedItemIds,
+        ...(selectedItemIds.length > 0 && { selectedGuideId: undefined }),
+      });
+    },
     setZoom: (zoom) => {
       if (!Number.isFinite(zoom) || zoom <= 0)
         throw new RangeError('Workspace zoom must be positive');
@@ -43,6 +52,8 @@ export const createWorkspaceStore = () =>
       set({ nudgeStepMm });
     },
     setImageEditItemId: (imageEditItemId) => set({ imageEditItemId }),
+    selectGuide: (selectedGuideId) =>
+      set({ selectedGuideId, ...(selectedGuideId !== undefined && { selectedItemIds: [] }) }),
     setExportProgress: (exportProgress) => {
       if (
         !Number.isFinite(exportProgress.progress) ||
