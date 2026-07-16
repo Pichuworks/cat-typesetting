@@ -14,7 +14,7 @@ import { buildRenderPlan, RenderPlanBuildError, type RenderPlan } from '@/render
 
 export interface ExportDialogProps {
   project: ProjectDocument;
-  onChangeFormat: (format: 'jpeg' | 'tiff') => void;
+  onChangeFormat: (format: 'jpeg' | 'png' | 'tiff') => void;
   onChangePpi: (ppi: number) => void;
   onProgress: (progress: ProfessionalRenderProgress | undefined) => void;
   onClose: () => void;
@@ -145,9 +145,12 @@ export function ExportDialog({
                 aria-label={strings.properties.exportFormat}
                 value={project.export.format}
                 disabled={running}
-                onChange={(event) => onChangeFormat(event.currentTarget.value as 'jpeg' | 'tiff')}
+                onChange={(event) =>
+                  onChangeFormat(event.currentTarget.value as 'jpeg' | 'png' | 'tiff')
+                }
               >
                 <option value="jpeg">JPEG · 8-bit sRGB</option>
+                <option value="png">PNG · 16-bit RGB / Deflate</option>
                 <option value="tiff">TIFF · 16-bit RGB / Deflate</option>
               </select>
             </label>

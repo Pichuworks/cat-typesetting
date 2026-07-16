@@ -25,7 +25,7 @@ is a structured processing failure. The immutable `RenderPlan` builder now fixes
 calibrated output pixel boundaries, image source/destination/clip rectangles,
 ICC resource selection, crop-mark snapping, draw order, PPI/containment
 preflight, and peak-memory estimates before a worker starts. The disposable
-production worker and unified verified JPEG/16-bit TIFF adapters are complete;
+production worker and unified verified JPEG/16-bit PNG/TIFF adapters are complete;
 complete validated project packages are also implemented. An OPFS streaming
 target remains a later task.
 The JPEG metadata adapter now replaces conflicting JFIF/EXIF density fields,
@@ -67,8 +67,8 @@ edges and reports that adjustment in the workflow.
 The export dialog now exposes format and PPI commands, physical/pixel output
 facts, low-PPI and containment diagnostics, peak-memory risk, named progress,
 cancellation, and verified download delivery. Browser tests exercise a real
-local image through float XYZ D50 into both JPEG and 16-bit TIFF and reparse the
-output metadata.
+local image through float XYZ D50 into JPEG, 16-bit PNG, and 16-bit TIFF and
+reparse the output metadata.
 The Open/Save commands now round-trip `.imposition.zip` files containing the
 validated project, byte-identical originals, ICC profiles, and available WebP
 previews. Import rejects unsafe ZIP paths, duplicate or undeclared entries,
@@ -87,7 +87,7 @@ reopens the downloaded package.
    asset import, IndexedDB recovery, the application shell, SVG editing, and
    automatic layout.
 3. **Professional export and reusable projects.** Build the shared
-   `RenderPlan`, metadata readers/writers, professional worker, JPEG and TIFF
+   `RenderPlan`, metadata readers/writers, professional worker, JPEG, PNG, and TIFF
    adapters, export UI, ICC resource handling, cancellation, and transactional
    `.imposition.zip` round trips.
 4. **Integration and delivery.** Complete keyboard access and diagnostics,

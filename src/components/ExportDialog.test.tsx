@@ -50,8 +50,10 @@ test('updates format and PPI controls and blocks unsafe peak-memory jobs', () =>
   const { onChangeFormat, onChangePpi } = renderDialog(project);
 
   fireEvent.change(screen.getByLabelText('格式'), { target: { value: 'tiff' } });
+  fireEvent.change(screen.getByLabelText('格式'), { target: { value: 'png' } });
   fireEvent.change(screen.getByLabelText('导出 PPI'), { target: { value: '900' } });
   expect(onChangeFormat).toHaveBeenCalledWith('tiff');
+  expect(onChangeFormat).toHaveBeenCalledWith('png');
   expect(onChangePpi).toHaveBeenCalledWith(900);
 
   const start = screen.getByRole('button', { name: '开始导出' });

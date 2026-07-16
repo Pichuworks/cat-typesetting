@@ -64,7 +64,7 @@ export interface ProjectStoreState {
   setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
   setImageCrop(itemId: string, crop: NormalizedCrop): void;
   setImagePlacementControls(itemId: string, patch: Partial<ImagePlacementControls>): void;
-  setExportFormat(format: 'jpeg' | 'tiff'): void;
+  setExportFormat(format: 'jpeg' | 'png' | 'tiff'): void;
   setExportPpi(ppi: number): void;
   applyLayout(result: LayoutResult): void;
   undo(): void;

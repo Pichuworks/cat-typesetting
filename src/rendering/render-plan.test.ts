@@ -38,6 +38,29 @@ test('builds one immutable P708 printable-area plan with independent pixel bound
   expect(Object.isFrozen(plan.images[0])).toBe(true);
 });
 
+test('builds a 16-bit PNG adapter plan without changing geometry', () => {
+  const project = makeProject();
+  project.export = {
+    format: 'png',
+    ppi: 600,
+    range: 'printable-box',
+    bitsPerSample: 16,
+    colorModel: 'rgb',
+    compression: 'deflate',
+    outputProfileResourceId: 'builtin-srgb',
+  };
+  project.colorManagement.outputProfileResourceId = 'builtin-srgb';
+  const plan = buildRenderPlan(project);
+  expect(plan.output).toMatchObject({
+    format: 'png',
+    bitsPerSample: 16,
+    widthPx: 4819,
+    heightPx: 6874,
+    encoder: { format: 'png', compression: 'deflate' },
+  });
+  expect(plan.colorManagement.outputProfile).toEqual({ kind: 'builtin', profile: 'srgb' });
+});
+
 test('applies measured printer calibration to every output-space boundary', () => {
   const project = makeProject();
   project.printProfile.calibration = {

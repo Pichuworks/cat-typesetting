@@ -275,12 +275,12 @@ export const ProjectDocumentSchema = z
       });
     }
 
-    if (project.export.format === 'tiff') {
+    if (project.export.format === 'tiff' || project.export.format === 'png') {
       const outputProfileId = project.export.outputProfileResourceId;
       if (project.colorManagement.outputProfileResourceId !== outputProfileId) {
         context.addIssue({
           code: 'custom',
-          message: 'TIFF and color-management output profiles must match',
+          message: 'PNG/TIFF and color-management output profiles must match',
           path: ['colorManagement', 'outputProfileResourceId'],
         });
       }
@@ -292,13 +292,13 @@ export const ProjectDocumentSchema = z
         if (profileIndex < 0) {
           context.addIssue({
             code: 'custom',
-            message: `Unknown TIFF output profile: ${outputProfileId}`,
+            message: `Unknown PNG/TIFF output profile: ${outputProfileId}`,
             path: ['export', 'outputProfileResourceId'],
           });
         } else if (project.profiles[profileIndex]!.colorSpace !== 'rgb') {
           context.addIssue({
             code: 'custom',
-            message: 'TIFF output profile must use RGB color space',
+            message: 'PNG/TIFF output profile must use RGB color space',
             path: ['profiles', profileIndex, 'colorSpace'],
           });
         }

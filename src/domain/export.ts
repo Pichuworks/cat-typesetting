@@ -65,6 +65,20 @@ export const JpegExportSpecSchema = z
 
 export type JpegExportSpec = z.infer<typeof JpegExportSpecSchema>;
 
+export const PngExportSpecSchema = z
+  .object({
+    format: z.literal('png'),
+    ppi: ExportPpiSchema,
+    range: ExportRangeSchema,
+    bitsPerSample: z.literal(16),
+    colorModel: z.literal('rgb'),
+    compression: z.literal('deflate'),
+    outputProfileResourceId: IdSchema,
+  })
+  .strict();
+
+export type PngExportSpec = z.infer<typeof PngExportSpecSchema>;
+
 export const TiffExportSpecSchema = z
   .object({
     format: z.literal('tiff'),
@@ -81,6 +95,7 @@ export type TiffExportSpec = z.infer<typeof TiffExportSpecSchema>;
 
 export const ExportSpecSchema = z.discriminatedUnion('format', [
   JpegExportSpecSchema,
+  PngExportSpecSchema,
   TiffExportSpecSchema,
 ]);
 

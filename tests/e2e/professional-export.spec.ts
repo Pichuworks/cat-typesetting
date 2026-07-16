@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { readJpegDensity } from '../../src/metadata/jpeg-density';
+import { readPngMetadata } from '../../src/metadata/png-density';
 import { readClassicTiffMetadata } from '../../src/metadata/tiff-reader';
 
 const grayAlphaPng = Buffer.from(
@@ -8,7 +9,7 @@ const grayAlphaPng = Buffer.from(
   'base64',
 );
 
-test('renders a local image through float XYZ to verified JPEG and 16-bit TIFF', async ({
+test('renders a local image through float XYZ to verified JPEG, PNG, and TIFF', async ({
   page,
 }) => {
   await page.goto('/');
@@ -69,6 +70,25 @@ test('renders a local image through float XYZ to verified JPEG and 16-bit TIFF',
   expect(readJpegDensity(jpegBytes)).toEqual({
     jfif: { unit: 1, xDensity: 72, yDensity: 72 },
     exif: { resolutionUnit: 2, ppiX: 72, ppiY: 72 },
+  });
+
+  await page.getByRole('combobox', { name: '格式' }).selectOption('png');
+  const pngDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '开始导出' }).click();
+  const pngDownload = await pngDownloadPromise;
+  await expect(page.getByText('已验证 578 × 825 px · 72 PPI · 16-bit')).toBeVisible({
+    timeout: 120_000,
+  });
+  const pngPath = await pngDownload.path();
+  if (pngPath === null) throw new Error('PNG download path unavailable');
+  expect(readPngMetadata(new Uint8Array(await readFile(pngPath)))).toMatchObject({
+    width: 578,
+    height: 825,
+    bitDepth: 16,
+    colorType: 2,
+    pixelsPerMetreX: 2835,
+    pixelsPerMetreY: 2835,
+    densityUnit: 1,
   });
 
   await page.getByRole('combobox', { name: '格式' }).selectOption('tiff');

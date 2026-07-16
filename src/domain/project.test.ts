@@ -10,6 +10,7 @@ import {
   LayoutDiagnosticSchema,
   MAX_SERIALIZABLE_DEPTH,
   MAX_SERIALIZABLE_NODES,
+  PngExportSpecSchema,
   PrintConditionProfileSchema,
   ProjectDocumentSchema,
 } from '@/domain';
@@ -891,5 +892,21 @@ describe('JpegExportSpecSchema', () => {
     expect(JpegExportSpecSchema.safeParse({ ...jpegExport, bitsPerSample: 16 }).success).toBe(
       false,
     );
+  });
+});
+
+describe('PngExportSpecSchema', () => {
+  test('accepts only the professional 16-bit RGB Deflate contract', () => {
+    const valid = {
+      format: 'png',
+      ppi: 600,
+      range: 'printable-box',
+      bitsPerSample: 16,
+      colorModel: 'rgb',
+      compression: 'deflate',
+      outputProfileResourceId: 'builtin-srgb',
+    };
+    expect(PngExportSpecSchema.safeParse(valid).success).toBe(true);
+    expect(PngExportSpecSchema.safeParse({ ...valid, bitsPerSample: 8 }).success).toBe(false);
   });
 });

@@ -388,7 +388,7 @@ export const applyLayoutToProject = (
 /** Switch encoder contracts while keeping PPI/range and color settings consistent. */
 export const replaceExportFormat = (
   project: ProjectDocument,
-  format: 'jpeg' | 'tiff',
+  format: 'jpeg' | 'png' | 'tiff',
 ): ProjectDocument => {
   const common = { ppi: project.export.ppi, range: project.export.range };
   return ProjectDocumentSchema.parse({
@@ -402,17 +402,26 @@ export const replaceExportFormat = (
             colorSpace: 'srgb',
             bitsPerSample: 8,
           }
-        : {
-            format: 'tiff',
-            ...common,
-            bitsPerSample: 16,
-            colorModel: 'rgb',
-            compression: 'deflate',
-            outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
-          },
+        : format === 'png'
+          ? {
+              format: 'png',
+              ...common,
+              bitsPerSample: 16,
+              colorModel: 'rgb',
+              compression: 'deflate',
+              outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+            }
+          : {
+              format: 'tiff',
+              ...common,
+              bitsPerSample: 16,
+              colorModel: 'rgb',
+              compression: 'deflate',
+              outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+            },
     colorManagement: {
       ...project.colorManagement,
-      ...(format === 'tiff'
+      ...(format === 'tiff' || format === 'png'
         ? { outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID }
         : { outputProfileResourceId: undefined }),
     },

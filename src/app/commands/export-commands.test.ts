@@ -3,7 +3,19 @@ import { BUILTIN_SRGB_PROFILE_ID } from '@/domain/export';
 import { makeProject } from '../../tests/builders';
 import { replaceExportFormat, replaceExportPpi } from './project-commands';
 
-test('switches between strict JPEG and 16-bit TIFF contracts', () => {
+test('switches between strict JPEG, PNG, and TIFF contracts', () => {
+  const png = replaceExportFormat(makeProject(), 'png');
+  expect(png.export).toEqual({
+    format: 'png',
+    ppi: 600,
+    range: 'printable-box',
+    bitsPerSample: 16,
+    colorModel: 'rgb',
+    compression: 'deflate',
+    outputProfileResourceId: BUILTIN_SRGB_PROFILE_ID,
+  });
+  expect(png.colorManagement.outputProfileResourceId).toBe(BUILTIN_SRGB_PROFILE_ID);
+
   const tiff = replaceExportFormat(makeProject(), 'tiff');
   expect(tiff.export).toEqual({
     format: 'tiff',
@@ -16,7 +28,7 @@ test('switches between strict JPEG and 16-bit TIFF contracts', () => {
   });
   expect(tiff.colorManagement.outputProfileResourceId).toBe(BUILTIN_SRGB_PROFILE_ID);
 
-  const jpeg = replaceExportFormat(tiff, 'jpeg');
+  const jpeg = replaceExportFormat(png, 'jpeg');
   expect(jpeg.export).toMatchObject({
     format: 'jpeg',
     bitsPerSample: 8,

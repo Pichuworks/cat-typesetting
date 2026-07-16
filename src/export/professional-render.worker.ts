@@ -1,6 +1,7 @@
 import { expose, transfer } from 'comlink';
 import { createGrayGamma22Profile } from '../metadata/gray-gamma22-profile';
 import { assertJpegDensity, writeJpegDensity } from '../metadata/jpeg-density';
+import { readPngMetadata, writePngDensity } from '../metadata/png-density';
 import { readClassicTiffMetadata } from '../metadata/tiff-reader';
 import type { RenderImageOperation, RenderProfileReference } from '@/rendering';
 import { loadVips, type VipsModule } from './vips-loader';
@@ -223,8 +224,8 @@ const verifyDimensions = (vips: VipsModule, bytes: Uint8Array, width: number, he
       );
     }
     return decoded.getTypeof('icc-profile-data') === 0
-      ? 0
-      : decoded.getBlob('icc-profile-data').byteLength;
+      ? undefined
+      : decoded.getBlob('icc-profile-data').slice();
   } finally {
     decoded.delete();
   }
@@ -270,8 +271,8 @@ const encodeResult = (
       });
       const bytes = writeJpegDensity(encoded, plan.output.ppi);
       assertJpegDensity(bytes, plan.output.ppi);
-      const iccBytes = verifyDimensions(vips, bytes, plan.output.widthPx, plan.output.heightPx);
-      if (iccBytes === 0) throw new Error('JPEG 编码结果缺少 sRGB ICC 配置。');
+      const iccProfile = verifyDimensions(vips, bytes, plan.output.widthPx, plan.output.heightPx);
+      if (iccProfile === undefined) throw new Error('JPEG 编码结果缺少 sRGB ICC 配置。');
       return {
         bytes,
         mimeType: 'image/jpeg',
@@ -283,9 +284,61 @@ const encodeResult = (
           ppiY: plan.output.ppi,
           bitsPerSample: [8, 8, 8],
           colorModel: 'rgb',
-          iccBytes,
+          iccBytes: iccProfile.byteLength,
         },
       };
+    }
+
+    if (plan.output.encoder.format === 'png') {
+      const sixteenBit = withResolution.cast(vips.BandFormat.ushort).copy({
+        interpretation: vips.Interpretation.rgb16,
+      });
+      try {
+        const encoded = sixteenBit.pngsaveBuffer({
+          compression: 6,
+          interlace: false,
+          bitdepth: 16,
+          keep: vips.ForeignKeep.icc,
+          profile: outputProfilePath,
+        });
+        const bytes = writePngDensity(encoded, plan.output.ppi);
+        const metadata = readPngMetadata(bytes);
+        const expectedPixelsPerMetre = Math.round(plan.output.ppi / 0.0254);
+        const iccProfile = verifyDimensions(vips, bytes, plan.output.widthPx, plan.output.heightPx);
+        const expectedProfile =
+          outputReference.kind === 'builtin'
+            ? vips.Image.profileLoad('srgb')
+            : profiles.get(outputReference.resourceId);
+        if (
+          metadata.width !== plan.output.widthPx ||
+          metadata.height !== plan.output.heightPx ||
+          metadata.bitDepth !== 16 ||
+          metadata.colorType !== 2 ||
+          metadata.pixelsPerMetreX !== expectedPixelsPerMetre ||
+          metadata.pixelsPerMetreY !== expectedPixelsPerMetre ||
+          expectedProfile === undefined ||
+          iccProfile === undefined ||
+          !equalBytes(iccProfile, expectedProfile)
+        ) {
+          throw new Error('16-bit RGB PNG 二进制验证失败。');
+        }
+        return {
+          bytes,
+          mimeType: 'image/png',
+          extension: 'png',
+          verification: {
+            widthPx: metadata.width,
+            heightPx: metadata.height,
+            ppiX: plan.output.ppi,
+            ppiY: plan.output.ppi,
+            bitsPerSample: [16, 16, 16],
+            colorModel: 'rgb',
+            iccBytes: iccProfile.byteLength,
+          },
+        };
+      } finally {
+        sixteenBit.delete();
+      }
     }
 
     const sixteenBit = withResolution.cast(vips.BandFormat.ushort).copy({

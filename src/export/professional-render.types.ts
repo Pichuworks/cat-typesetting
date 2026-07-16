@@ -44,8 +44,8 @@ export interface ProfessionalRenderVerification {
 /** Encoded output returned only after independent metadata verification. */
 export interface ProfessionalRenderResult {
   bytes: Uint8Array;
-  mimeType: 'image/jpeg' | 'image/tiff';
-  extension: 'jpg' | 'tif';
+  mimeType: 'image/jpeg' | 'image/png' | 'image/tiff';
+  extension: 'jpg' | 'png' | 'tif';
   verification: ProfessionalRenderVerification;
 }
 

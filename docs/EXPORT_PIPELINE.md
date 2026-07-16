@@ -1,6 +1,6 @@
 # Export Pipeline
 
-Professional JPEG and TIFF export must share one colour-managed renderer. A
+Professional JPEG, PNG, and TIFF export must share one colour-managed renderer. A
 format adapter is allowed to finalize samples and metadata, but it must not
 create a second geometry or composition implementation.
 
@@ -20,7 +20,7 @@ validated ProjectDocument
 `RenderPlan` is built once from Paper-global millimetre geometry. It contains
 the output extent, independently rounded pixel boundaries, stable draw order,
 image transforms, explicit Trim/Bleed fit and clip rectangles, interpolation
-policy, and crop-mark primitives. JPEG and TIFF adapters consume the same plan
+policy, and crop-mark primitives. JPEG, PNG, and TIFF adapters consume the same plan
 and may not recalculate those values. The shared plan also records whether
 declared bleed is completely covered; unfilled bleed is a processing error
 exposed before worker startup.
@@ -114,6 +114,21 @@ The completed bytes are reparsed and must report the expected dimensions,
 requested PPI, and embedded ICC digest. Any mismatch is an export verification
 failure, not a warning.
 
+## PNG adapter
+
+Professional PNG output is converted through the selected RGB output ICC
+profile, cast to 16-bit RGB samples, and encoded with Deflate. The adapter
+replaces any encoder-provided physical-density chunk with one canonical `pHYs`
+chunk whose pixels-per-metre values are independently derived from the target
+PPI.
+
+The completed PNG is reparsed with signature, chunk-boundary, CRC, IHDR/IEND,
+and unique-`pHYs` validation. It must report the expected dimensions, 16-bit
+truecolour type, metre-based density, and an embedded ICC profile whose bytes
+match the selected output profile.
+Any mismatch fails the export instead of returning a nominally successful
+Blob.
+
 ## Seekable targets and OPFS
 
 TIFF encoding requires a seekable target. In a dedicated worker, the preferred
@@ -203,7 +218,7 @@ selects deterministic ICC resources, snaps crop marks, and reports PPI,
 containment, and conservative memory preflight facts. A disposable Comlink
 worker decodes originals, converts inputs into float XYZ D50 with LittleCMS,
 composites images and marks, then encodes verified 8-bit sRGB JPEG or 16-bit RGB
-Deflate TIFF. Completed output is independently reparsed before delivery.
+Deflate PNG/TIFF. Completed output is independently reparsed before delivery.
 
 The current encoder uses wasm-vips memory buffers and is therefore blocked by
 the preflight budget for very large jobs. The seekable OPFS target described

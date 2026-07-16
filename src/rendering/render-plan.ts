@@ -77,10 +77,11 @@ export interface RenderPlan {
     heightMm: number;
     widthPx: number;
     heightPx: number;
-    format: 'jpeg' | 'tiff';
+    format: 'jpeg' | 'png' | 'tiff';
     bitsPerSample: 8 | 16;
     encoder:
       | Readonly<{ format: 'jpeg'; quality: number }>
+      | Readonly<{ format: 'png'; compression: 'deflate' }>
       | Readonly<{ format: 'tiff'; compression: 'deflate' }>;
   }>;
   readonly calibration: Readonly<{
@@ -421,7 +422,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   const floatRgbaEquivalentBytes = pixelCount * 4 * 4;
   const estimatedPeakBytes =
     floatRgbaEquivalentBytes +
-    (project.export.format === 'tiff' ? rgb16Bytes : rgba8Bytes) +
+    (project.export.format === 'jpeg' ? rgba8Bytes : rgb16Bytes) +
     128 * 1024 * 1024;
   const memoryRisk =
     estimatedPeakBytes >= MEMORY_BLOCK_BYTES
@@ -462,7 +463,9 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       encoder:
         project.export.format === 'jpeg'
           ? { format: 'jpeg', quality: project.export.quality }
-          : { format: 'tiff', compression: project.export.compression },
+          : project.export.format === 'png'
+            ? { format: 'png', compression: project.export.compression }
+            : { format: 'tiff', compression: project.export.compression },
     },
     calibration: {
       offsetX: project.printProfile.calibration.offsetX,

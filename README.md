@@ -75,8 +75,8 @@ write matching JFIF and EXIF inch-based PPI, preserve unrelated metadata and
 compressed scan bytes, and reject output that fails independent binary reread.
 The export dialog now drives a disposable Comlink worker that decodes original
 resources with wasm-vips, converts through LittleCMS into float XYZ D50,
-composites placements and crop marks, and encodes either verified 8-bit sRGB
-JPEG or verified 16-bit RGB Deflate TIFF. Both adapters consume the same
+composites placements and crop marks, and encodes verified 8-bit sRGB JPEG or
+verified 16-bit RGB Deflate PNG/TIFF. All three adapters consume the same
 `RenderPlan`; input and output transforms use the project rendering intent and
 black-point compensation setting. Cancellation terminates the worker without
 mutating project data. Browser tests reparse downloaded dimensions, PPI, sample
@@ -91,7 +91,7 @@ package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
 Resize handles, double-click content editing, multi-object marquee/alignment
-UI, maximum-quantity and mixed-size workflow UI, PNG/PDF output adapters, and
+UI, maximum-quantity and mixed-size workflow UI, the PDF output adapter, and
 OPFS streaming targets remain in development
 and must not be treated as implemented yet.
 
