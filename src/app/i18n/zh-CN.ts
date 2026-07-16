@@ -122,6 +122,7 @@ export const zhCN = {
     distributeVertical: '垂直等间距',
     centerInImpositionHorizontal: '在 Imposition Box 中水平居中',
     centerInImpositionVertical: '在 Imposition Box 中垂直居中',
+    deleteSelection: '删除所选成品',
     snap: '吸附',
     nudgeStep: '微调步长',
     guidesToolbar: '辅助线工具栏',

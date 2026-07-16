@@ -10,6 +10,7 @@ import {
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
   AlignVerticalSpaceBetween,
+  Trash2,
 } from 'lucide-react';
 import { strings } from '@/app/i18n';
 import type { AlignmentMode, CenterAxis } from '@/editor/alignment';
@@ -20,6 +21,7 @@ export interface SelectionArrangeToolbarProps {
   onAlign: (mode: AlignmentMode) => void;
   onDistribute: (axis: 'horizontal' | 'vertical') => void;
   onCenterInImposition: (axis: CenterAxis) => void;
+  onDelete: () => void;
 }
 
 export function SelectionArrangeToolbar({
@@ -28,6 +30,7 @@ export function SelectionArrangeToolbar({
   onAlign,
   onDistribute,
   onCenterInImposition,
+  onDelete,
 }: SelectionArrangeToolbarProps) {
   if (selectedCount < 1) return null;
   return (
@@ -107,6 +110,10 @@ export function SelectionArrangeToolbar({
         onClick={() => onCenterInImposition('vertical')}
       >
         <AlignCenterVertical size={15} />
+      </ArrangeButton>
+      <span className="selection-arrange-divider" aria-hidden="true" />
+      <ArrangeButton label={strings.canvas.deleteSelection} disabled={disabled} onClick={onDelete}>
+        <Trash2 size={15} />
       </ArrangeButton>
     </div>
   );

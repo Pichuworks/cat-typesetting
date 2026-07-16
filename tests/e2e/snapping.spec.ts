@@ -38,4 +38,8 @@ test('snaps a dragged product to Printable Box and uses the configured nudge ste
   await page.getByRole('spinbutton', { name: '微调步长' }).fill('0.25');
   await canvas.press('ArrowRight');
   await expect.poll(async () => Number(await trim.getAttribute('x'))).toBeCloseTo(3.25, 8);
+  await canvas.press('ArrowRight');
+  await expect.poll(async () => Number(await trim.getAttribute('x'))).toBeCloseTo(3.5, 8);
+  await canvas.press('Control+z');
+  await expect.poll(async () => Number(await trim.getAttribute('x'))).toBeCloseTo(3.25, 8);
 });

@@ -133,6 +133,12 @@ project history. Unit and browser tests cover the selection gesture.
 The editor now duplicates selected products through one project command from
 the properties panel or Ctrl/Cmd+D, selects the fresh IDs, keeps image frames
 synchronized, and exposes an undoable product-geometry lock control.
+The selection toolbar now exposes a discoverable delete command in addition to
+Delete/Backspace. Locked selections disable the command; successful deletion
+clears workspace selection and remains one undoable project edit. Undo and redo
+shortcuts are available outside the SVG whenever focus is not editing text and
+no modal dialog is open, while canvas-handled shortcuts are consumed exactly
+once.
 Move and corner-resize gestures now snap to Paper, Printable, Imposition, and
 other Trim edges/centres using a zoom-independent screen tolerance. The SVG
 shows transient full-paper snap guides, the canvas exposes an enable switch,

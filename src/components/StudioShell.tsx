@@ -129,15 +129,35 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
     });
   }, [createProjectJson, projectState.project]);
   useEffect(() => {
-    const handleSaveShortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    const handleProjectShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') {
         event.preventDefault();
         if (!runtime.packageBusy) saveProjectPackage();
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.matches('input, textarea, select') || target.isContentEditable)
+      )
+        return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) projectStore.getState().redo();
+        else projectStore.getState().undo();
+        return;
+      }
+      if (key === 'y') {
+        event.preventDefault();
+        projectStore.getState().redo();
       }
     };
-    window.addEventListener('keydown', handleSaveShortcut);
-    return () => window.removeEventListener('keydown', handleSaveShortcut);
-  }, [runtime.packageBusy, saveProjectPackage]);
+    window.addEventListener('keydown', handleProjectShortcut);
+    return () => window.removeEventListener('keydown', handleProjectShortcut);
+  }, [projectStore, runtime.packageBusy, saveProjectPackage]);
 
   return (
     <div className="studio-shell">
@@ -397,6 +417,11 @@ function CanvasRegion({
           onCenterInImposition={(axis) =>
             projectState.centerItemsInImposition(workspaceState.selectedItemIds, axis)
           }
+          onDelete={() => {
+            projectState.deleteItems(workspaceState.selectedItemIds);
+            workspaceState.setImageEditItemId(undefined);
+            workspaceState.selectItems([]);
+          }}
         />
         <GuideToolbar
           selectedGuide={selectedGuide}

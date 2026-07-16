@@ -253,6 +253,10 @@ destructive-action confirmation instead of immediately replacing the current
 autosave; cancelling preserves the complete project, while confirming starts a
 fresh project ID, clears workspace selection/history, and becomes the new local
 recovery document.
+Selected products can be deleted from the canvas selection toolbar or with
+Delete/Backspace. Locked selections are preserved, deletion is undoable, and
+Ctrl/Cmd+Z plus Ctrl/Cmd+Shift+Z work throughout the non-editing workspace as
+well as on the SVG canvas.
 The export properties list every project ICC resource and expose exact
 relinking for missing profiles. A replacement must match the recorded byte
 length, ICC `acsp` header, device colour space, and SHA-256 before it is written

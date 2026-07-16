@@ -10,9 +10,10 @@ test('renames, cancels replacement, creates, and restores a named project', asyn
   await projectName.fill('夏季明信片批次');
   await projectName.blur();
   await expect(title).toHaveText('夏季明信片批次');
-  await page.getByRole('button', { name: '撤销' }).click();
+  await page.getByRole('button', { name: '放大' }).click();
+  await page.keyboard.press('Control+z');
   await expect(title).toHaveText('未命名拼版');
-  await page.getByRole('button', { name: '重做' }).click();
+  await page.keyboard.press('Control+Shift+z');
   await expect(title).toHaveText('夏季明信片批次');
 
   await page.locator('.item-hit-target').click();

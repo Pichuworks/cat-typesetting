@@ -44,6 +44,22 @@ test('opens a confirmation dialog before replacing the current project', async (
   expect(screen.queryByRole('dialog', { name: '新建项目' })).toBeNull();
 });
 
+test('undoes and redoes project edits globally outside text inputs', async () => {
+  const user = userEvent.setup();
+  render(<StudioShell persistenceEnabled={false} />);
+  const projectName = screen.getByRole('textbox', { name: '项目名称' });
+  await user.clear(projectName);
+  await user.type(projectName, '快捷键测试');
+  await user.tab();
+  expect(screen.getByText('快捷键测试')).toBeTruthy();
+
+  await user.click(screen.getByRole('button', { name: '放大' }));
+  await user.keyboard('{Control>}z{/Control}');
+  expect(screen.getByText('未命名拼版')).toBeTruthy();
+  await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+  expect(screen.getByText('快捷键测试')).toBeTruthy();
+});
+
 test('opens the reusable print-condition editor from the toolbar', async () => {
   const user = userEvent.setup();
   render(<StudioShell persistenceEnabled={false} />);

@@ -15,6 +15,7 @@ test('offers alignment for two products and reserves distribution for three', as
       onAlign={onAlign}
       onDistribute={onDistribute}
       onCenterInImposition={onCenterInImposition}
+      onDelete={() => undefined}
     />,
   );
 
@@ -29,6 +30,7 @@ test('offers alignment for two products and reserves distribution for three', as
       onAlign={onAlign}
       onDistribute={onDistribute}
       onCenterInImposition={onCenterInImposition}
+      onDelete={() => undefined}
     />,
   );
   await user.click(screen.getByRole('button', { name: '水平等间距' }));
@@ -45,6 +47,7 @@ test('offers Imposition Box centring for one selected product', async () => {
       onAlign={() => undefined}
       onDistribute={() => undefined}
       onCenterInImposition={onCenterInImposition}
+      onDelete={() => undefined}
     />,
   );
 
@@ -62,10 +65,40 @@ test('disables every arrangement when the selection contains a locked product', 
       onAlign={() => undefined}
       onDistribute={() => undefined}
       onCenterInImposition={() => undefined}
+      onDelete={() => undefined}
     />,
   );
   const toolbar = screen.getByRole('toolbar', { name: '选区排列' });
   expect(Array.from(toolbar.querySelectorAll('button')).every((button) => button.disabled)).toBe(
     true,
   );
+});
+
+test('deletes an unlocked selection and disables deletion for locked products', async () => {
+  const user = userEvent.setup();
+  const onDelete = vi.fn();
+  const { rerender } = render(
+    <SelectionArrangeToolbar
+      selectedCount={1}
+      disabled={false}
+      onAlign={() => undefined}
+      onDistribute={() => undefined}
+      onCenterInImposition={() => undefined}
+      onDelete={onDelete}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '删除所选成品' }));
+  expect(onDelete).toHaveBeenCalledTimes(1);
+
+  rerender(
+    <SelectionArrangeToolbar
+      selectedCount={1}
+      disabled
+      onAlign={() => undefined}
+      onDistribute={() => undefined}
+      onCenterInImposition={() => undefined}
+      onDelete={onDelete}
+    />,
+  );
+  expect(screen.getByRole('button', { name: '删除所选成品' })).toHaveProperty('disabled', true);
 });

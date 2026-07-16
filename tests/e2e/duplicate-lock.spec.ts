@@ -28,6 +28,12 @@ test('duplicates the selected product and locks its geometry', async ({ page }) 
   await expect(page.locator('.product-item[data-selected="true"][data-locked="true"]')).toHaveCount(
     1,
   );
+  await expect(page.getByRole('button', { name: '删除所选成品' })).toBeDisabled();
   await page.getByRole('checkbox', { name: '锁定成品' }).uncheck();
   await expect(page.locator('.product-item[data-locked="true"]')).toHaveCount(0);
+  await page.getByRole('button', { name: '删除所选成品' }).click();
+  await expect(page.locator('.product-item')).toHaveCount(1);
+  await expect(page.getByRole('toolbar', { name: '选区排列' })).toHaveCount(0);
+  await page.getByRole('button', { name: '撤销' }).click();
+  await expect(page.locator('.product-item')).toHaveCount(2);
 });
