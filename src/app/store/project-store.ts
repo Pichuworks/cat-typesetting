@@ -14,6 +14,7 @@ import {
   addProjectGuide,
   alignProjectItems,
   addProjectAsset,
+  deleteProjectAsset,
   applyLayoutToProject,
   createFixedProjectProducts,
   createMixedProjectProducts,
@@ -27,6 +28,7 @@ import {
   replaceCropMarks,
   replaceImpositionInsets,
   replacePrintProfile,
+  replaceProjectAsset,
   resizeProjectItem,
   setProjectItemRect,
   rotateProjectItems,
@@ -84,6 +86,8 @@ export interface ProjectStoreState {
   setGuideLocked(guideId: string, locked: boolean): void;
   deleteGuide(guideId: string): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
+  replaceAsset(asset: AssetRecord, profile?: IccProfileResource): void;
+  deleteAsset(assetId: string): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
   createOptimizedProducts(
     spec: FixedProductCreationSpec,
@@ -223,6 +227,10 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('delete-guide', (project) => deleteProjectGuide(project, guideId)),
       addAsset: (asset, profile) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),
+      replaceAsset: (asset, profile) =>
+        apply('relink-asset', (project) => replaceProjectAsset(project, asset, profile)),
+      deleteAsset: (assetId) =>
+        apply('delete-asset', (project) => deleteProjectAsset(project, assetId)),
       createFixedProducts: (spec) =>
         apply('create-products', (project) => createFixedProjectProducts(project, spec)),
       createOptimizedProducts: (spec, result, mode) => {

@@ -88,3 +88,31 @@ test('rolls back the original when decoding fails', async () => {
   );
   expect(repositories.savePreview).not.toHaveBeenCalled();
 });
+
+test('reuses an explicit stable asset id when relinking', async () => {
+  const repositories = {
+    saveOriginal: vi.fn(() => Promise.resolve()),
+    removeOriginal: vi.fn(() => Promise.resolve()),
+    savePreview: vi.fn(() => Promise.resolve()),
+    removePreview: vi.fn(() => Promise.resolve()),
+    saveProfile: vi.fn(() => Promise.resolve()),
+  };
+  const result = await importAsset(
+    minimalTiffFile(),
+    {
+      repositories,
+      runtimeRegistry: new RuntimeAssetRegistry({
+        createObjectURL: () => 'blob:relinked-preview',
+        revokeObjectURL: vi.fn(),
+      }),
+      inspect: () => Promise.resolve(inspection()),
+      digest: () => Promise.resolve('c'.repeat(64)),
+    },
+    undefined,
+    'asset-existing',
+  );
+
+  expect(result.asset.id).toBe('asset-existing');
+  expect(result.asset.blobKey).toBe(`asset:asset-existing:${'c'.repeat(64)}`);
+  expect(repositories.savePreview).toHaveBeenCalledWith('preview:asset-existing', expect.any(Blob));
+});

@@ -52,6 +52,12 @@ show real metadata and preview proxies, project mutations autosave, and a page
 reload restores the project plus its runtime-only preview URLs. A missing
 original remains an explicit relink state. The SVG item preview consumes those
 runtime URLs while the serializable project remains free of Object URLs.
+The resource library now supports undoable logical deletion and explicit local
+relinking. Deletion detaches every affected placement and input ICC assignment
+but retains the session Blob so undo can restore the image without data loss.
+Relinking runs the normal decode/ICC/preview pipeline with the original stable
+asset ID, restoring existing placements without rewriting product geometry.
+Missing assets never display stale previews.
 The application now opens directly into the Rina Precision desktop shell:
 a light cool-grey title and status surface, compact project toolbar, local
 asset library, physical page workspace, page/item/export properties, and

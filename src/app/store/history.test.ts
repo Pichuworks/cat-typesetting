@@ -327,6 +327,19 @@ describe('undoable project commands', () => {
     expect(store.getState().history.past).toHaveLength(1);
   });
 
+  test('undoes and redoes logical asset deletion without losing product geometry', () => {
+    const store = createProjectStore(makeProject());
+    const initial = store.getState().project;
+    store.getState().deleteAsset('asset-1');
+    expect(store.getState().project.assets).toHaveLength(0);
+    expect(store.getState().project.items[0]?.placement).toBeUndefined();
+
+    store.getState().undo();
+    expect(store.getState().project).toEqual(initial);
+    store.getState().redo();
+    expect(store.getState().project.assets).toHaveLength(0);
+  });
+
   test('records required project commands independently', () => {
     const store = createProjectStore(makeProject());
     const initial = store.getState().project;

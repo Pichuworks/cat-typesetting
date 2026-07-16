@@ -9,7 +9,7 @@ const onePixelPng = Buffer.from(
 test('saves and reopens a complete project package after local cache removal', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
-  await page.locator('input[accept*="image/jpeg"]').setInputFiles({
+  await page.getByLabel('选择导入图片文件').setInputFiles({
     name: 'package-proof.png',
     mimeType: 'image/png',
     buffer: onePixelPng,

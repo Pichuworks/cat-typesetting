@@ -414,7 +414,7 @@ select:focus-visible {
 
 .asset-list li {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding: 8px 12px;
@@ -477,6 +477,35 @@ select:focus-visible {
   color: var(--success);
   background: var(--success-soft);
   border-color: #b8d8cb;
+}
+
+.asset-item-actions {
+  display: grid;
+  gap: 4px;
+}
+
+.asset-item-actions button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.asset-item-actions button:hover:not(:disabled) {
+  color: var(--berry-dark);
+  background: var(--berry-soft);
+  border-color: var(--berry);
+}
+
+.asset-item-actions button:disabled {
+  color: var(--subtle);
+  cursor: not-allowed;
 }
 
 .canvas-region {

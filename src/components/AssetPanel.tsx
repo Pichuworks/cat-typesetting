@@ -1,5 +1,15 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Images, LoaderCircle, Square, TriangleAlert, Upload, X } from 'lucide-react';
+import {
+  FolderSync,
+  ImagePlus,
+  Images,
+  LoaderCircle,
+  Square,
+  Trash2,
+  TriangleAlert,
+  Upload,
+  X,
+} from 'lucide-react';
 import { strings } from '@/app/i18n';
 import type { AssetRecord } from '@/domain/project';
 
@@ -17,6 +27,8 @@ interface AssetPanelProps {
   importing: { completed: number; total: number; fileName: string } | undefined;
   message: string | undefined;
   onFiles: (files: File[]) => void;
+  onRelinkAsset: (assetId: string, file: File) => void;
+  onDeleteAsset: (assetId: string) => void;
   onCancelImport: () => void;
   onClose: () => void;
 }
@@ -29,11 +41,15 @@ export function AssetPanel({
   importing,
   message,
   onFiles,
+  onRelinkAsset,
+  onDeleteAsset,
   onCancelImport,
   onClose,
 }: AssetPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const relinkInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [relinkAssetId, setRelinkAssetId] = useState<string>();
   const disabled = lifecycle === 'initializing' || lifecycle === 'error' || importing !== undefined;
   const acceptFiles = (list: FileList | null) => {
     if (list !== null && list.length > 0) onFiles(Array.from(list));
@@ -67,12 +83,28 @@ export function AssetPanel({
         <input
           ref={inputRef}
           className="visually-hidden"
+          aria-label={strings.assets.chooseImportFile}
           type="file"
           accept="image/jpeg,image/png,image/tiff,.tif,.tiff"
           multiple
           onChange={(event) => {
             acceptFiles(event.currentTarget.files);
             event.currentTarget.value = '';
+          }}
+        />
+        <input
+          ref={relinkInputRef}
+          className="visually-hidden"
+          aria-label={strings.assets.chooseRelinkFile}
+          type="file"
+          accept="image/jpeg,image/png,image/tiff,.tif,.tiff"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file !== undefined && relinkAssetId !== undefined) {
+              onRelinkAsset(relinkAssetId, file);
+            }
+            event.currentTarget.value = '';
+            setRelinkAssetId(undefined);
           }}
         />
         {importing === undefined ? (
@@ -160,6 +192,31 @@ export function AssetPanel({
                       ? strings.assets.used(usedCount)
                       : strings.assets.unused}
                 </em>
+              </span>
+              <span className="asset-item-actions">
+                {asset.relinkState === 'missing' && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={strings.assets.relinkAsset(asset.name)}
+                    title={strings.assets.relinkAsset(asset.name)}
+                    onClick={() => {
+                      setRelinkAssetId(asset.id);
+                      relinkInputRef.current?.click();
+                    }}
+                  >
+                    <FolderSync size={14} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={strings.assets.deleteAsset(asset.name)}
+                  title={strings.assets.deleteAsset(asset.name)}
+                  onClick={() => onDeleteAsset(asset.id)}
+                >
+                  <Trash2 size={14} />
+                </button>
               </span>
             </li>
           ))}

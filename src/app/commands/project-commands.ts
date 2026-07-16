@@ -661,6 +661,55 @@ export const addProjectAsset = (
   };
 };
 
+/** Replace one asset's metadata while preserving its stable project identity and placements. */
+export const replaceProjectAsset = (
+  project: ProjectDocument,
+  asset: AssetRecord,
+  profile?: IccProfileResource,
+): ProjectDocument => {
+  if (!project.assets.some((candidate) => candidate.id === asset.id)) {
+    throw new Error(`Cannot replace unknown asset: ${asset.id}`);
+  }
+  const existingProfile =
+    profile === undefined
+      ? undefined
+      : project.profiles.find((candidate) => candidate.id === profile.id);
+  if (existingProfile !== undefined && existingProfile.sha256 !== profile?.sha256) {
+    throw new Error(`ICC profile id collision: ${existingProfile.id}`);
+  }
+  return {
+    ...project,
+    assets: project.assets.map((candidate) => (candidate.id === asset.id ? asset : candidate)),
+    profiles:
+      profile === undefined || existingProfile !== undefined
+        ? project.profiles
+        : [...project.profiles, profile],
+  };
+};
+
+/** Remove a logical asset and detach every placement/assignment that references it. */
+export const deleteProjectAsset = (project: ProjectDocument, assetId: string): ProjectDocument => {
+  if (!project.assets.some((asset) => asset.id === assetId)) return project;
+  return {
+    ...project,
+    assets: project.assets.filter((asset) => asset.id !== assetId),
+    items: project.items.map((item) => {
+      if (item.placement?.assetId !== assetId) return item;
+      const withoutPlacement = { ...item };
+      delete withoutPlacement.placement;
+      return withoutPlacement;
+    }),
+    colorManagement: {
+      ...project.colorManagement,
+      inputProfileAssignments: Object.fromEntries(
+        Object.entries(project.colorManagement.inputProfileAssignments).filter(
+          ([candidateAssetId]) => candidateAssetId !== assetId,
+        ),
+      ),
+    },
+  };
+};
+
 export const deleteProjectItems = (
   project: ProjectDocument,
   itemIds: readonly string[],

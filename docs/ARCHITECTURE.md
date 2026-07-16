@@ -70,13 +70,22 @@ State is split into four non-overlapping categories:
 `Blob`, `File`, `ImageBitmap`, `HTMLImageElement`, `Worker`,
 `FileSystemHandle`, and Object URL values must never enter `ProjectDocument`.
 An asset descriptor references stable local resource keys instead. Object URLs
-must be revoked when an asset is removed, the project is replaced, or the
-application is disposed.
+must be revoked when a runtime resource is replaced, the project is replaced,
+or the application is disposed. Logical resource deletion retains the runtime
+entry and IndexedDB Blob for the current history lifetime so undo is lossless;
+the deleted descriptor and all placements are absent from saved projects and
+portable packages.
 
 IndexedDB persistence stores the validated project separately from original
 asset and ICC blobs. Restoration loads and validates the project first, then
 resolves resources; a missing resource becomes an explicit relink state rather
 than a partially valid runtime object.
+Missing descriptors are excluded from preview restoration even if an orphaned
+preview Blob remains. Relinking uses the same import worker and persistence
+transaction with an explicit existing asset ID, then replaces metadata in one
+project-history command. Deletion detaches placements and input-profile
+assignments before removing the descriptor, preserving schema referential
+integrity.
 
 Reusable print-condition profiles have their own `printProfiles` object store.
 Only `user-created` and `measured` profiles may be written there; immutable

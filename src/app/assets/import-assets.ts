@@ -92,13 +92,14 @@ export async function importAsset(
   file: File,
   dependencies: AssetImportDependencies,
   signal?: AbortSignal,
+  stableAssetId?: string,
 ): Promise<ImportedAsset> {
   const inspect = dependencies.inspect ?? inspectRaster;
   const digest = dependencies.digest ?? digestBlob;
   const createId = dependencies.createId ?? (() => crypto.randomUUID());
   if (signal?.aborted === true) throw new DOMException('资源导入已取消', 'AbortError');
   const mimeType = await detectMimeType(file);
-  const assetId = `asset-${createId()}`;
+  const assetId = stableAssetId ?? `asset-${createId()}`;
   const originalDigest = await digest(file);
   // Originals are asset-scoped: a failed duplicate import must not delete another asset's Blob.
   const blobKey = `asset:${assetId}:${originalDigest}`;

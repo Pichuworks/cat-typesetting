@@ -3,6 +3,8 @@ import { ProjectDocumentSchema } from '@/domain/project';
 import { makeProject } from '../../tests/builders';
 import {
   createFixedProjectProducts,
+  deleteProjectAsset,
+  replaceProjectAsset,
   updateImagePlacementControls,
   updateItemSafe,
 } from './project-commands';
@@ -82,5 +84,35 @@ test('updates safe insets without changing Trim or Bleed geometry', () => {
   expect(next.items[0]?.safeInsetsMm).toEqual({ top: 4, right: 6, bottom: 8, left: 10 });
   expect(next.items[0]?.trimBoxMm).toEqual(project.items[0]?.trimBoxMm);
   expect(next.items[0]?.bleedInsetsMm).toEqual(project.items[0]?.bleedInsetsMm);
+  expect(ProjectDocumentSchema.parse(next)).toEqual(next);
+});
+
+test('deletes an asset by detaching placements and input profile assignments', () => {
+  const project = makeProject();
+  project.colorManagement.inputProfileAssignments = { 'asset-1': 'profile-1' };
+  const next = deleteProjectAsset(project, 'asset-1');
+
+  expect(next.assets).toHaveLength(0);
+  expect(next.items[0]?.placement).toBeUndefined();
+  expect(next.colorManagement.inputProfileAssignments).toEqual({});
+  expect(next.items[0]?.trimBoxMm).toEqual(project.items[0]?.trimBoxMm);
+  expect(ProjectDocumentSchema.parse(next)).toEqual(next);
+});
+
+test('relinks an asset without changing its id, order, or product references', () => {
+  const project = makeProject();
+  const replacement = {
+    ...project.assets[0]!,
+    name: 'replacement.png',
+    mimeType: 'image/png',
+    widthPx: 1200,
+    heightPx: 1800,
+    relinkState: 'linked' as const,
+    blobKey: 'asset:asset-1:replacement',
+  };
+  const next = replaceProjectAsset(project, replacement);
+
+  expect(next.assets[0]).toEqual(replacement);
+  expect(next.items[0]?.placement?.assetId).toBe('asset-1');
   expect(ProjectDocumentSchema.parse(next)).toEqual(next);
 });

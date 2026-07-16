@@ -23,3 +23,20 @@ test('recreates preview URLs without adding them to the project model', async ()
   expect('objectUrl' in project.assets[0]!).toBe(false);
   database.close();
 });
+
+test('does not restore a stale preview for an explicitly missing original', async () => {
+  const database = await openStudioDatabase(databaseName);
+  const project = makeProject();
+  project.assets[0] = { ...project.assets[0]!, relinkState: 'missing' };
+  await savePreviewBlob(database, 'preview:asset-1', new Blob(['stale'], { type: 'image/webp' }));
+  const createObjectURL = vi.fn(() => 'blob:stale-preview');
+  const restored = await restoreRuntimeAssetPreviews(
+    database,
+    project,
+    new RuntimeAssetRegistry({ createObjectURL, revokeObjectURL: vi.fn() }),
+  );
+
+  expect(restored).toEqual({});
+  expect(createObjectURL).not.toHaveBeenCalled();
+  database.close();
+});

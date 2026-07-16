@@ -78,7 +78,8 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         const preview = runtime.previews[asset.id];
         return {
           asset,
-          ...(preview !== undefined && { objectUrl: preview.objectUrl }),
+          ...(preview !== undefined &&
+            asset.relinkState === 'linked' && { objectUrl: preview.objectUrl }),
           usedCount: projectState.project.items.filter(
             (item) => item.placement?.assetId === asset.id,
           ).length,
@@ -86,13 +87,18 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
       }),
     [projectState.project.assets, projectState.project.items, runtime.previews],
   );
-  const previewUrls = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(runtime.previews).map(([assetId, preview]) => [assetId, preview.objectUrl]),
-      ),
-    [runtime.previews],
-  );
+  const previewUrls = useMemo(() => {
+    const linkedAssetIds = new Set(
+      projectState.project.assets
+        .filter((asset) => asset.relinkState === 'linked')
+        .map((asset) => asset.id),
+    );
+    return Object.fromEntries(
+      Object.entries(runtime.previews)
+        .filter(([assetId]) => linkedAssetIds.has(assetId))
+        .map(([assetId, preview]) => [assetId, preview.objectUrl]),
+    );
+  }, [projectState.project.assets, runtime.previews]);
 
   return (
     <div className="studio-shell">
@@ -159,6 +165,8 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           importing={runtime.importing}
           message={runtime.message}
           onFiles={(files) => void runtime.importFiles(files)}
+          onRelinkAsset={(assetId, file) => void runtime.relinkAsset(assetId, file)}
+          onDeleteAsset={(assetId) => projectState.deleteAsset(assetId)}
           onCancelImport={runtime.cancelImport}
           onClose={() => setAssetPanelOpen(false)}
         />

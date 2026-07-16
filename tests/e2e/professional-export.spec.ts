@@ -15,7 +15,7 @@ test('renders a local image through float XYZ to verified JPEG, PNG, TIFF, and P
 }) => {
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
-  await page.locator('input[accept*="image/jpeg"]').setInputFiles({
+  await page.getByLabel('选择导入图片文件').setInputFiles({
     name: 'gray-proof.png',
     mimeType: 'image/png',
     buffer: grayAlphaPng,

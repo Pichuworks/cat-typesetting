@@ -11,7 +11,7 @@ test('imports a local raster, places its preview, and restores it after refresh'
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
 
-  await page.locator('input[accept*="image/jpeg"]').setInputFiles({
+  await page.getByLabel('选择导入图片文件').setInputFiles({
     name: 'local-proof.png',
     mimeType: 'image/png',
     buffer: onePixelPng,

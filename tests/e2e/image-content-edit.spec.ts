@@ -9,7 +9,7 @@ test('edits image content independently from Trim and crop marks', async ({ page
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
 
-  await page.locator('input[accept*="image/jpeg"]').setInputFiles({
+  await page.getByLabel('选择导入图片文件').setInputFiles({
     name: 'content-edit.png',
     mimeType: 'image/png',
     buffer: onePixelPng,

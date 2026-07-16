@@ -70,6 +70,12 @@ The application runtime now restores the current project and preview proxies
 from IndexedDB, autosaves project changes, reports lifecycle/import failures,
 supports import cancellation, and revokes runtime URLs on cleanup. A browser
 test proves local import, placement preview, autosave, reload, and recovery.
+The resource library now deletes assets through one undoable logical command,
+detaching placements and input ICC assignments while retaining local bytes for
+lossless undo. Explicit relinking reuses the import worker with the stable
+asset ID, suppresses stale previews for missing originals, restores existing
+placements, and survives autosave/reload. Unit, component, history, and browser
+tests cover the complete lifecycle.
 The Rina Precision application shell is now the default screen, with a compact
 project toolbar, resource library, physical page workspace, property tabs,
 light title/status surfaces, centralized Simplified Chinese copy, and inert

@@ -21,6 +21,7 @@ export interface StudioRuntimeState {
   message: string | undefined;
   packageMessage: string | undefined;
   importFiles: (files: readonly File[]) => Promise<void>;
+  relinkAsset: (assetId: string, file: File) => Promise<void>;
   cancelImport: () => void;
   packageBusy: boolean;
   createPackage: (project: ProjectDocument) => Promise<Blob | undefined>;
@@ -139,6 +140,49 @@ export function useStudioRuntime(
     [database, projectStore, registry],
   );
 
+  const relinkAsset = useCallback(
+    async (assetId: string, file: File) => {
+      if (database === undefined) return;
+      const existing = projectStore.getState().project.assets.find((asset) => asset.id === assetId);
+      if (existing === undefined || existing.relinkState !== 'missing') {
+        setMessage(strings.assets.relinkUnavailable);
+        return;
+      }
+      const controller = new AbortController();
+      importController.current?.abort();
+      importController.current = controller;
+      setMessage(undefined);
+      setImporting({ completed: 0, total: 1, fileName: file.name });
+      const dependencies = {
+        repositories: createDatabaseAssetImportRepositories(database),
+        runtimeRegistry: registry,
+      };
+      try {
+        const imported = await importAsset(file, dependencies, controller.signal, assetId);
+        try {
+          projectStore.getState().replaceAsset(imported.asset, imported.profile);
+        } catch (error) {
+          registry.release(assetId);
+          const cleanup = [dependencies.repositories.removePreview(imported.previewKey)];
+          if (imported.asset.relinkState === 'linked') {
+            cleanup.push(dependencies.repositories.removeOriginal(imported.asset.blobKey));
+          }
+          await Promise.allSettled(cleanup);
+          throw error;
+        }
+        setPreviews((current) => ({ ...current, [assetId]: imported.runtime }));
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setMessage(error instanceof Error ? error.message : String(error));
+        }
+      } finally {
+        if (importController.current === controller) importController.current = undefined;
+        setImporting(undefined);
+      }
+    },
+    [database, projectStore, registry],
+  );
+
   const createPackage = useCallback(
     async (project: ProjectDocument) => {
       if (database === undefined) return undefined;
@@ -192,6 +236,7 @@ export function useStudioRuntime(
     message,
     packageMessage,
     importFiles,
+    relinkAsset,
     cancelImport: () => importController.current?.abort(),
     packageBusy,
     createPackage,

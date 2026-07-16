@@ -11,6 +11,7 @@ export async function restoreRuntimeAssetPreviews(
 ): Promise<Record<string, RuntimeAssetPreview>> {
   const entries = await Promise.all(
     project.assets.map(async (asset) => {
+      if (asset.relinkState === 'missing') return undefined;
       const preview = await loadPreviewBlob(database, `preview:${asset.id}`);
       return preview === undefined
         ? undefined
