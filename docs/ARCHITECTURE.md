@@ -128,6 +128,13 @@ placements or silently scales Trim boxes. `manual` relies on the stored
 Imposition insets, while `none` performs no layout reservation; both can still
 produce processing diagnostics when marks do not fit.
 
+Project-level Imposition insets are edited against
+`getImpositionAvailableBoxMm`: Printable Box after the print profile's reusable
+user-safety insets, but before project-specific margins. This intermediate box
+is the single source for UI maxima. `getImpositionBoxMm` then applies the
+validated project insets, and the resulting rectangle is consumed unchanged by
+SVG geometry, fixed/optimized layout, mixed layout, and crop-mark reservation.
+
 Corner resizing is split across the same boundary. `editor/resize-geometry`
 is a pure Paper-space millimetre function that fixes the opposite corner,
 applies the persisted ratio lock, and enforces a positive minimum size. The SVG

@@ -5,7 +5,7 @@ import { strings } from '@/app/i18n';
 import type { InsetsMm } from '@/domain/common';
 import type { CropMarkSpec } from '@/domain/layout';
 import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
-import { getPrintableBoxMm } from '@/geometry/boxes';
+import { getImpositionAvailableBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
 import { classifyEffectivePpi } from '@/geometry/effective-ppi';
 import {
   calculatePlacementEffectivePpi,
@@ -31,6 +31,7 @@ export interface PropertiesPanelProps {
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
+  onChangeImpositionInsets: (insets: InsetsMm) => void;
   onEditPrintProfile: () => void;
   onBeginImageEdit: () => void;
   onCommitImageEdit: () => void;
@@ -52,6 +53,7 @@ export function PropertiesPanel({
   onChangeImagePlacement,
   onChangeImageCrop,
   onChangeCropMarks,
+  onChangeImpositionInsets,
   onEditPrintProfile,
   onBeginImageEdit,
   onCommitImageEdit,
@@ -111,6 +113,7 @@ export function PropertiesPanel({
           <PageProperties
             project={project}
             onChangeCropMarks={onChangeCropMarks}
+            onChangeImpositionInsets={onChangeImpositionInsets}
             onEditPrintProfile={onEditPrintProfile}
           />
         )}
@@ -164,13 +167,16 @@ export function PropertiesPanel({
 function PageProperties({
   project,
   onChangeCropMarks,
+  onChangeImpositionInsets,
   onEditPrintProfile,
 }: {
   project: ProjectDocument;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
+  onChangeImpositionInsets: (insets: InsetsMm) => void;
   onEditPrintProfile: () => void;
 }) {
   const printable = getPrintableBoxMm(project.printProfile);
+  const impositionAvailable = getImpositionAvailableBoxMm(project);
   const paper = project.printProfile.paper;
   return (
     <>
@@ -210,9 +216,16 @@ function PageProperties({
           label={strings.properties.hardInsets}
           value={`${printable.y} / ${paper.widthMm - printable.x - printable.width} / ${paper.heightMm - printable.y - printable.height} / ${printable.x} mm`}
         />
-        <DataField
+      </section>
+      <section className="property-section product-insets-section">
+        <h3>{strings.properties.impositionInsets}</h3>
+        <InsetEditor
+          key={`imposition-${project.id}`}
           label={strings.properties.impositionInsets}
-          value={Object.values(project.impositionInsetsMm).join(' / ') + ' mm'}
+          insets={project.impositionInsetsMm}
+          limitsMm={{ width: impositionAvailable.width, height: impositionAvailable.height }}
+          disabled={false}
+          onChange={onChangeImpositionInsets}
         />
       </section>
       <CropMarkProperties project={project} onChange={onChangeCropMarks} />

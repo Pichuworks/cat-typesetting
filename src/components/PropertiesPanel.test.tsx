@@ -8,6 +8,7 @@ const renderPanel = (project = makeProject()) => {
   const onChangeImagePlacement = vi.fn();
   const onChangeImageCrop = vi.fn();
   const onChangeCropMarks = vi.fn();
+  const onChangeImpositionInsets = vi.fn();
   const onEditPrintProfile = vi.fn();
   const onChangeItemRect = vi.fn();
   const onChangeItemAspectRatioLocked = vi.fn();
@@ -34,6 +35,7 @@ const renderPanel = (project = makeProject()) => {
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
       onChangeCropMarks={onChangeCropMarks}
+      onChangeImpositionInsets={onChangeImpositionInsets}
       onEditPrintProfile={onEditPrintProfile}
       onBeginImageEdit={onBeginImageEdit}
       onCommitImageEdit={onCommitImageEdit}
@@ -44,6 +46,7 @@ const renderPanel = (project = makeProject()) => {
     onChangeImagePlacement,
     onChangeImageCrop,
     onChangeCropMarks,
+    onChangeImpositionInsets,
     onEditPrintProfile,
     onChangeItemRect,
     onChangeItemAspectRatioLocked,
@@ -80,6 +83,28 @@ test('does not label a measured print profile as an example', () => {
   renderPanel(project);
 
   expect(screen.queryByText('示例值，可编辑；请按介质和进纸条件实测。')).toBeNull();
+});
+
+test('edits linked project imposition insets and rejects exhausted available area', () => {
+  const project = makeProject();
+  const callbacks = renderPanel(project);
+
+  const top = screen.getByRole('spinbutton', { name: '整版安全余量·上' });
+  fireEvent.change(top, { target: { value: '5' } });
+  fireEvent.blur(top);
+  expect(callbacks.onChangeImpositionInsets).toHaveBeenCalledWith({
+    top: 5,
+    right: 5,
+    bottom: 5,
+    left: 5,
+  });
+
+  const right = screen.getByRole('spinbutton', { name: '整版安全余量·右' });
+  fireEvent.change(right, { target: { value: '200' } });
+  fireEvent.blur(right);
+  expect(callbacks.onChangeImpositionInsets).toHaveBeenCalledTimes(1);
+  if (!(right instanceof HTMLInputElement)) throw new Error('Imposition right input is missing');
+  expect(right.valueAsNumber).toBe(project.impositionInsetsMm.right);
 });
 
 test('locks product aspect ratio during numeric resize and exposes product rotation', async () => {

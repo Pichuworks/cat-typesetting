@@ -50,6 +50,11 @@ that opens the shared editor. They no longer render a single-option no-op
 select, and the example warning follows `exampleValueNotice` so a saved
 measured profile is never mislabeled as factory example data. Component and
 browser tests cover both entry points and the warning transition.
+Page properties now edit linked or asymmetric project Imposition insets in
+millimetres. A centralized pre-inset geometry box accounts for Printable and
+print-profile safety boundaries, prevents exhaustion, and feeds both the live
+SVG and every automatic layout strategy. Component and browser tests cover
+invalid input, exact layout bounds, undo/redo, and IndexedDB restoration.
 The same editor now generates an uncorrected full-sheet vector calibration PDF
 on demand. Its pure millimetre plan keeps all marks inside Printable Box,
 labels the expected paper-edge reference coordinate, selects equal rulers that

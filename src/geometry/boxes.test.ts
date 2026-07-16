@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { makeP708Profile, makeProject } from '../tests/builders';
 import {
   getImpositionBoxMm,
+  getImpositionAvailableBoxMm,
   getItemBoxesMm,
   getPaperBoxMm,
   getPrintableBoxMm,
@@ -19,12 +20,19 @@ describe('print and item boxes', () => {
     };
     const project = makeProject();
     project.printProfile = profile;
+    project.printProfile.userSafetyInsetsMm = { top: 1, right: 2, bottom: 3, left: 4 };
     project.impositionInsetsMm = { top: 1, right: 2, bottom: 3, left: 4 };
 
     expect(getPaperBoxMm(profile)).toEqual({ x: 0, y: 0, width: 210, height: 297 });
     expect(getPrintableBoxMm(profile)).toEqual({ x: 3, y: 3, width: 204, height: 291 });
     expect(getQualityBoxMm(profile)).toEqual({ x: 8, y: 5, width: 195, height: 286 });
-    expect(getImpositionBoxMm(project)).toEqual({ x: 7, y: 4, width: 198, height: 287 });
+    expect(getImpositionAvailableBoxMm(project)).toEqual({
+      x: 7,
+      y: 4,
+      width: 198,
+      height: 287,
+    });
+    expect(getImpositionBoxMm(project)).toEqual({ x: 11, y: 5, width: 192, height: 283 });
   });
 
   test('derives bleed and safe boxes from trim geometry', () => {

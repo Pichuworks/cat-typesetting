@@ -71,6 +71,34 @@ test('applies the mixed three-postcard arrangement with project item IDs', async
   );
 });
 
+test('uses project imposition insets as the automatic layout bounds', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.impositionInsetsMm = { top: 5, right: 5, bottom: 5, left: 5 };
+  project.cropMarks.reserveSpace = 'none';
+  const apply = vi.fn<(result: LayoutResult) => void>();
+  render(
+    <LayoutPanel
+      mode="fixed-size-fixed-quantity"
+      project={project}
+      spec={{
+        ...a5WorkflowSpec,
+        trimWidthMm: 100,
+        trimHeightMm: 148,
+        quantity: 1,
+        aspectRatio: 100 / 148,
+      }}
+      onApply={apply}
+      onCreateOptimized={vi.fn()}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: '自动拼版' }));
+  const result = apply.mock.calls[0]?.[0];
+  if (result === undefined) throw new Error('Expected an applied layout result');
+  expect(result.availableBoundsMm).toEqual({ x: 8, y: 8, width: 194, height: 281 });
+});
+
 test('calculates and applies the maximum fixed-size quantity', async () => {
   const user = userEvent.setup();
   const createOptimized = vi.fn();

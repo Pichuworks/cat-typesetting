@@ -78,6 +78,11 @@ explicit edit command that opens this same profile editor. The former
 single-option select has been removed, so the panel no longer presents a
 non-functional choice. The example-value notice is derived from the active
 profile and disappears after a measured profile is saved.
+The page properties also edit project-level Imposition Box insets as linked or
+asymmetric millimetre values. Their limits are derived from Printable Box after
+the reusable print-profile safety margins, so an edit cannot exhaust the
+available area. The same geometry helper drives the SVG boundary and every
+automatic layout mode; changes are undoable, autosaved, and restored locally.
 The calibration section now generates a lazy-loaded, full-sheet vector PDF
 from the current validated paper and Printable Box. It deliberately omits the
 existing offset/scale correction, keeps every mark inside Printable Box, and
