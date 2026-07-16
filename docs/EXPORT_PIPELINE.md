@@ -310,6 +310,11 @@ resource loading, decode/profile conversion, composition, encoding,
 verification, and delivery. Cooperative cancellation is checked between
 stages and tiles and requests the active vips image to stop.
 
+Progress messages cross the worker boundary as locale-neutral discriminated
+facts, including image counters, output format, and encoder percentage. The
+application i18n layer converts those facts into visible text; render workers
+do not embed Chinese UI copy or own locale policy.
+
 TIFF cancellation uses an atomic flag in a `SharedArrayBuffer`. The synchronous
 target callbacks check it between libtiff writes, throw before the next file
 mutation, and unwind through `finally` to close the access handle. The main

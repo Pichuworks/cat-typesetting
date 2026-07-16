@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, LoaderCircle, Square, TriangleAlert, X } from 'lucide-react';
-import { strings } from '@/app/i18n';
+import { renderProgressMessage, strings } from '@/app/i18n';
 import { PpiThresholdsSchema, type PpiThresholds } from '@/domain/ppi';
 import type { ProjectDocument } from '@/domain/project';
 import {
@@ -145,7 +145,7 @@ export function ExportDialog({
     updateProgress({
       stage: 'resource-loading',
       progress: 0.05,
-      message: strings.export.loadingResources,
+      detail: { kind: 'resource-loading' },
     });
     let database: Awaited<ReturnType<typeof openStudioDatabase>> | undefined;
     try {
@@ -415,7 +415,7 @@ export function ExportDialog({
             <section className="export-progress" aria-live="polite">
               <div>
                 <LoaderCircle className={running ? 'spinner' : ''} size={16} />
-                <strong>{progress.message}</strong>
+                <strong>{renderProgressMessage(progress.detail)}</strong>
                 <span>{Math.round(progress.progress * 100)}%</span>
               </div>
               <progress max="1" value={progress.progress} />

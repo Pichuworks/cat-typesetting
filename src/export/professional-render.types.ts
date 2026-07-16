@@ -10,11 +10,25 @@ export type ProfessionalRenderStage =
   | 'verification'
   | 'delivery';
 
+/** Locale-neutral progress facts emitted across the worker boundary. */
+export type ProfessionalRenderProgressDetail =
+  | { kind: 'validation' }
+  | { kind: 'resource-loading' }
+  | { kind: 'decode-color' }
+  | { kind: 'image'; current: number; total: number }
+  | { kind: 'composition' }
+  | { kind: 'encoding'; format: RenderPlan['output']['format'] }
+  | { kind: 'encoding-progress'; percent: number }
+  | { kind: 'pdf-raster-verification' }
+  | { kind: 'binary-verification' }
+  | { kind: 'file-verified' }
+  | { kind: 'pdf-verified' };
+
 /** Progress update emitted by the dedicated render worker. */
 export interface ProfessionalRenderProgress {
   stage: ProfessionalRenderStage;
   progress: number;
-  message: string;
+  detail: ProfessionalRenderProgressDetail;
 }
 
 /** One byte-identical original or ICC resource transferred to the worker. */

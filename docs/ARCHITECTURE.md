@@ -62,6 +62,9 @@ Dependency rules are directional and enforceable:
 - Production React components consume user-facing Chinese copy from
   `app/i18n`. ESLint rejects direct Chinese string, template, and JSX literals
   in non-test TSX files, keeping future locale replacement mechanical.
+- Worker progress events are locale-neutral discriminated data. Only the app
+  i18n boundary converts their stage, format, percentage, and item counters into
+  visible text.
 
 ## Persistent and runtime state
 

@@ -140,7 +140,7 @@ export async function renderProfessionalFile(
   options.onProgress?.({
     stage: 'delivery',
     progress: 1,
-    message: 'PDF 物理页面已通过验证',
+    detail: { kind: 'pdf-verified' },
   });
   return {
     kind: 'file',

@@ -72,7 +72,9 @@ instead of hiding print-condition, imposition, production-boundary, snapping,
 or physical-nudge controls. User-facing copy is centralized in the Simplified
 Chinese locale module. Production React components are linted against direct
 Chinese string, template, and JSX literals so new UI copy must enter through
-that locale boundary. The existing 16-bit TIFF and ICC browser proof remains
+that locale boundary. Professional render workers also emit structured progress
+facts rather than localized strings; the UI translates them at the same
+boundary. The existing 16-bit TIFF and ICC browser proof remains
 available from the properties panel.
 The toolbar help command now opens a compact, responsive print reference with
 the verified workflow, keyboard operations, supported import/export formats,

@@ -20,6 +20,7 @@ import {
 import type {
   ProfessionalRenderJob,
   ProfessionalRenderProgress,
+  ProfessionalRenderProgressDetail,
   ProfessionalRenderVerification,
   ProfessionalRenderWorkerResult,
   ProfessionalRenderWorkerApi,
@@ -41,8 +42,8 @@ const report = (
   callback: (progress: ProfessionalRenderProgress) => void,
   stage: ProfessionalRenderProgress['stage'],
   progress: number,
-  message: string,
-) => callback({ stage, progress, message });
+  detail: ProfessionalRenderProgressDetail,
+) => callback({ stage, progress, detail });
 
 const intent = (vips: VipsModule, value: string) => {
   if (value === 'perceptual') return vips.Intent.perceptual;
@@ -550,7 +551,7 @@ const encodeResult = async (
 
 const api: ProfessionalRenderWorkerApi = {
   async render(job, onProgress) {
-    report(onProgress, 'validation', 0.02, '正在验证 RenderPlan');
+    report(onProgress, 'validation', 0.02, { kind: 'validation' });
     if (job.plan.colorManagement.workingSpaceId !== 'xyz-d50-float') {
       throw new Error(`Worker 不支持工作空间：${job.plan.colorManagement.workingSpaceId}`);
     }
@@ -565,7 +566,7 @@ const api: ProfessionalRenderWorkerApi = {
     };
     const { paths: profilePaths, installed } = installProfiles(runtime, job.profiles);
     try {
-      report(onProgress, 'decode-color', 0.12, '正在解码原图并转换到 float XYZ');
+      report(onProgress, 'decode-color', 0.12, { kind: 'decode-color' });
       const base = track(
         vips.Image.black(job.plan.output.widthPx, job.plan.output.heightPx, { bands: 4 })
           .cast(vips.BandFormat.float)
@@ -591,11 +592,11 @@ const api: ProfessionalRenderWorkerApi = {
           onProgress,
           'decode-color',
           0.12 + ((index + 1) / Math.max(1, job.plan.images.length)) * 0.38,
-          `正在处理图片 ${index + 1}/${job.plan.images.length}`,
+          { kind: 'image', current: index + 1, total: job.plan.images.length },
         );
       });
       job.plan.cropMarks.forEach((mark) => overlays.push(markOverlay(vips, mark, track)));
-      report(onProgress, 'composition', 0.55, '正在合成图片与裁切标记');
+      report(onProgress, 'composition', 0.55, { kind: 'composition' });
       const composed =
         overlays.length === 0
           ? base
@@ -611,19 +612,26 @@ const api: ProfessionalRenderWorkerApi = {
                 },
               ),
             );
-      report(onProgress, 'encoding', 0.72, `正在编码 ${job.plan.output.format.toUpperCase()}`);
+      report(onProgress, 'encoding', 0.72, {
+        kind: 'encoding',
+        format: job.plan.output.format,
+      });
       composed.onProgress = (percent) =>
-        report(onProgress, 'encoding', 0.72 + (percent / 100) * 0.18, `编码中 ${percent}%`);
+        report(onProgress, 'encoding', 0.72 + (percent / 100) * 0.18, {
+          kind: 'encoding-progress',
+          percent,
+        });
       const result = await encodeResult(vips, composed, job, profilePaths, profileBytes);
       report(
         onProgress,
         'verification',
         0.94,
         result.kind === 'pdf-raster'
-          ? 'PDF 栅格已验证，正在封装物理页面'
-          : '正在进行二进制元数据验证',
+          ? { kind: 'pdf-raster-verification' }
+          : { kind: 'binary-verification' },
       );
-      if (result.kind !== 'pdf-raster') report(onProgress, 'delivery', 1, '导出文件已通过验证');
+      if (result.kind !== 'pdf-raster')
+        report(onProgress, 'delivery', 1, { kind: 'file-verified' });
       return result.kind === 'opfs-file' ? result : transfer(result, [result.bytes.buffer]);
     } finally {
       [...handles].reverse().forEach((image) => {

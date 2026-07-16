@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { ShieldCheck } from 'lucide-react';
 import { useStore } from 'zustand';
 import { createDefaultProject } from '@/app/default-project';
-import { strings } from '@/app/i18n';
+import { renderProgressMessage, strings } from '@/app/i18n';
 import { createProjectStore, type ProjectStoreState } from '@/app/store/project-store';
 import { createWorkspaceStore, type WorkspaceStoreState } from '@/app/store/workspace-store';
 import { useStudioRuntime } from '@/app/use-studio-runtime';
@@ -320,7 +320,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
                 : {
                     status: progress.progress >= 1 ? 'completed' : 'running',
                     progress: progress.progress,
-                    stage: progress.message,
+                    stage: renderProgressMessage(progress.detail),
                   },
             )
           }
