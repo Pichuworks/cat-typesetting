@@ -6,7 +6,8 @@ test('measures, applies, persists, and restores a feed-relative print profile', 
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
 
-  await page.getByRole('button', { name: '纸张与打印条件' }).click();
+  const properties = page.getByRole('region', { name: '属性面板' });
+  await properties.getByRole('button', { name: '编辑打印条件' }).click();
   let dialog = page.getByRole('dialog', { name: '纸张与打印条件' });
   await expect(dialog.getByRole('combobox', { name: '配置库' })).toHaveValue(
     'factory:epson-p708-a4-example',
@@ -28,6 +29,7 @@ test('measures, applies, persists, and restores a feed-relative print profile', 
     page.getByRole('status', { name: '项目状态' }).getByText('Printable Box · 204 × 290 mm'),
   ).toBeVisible();
   await dialog.getByRole('button', { name: '关闭打印条件' }).click();
+  await expect(properties.getByText('示例值，可编辑；请按介质和进纸条件实测。')).toHaveCount(0);
 
   await page.waitForTimeout(1_000);
   await page.reload();
@@ -42,4 +44,26 @@ test('measures, applies, persists, and restores a feed-relative print profile', 
   await expect(
     dialog.getByRole('option', { name: 'Epson P708 / A4 / 示例值 副本' }),
   ).toBeAttached();
+});
+
+test.describe('narrow viewport', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test('opens the print-condition editor from the page-properties drawer', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('本地项目已连接')).toBeVisible();
+
+    await page.getByRole('button', { name: '显示属性面板' }).click();
+    const properties = page.getByRole('region', { name: '属性面板' });
+    await properties.getByRole('button', { name: '编辑打印条件' }).click();
+    const dialog = page.getByRole('dialog', { name: '纸张与打印条件' });
+    await expect(dialog).toBeVisible();
+
+    const bounds = await dialog.boundingBox();
+    if (bounds === null) throw new Error('Print-condition dialog has no layout bounds');
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(800);
+  });
 });

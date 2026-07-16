@@ -32,6 +32,15 @@ test('opens the reusable print-condition editor from the toolbar', async () => {
   expect(screen.getByRole('combobox', { name: '配置库' })).toBeTruthy();
 });
 
+test('opens the same print-condition editor from page properties', async () => {
+  const user = userEvent.setup();
+  render(<StudioShell persistenceEnabled={false} />);
+
+  await user.click(screen.getByRole('button', { name: '编辑打印条件' }));
+  expect(screen.getByRole('dialog', { name: '纸张与打印条件' })).toBeTruthy();
+  expect(screen.getByRole('combobox', { name: '配置库' })).toBeTruthy();
+});
+
 test('fits the complete paper to the measured canvas viewport', async () => {
   const user = userEvent.setup();
   const { container } = render(<StudioShell persistenceEnabled={false} />);

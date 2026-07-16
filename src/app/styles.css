@@ -1025,6 +1025,49 @@ select:focus-visible {
   font-size: 11px;
 }
 
+.property-profile-control {
+  display: grid;
+  gap: 8px;
+}
+
+.property-profile-control > div {
+  display: grid;
+  gap: 4px;
+}
+
+.property-profile-control span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.property-profile-control strong {
+  overflow-wrap: anywhere;
+  font-family: var(--numeric);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.property-profile-control button {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  color: var(--ink);
+  font-size: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.property-profile-control button:hover {
+  color: var(--cyan-dark);
+  background: var(--cyan-soft);
+  border-color: #bdd8dd;
+}
+
 .field-stack {
   display: flex;
   flex-direction: column;

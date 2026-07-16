@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Copy, Cpu, Info, RotateCw, X } from 'lucide-react';
+import { ChevronDown, Copy, Cpu, Info, RotateCw, Settings2, X } from 'lucide-react';
 import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import type { CropMarkSpec } from '@/domain/layout';
@@ -28,6 +28,7 @@ export interface PropertiesPanelProps {
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
+  onEditPrintProfile: () => void;
   onBeginImageEdit: () => void;
   onCommitImageEdit: () => void;
   onClose: () => void;
@@ -46,6 +47,7 @@ export function PropertiesPanel({
   onChangeImagePlacement,
   onChangeImageCrop,
   onChangeCropMarks,
+  onEditPrintProfile,
   onBeginImageEdit,
   onCommitImageEdit,
   onClose,
@@ -101,7 +103,11 @@ export function PropertiesPanel({
         aria-labelledby={`property-tab-${tab}`}
       >
         {tab === 'page' && (
-          <PageProperties project={project} onChangeCropMarks={onChangeCropMarks} />
+          <PageProperties
+            project={project}
+            onChangeCropMarks={onChangeCropMarks}
+            onEditPrintProfile={onEditPrintProfile}
+          />
         )}
         {tab === 'item' &&
           (selectedItem === undefined ? (
@@ -151,9 +157,11 @@ export function PropertiesPanel({
 function PageProperties({
   project,
   onChangeCropMarks,
+  onEditPrintProfile,
 }: {
   project: ProjectDocument;
   onChangeCropMarks: (spec: CropMarkSpec) => void;
+  onEditPrintProfile: () => void;
 }) {
   const printable = getPrintableBoxMm(project.printProfile);
   const paper = project.printProfile.paper;
@@ -161,16 +169,22 @@ function PageProperties({
     <>
       <section className="property-section">
         <h3>{strings.properties.printCondition}</h3>
-        <label className="field-stack">
-          <span>{strings.properties.preset}</span>
-          <select value={project.printProfile.id} onChange={() => undefined}>
-            <option value={project.printProfile.id}>{project.printProfile.name}</option>
-          </select>
-        </label>
-        <p className="notice-text">
-          <Info size={14} />
-          {strings.properties.exampleNotice}
-        </p>
+        <div className="property-profile-control">
+          <div>
+            <span>{strings.properties.currentProfile}</span>
+            <strong>{project.printProfile.name}</strong>
+          </div>
+          <button type="button" onClick={onEditPrintProfile}>
+            <Settings2 size={14} />
+            {strings.properties.editPrintCondition}
+          </button>
+        </div>
+        {project.printProfile.exampleValueNotice && (
+          <p className="notice-text">
+            <Info size={14} />
+            {strings.properties.exampleNotice}
+          </p>
+        )}
       </section>
       <section className="property-section property-grid">
         <DataField

@@ -8,6 +8,7 @@ const renderPanel = (project = makeProject()) => {
   const onChangeImagePlacement = vi.fn();
   const onChangeImageCrop = vi.fn();
   const onChangeCropMarks = vi.fn();
+  const onEditPrintProfile = vi.fn();
   const onChangeItemRect = vi.fn();
   const onChangeItemAspectRatioLocked = vi.fn();
   const onChangeItemLocked = vi.fn();
@@ -29,6 +30,7 @@ const renderPanel = (project = makeProject()) => {
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
       onChangeCropMarks={onChangeCropMarks}
+      onEditPrintProfile={onEditPrintProfile}
       onBeginImageEdit={onBeginImageEdit}
       onCommitImageEdit={onCommitImageEdit}
       onClose={vi.fn()}
@@ -38,6 +40,7 @@ const renderPanel = (project = makeProject()) => {
     onChangeImagePlacement,
     onChangeImageCrop,
     onChangeCropMarks,
+    onEditPrintProfile,
     onChangeItemRect,
     onChangeItemAspectRatioLocked,
     onChangeItemLocked,
@@ -47,6 +50,31 @@ const renderPanel = (project = makeProject()) => {
     onCommitImageEdit,
   };
 };
+
+test('opens the real print-condition editor and only labels example profiles', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  const callbacks = renderPanel(project);
+
+  expect(screen.queryByRole('combobox', { name: '配置' })).toBeNull();
+  expect(screen.getByText(project.printProfile.name)).toBeTruthy();
+  expect(screen.getByText('示例值，可编辑；请按介质和进纸条件实测。')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: '编辑打印条件' }));
+  expect(callbacks.onEditPrintProfile).toHaveBeenCalledTimes(1);
+});
+
+test('does not label a measured print profile as an example', () => {
+  const project = makeProject();
+  project.printProfile = {
+    ...project.printProfile,
+    source: 'measured',
+    exampleValueNotice: false,
+    requiresMeasurement: false,
+  };
+  renderPanel(project);
+
+  expect(screen.queryByText('示例值，可编辑；请按介质和进纸条件实测。')).toBeNull();
+});
 
 test('locks product aspect ratio during numeric resize and exposes product rotation', async () => {
   const user = userEvent.setup();

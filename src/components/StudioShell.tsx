@@ -187,6 +187,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           }
           onChangeImageCrop={(itemId, crop) => projectState.setImageCrop(itemId, crop)}
           onChangeCropMarks={(spec) => projectState.setCropMarks(spec)}
+          onEditPrintProfile={() => setPrintProfileOpen(true)}
           onBeginImageEdit={() => projectState.beginTransaction('image-placement')}
           onCommitImageEdit={() => projectState.commitTransaction()}
           onClose={() => setPropertiesPanelOpen(false)}

@@ -45,6 +45,11 @@ shows the live page-relative mapping and Printable Box, and supports strict
 JSON import/export. Browser coverage proves a measured leading-edge change is
 applied, autosaved with the project, retained in the reusable profile library,
 and restored after refresh.
+Page properties now expose the active profile name plus a real edit command
+that opens the shared editor. They no longer render a single-option no-op
+select, and the example warning follows `exampleValueNotice` so a saved
+measured profile is never mislabeled as factory example data. Component and
+browser tests cover both entry points and the warning transition.
 The same editor now generates an uncorrected full-sheet vector calibration PDF
 on demand. Its pure millimetre plan keeps all marks inside Printable Box,
 labels the expected paper-edge reference coordinate, selects equal rulers that

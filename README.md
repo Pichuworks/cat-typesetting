@@ -67,6 +67,11 @@ and explicitly measured profiles are validated and stored in a separate
 IndexedDB library, with strict JSON import/export. Saving a measured profile
 also applies it to the project, where normal project autosave preserves the
 selection across reloads.
+Page properties now show the active profile as read-only data and provide an
+explicit edit command that opens this same profile editor. The former
+single-option select has been removed, so the panel no longer presents a
+non-functional choice. The example-value notice is derived from the active
+profile and disappears after a measured profile is saved.
 The calibration section now generates a lazy-loaded, full-sheet vector PDF
 from the current validated paper and Printable Box. It deliberately omits the
 existing offset/scale correction, keeps every mark inside Printable Box, and
