@@ -121,6 +121,14 @@ interior exclusion, and filters new failures before pixel snapping. These
 post-calibration diagnostics independently block `processingFit` even when the
 item's calibrated Bleed Box still fits.
 
+Pixel snapping is a separate feasibility boundary. RenderPlan and the worker
+share one integer pixel-bounds function for butt-cap strokes. RenderPlan checks
+those exact bounds against the output canvas and every independently rounded,
+calibrated Trim rectangle before it freezes the operation list. This catches
+low-PPI cases where a physical 0.1 mm stroke becomes one pixel and rounding
+eliminates a sub-pixel clearance. Failed marks are reported, block
+`processingFit`, and never reach the worker.
+
 Intermediate image handles must have explicit lifetime management. Tiling
 reduces working-set pressure but does not eliminate WASM heap, codec, encoded
 output, or Blob allocation limits.

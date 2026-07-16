@@ -9,6 +9,7 @@ import { calculateEffectivePpi, classifyEffectivePpi } from '@/geometry/effectiv
 import { resolveProductImagePlacement } from '@/geometry/image-placement';
 import { containsRect, outsetRect } from '@/geometry/rect';
 import { mmToPx, rectMmToPixelBounds, type PixelBounds } from '@/geometry/units';
+import { cropMarkPixelBounds, pixelBoundsIntersect } from './crop-mark-pixels';
 
 /** A built-in or persisted ICC profile required by the renderer. */
 export type RenderProfileReference =
@@ -375,7 +376,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
     calibratedCropItems,
   );
   const invalidCalibratedCropMarkIds = new Set(calibratedCropFeasibility.invalidSegmentIds);
-  const cropMarks = calibratedCropSegments
+  const snappedCropMarks = calibratedCropSegments
     .filter((segment) => !invalidCalibratedCropMarkIds.has(segment.id))
     .map((segment): RenderCropMarkOperation => {
       const strokePx = Math.max(1, Math.round(mmToPx(segment.strokeMm, ppi)));
@@ -403,6 +404,27 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
         colorMode: segment.colorMode,
       };
     });
+  const calibratedTrimPixelBounds = calibratedCropItems.map((item) => ({
+    itemId: item.id,
+    bounds: outputLocalBounds(item.trimBoxMm, outputMm, ppi),
+  }));
+  const pixelOutsideCropMarks = snappedCropMarks.filter((mark) => {
+    const bounds = cropMarkPixelBounds(mark);
+    return (
+      bounds.left < 0 ||
+      bounds.top < 0 ||
+      bounds.right > outputPixels.width ||
+      bounds.bottom > outputPixels.height
+    );
+  });
+  const pixelCrossingCropMarks = snappedCropMarks.filter((mark) => {
+    const bounds = cropMarkPixelBounds(mark);
+    return calibratedTrimPixelBounds.some((trim) => pixelBoundsIntersect(bounds, trim.bounds));
+  });
+  const invalidPixelCropMarkIds = new Set(
+    [...pixelOutsideCropMarks, ...pixelCrossingCropMarks].map((mark) => mark.id),
+  );
+  const cropMarks = snappedCropMarks.filter((mark) => !invalidPixelCropMarkIds.has(mark.id));
 
   const selectedOutputProfile = outputProfile(project, profiles);
   const migratedWorkingSpace = project.colorManagement.workingSpaceId === 'linear-rec2020';
@@ -415,6 +437,26 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   const diagnostics: LayoutDiagnostic[] = [
     ...cropResult.diagnostics,
     ...calibratedCropFeasibility.diagnostics,
+    ...(pixelOutsideCropMarks.length > 0
+      ? [
+          {
+            severity: 'error' as const,
+            code: 'RENDER_CROP_MARK_OUTSIDE_PIXEL_CANVAS',
+            message: `${pixelOutsideCropMarks.length} 条裁切标记在像素吸附后超出导出画布，已从输出层移除。`,
+            data: { segmentIds: pixelOutsideCropMarks.map((mark) => mark.id) },
+          },
+        ]
+      : []),
+    ...(pixelCrossingCropMarks.length > 0
+      ? [
+          {
+            severity: 'error' as const,
+            code: 'RENDER_CROP_MARK_CROSSES_TRIM_PIXELS',
+            message: `${pixelCrossingCropMarks.length} 条裁切标记在像素吸附后进入 Trim Box，已从输出层移除。`,
+            data: { segmentIds: pixelCrossingCropMarks.map((mark) => mark.id) },
+          },
+        ]
+      : []),
     ...(outsidePrintableItemIds.length > 0
       ? [
           {
@@ -510,6 +552,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
     processingFit:
       cropResult.processingFit &&
       calibratedCropFeasibility.processingFit &&
+      invalidPixelCropMarkIds.size === 0 &&
       outsidePrintableItemIds.length === 0 &&
       unfilledBleedItemIds.length === 0,
     diagnostics,

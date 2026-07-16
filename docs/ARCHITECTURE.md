@@ -322,12 +322,15 @@ persists the discriminated mixed request in one undo snapshot.
 
 ## Rendering boundary
 
-Crop-mark feasibility has two stages. The crop-mark module resolves document-
+Crop-mark feasibility has three stages. The crop-mark module resolves document-
 space collisions and policies first. RenderPlan then calibrates accepted
 segments and Trim rectangles together, repeats Printable/Trim feasibility, and
-removes any newly invalid segment before pixel snapping. Both stages contribute
-to `processingFit`; calibration can never turn an unchecked mark into an output
-operation.
+removes any newly invalid segment before pixel snapping. Finally, RenderPlan
+computes the exact integer rectangle that the raster worker will allocate for
+every snapped butt-cap stroke. A mark whose minimum one-pixel stroke leaves the
+output canvas or intersects a rounded Trim rectangle is removed and reported.
+All three stages contribute to `processingFit`; calibration or low-PPI rounding
+can never turn an unchecked mark into an output operation.
 
 There is one professional rendering path:
 

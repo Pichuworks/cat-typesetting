@@ -10,6 +10,7 @@ import {
   type TiffRandomAccessReader,
 } from '../metadata/tiff-reader';
 import type { RenderImageOperation, RenderProfileReference } from '@/rendering';
+import { cropMarkPixelBounds } from '@/rendering/crop-mark-pixels';
 import { loadVips, type VipsModule } from './vips-loader';
 import {
   createSeekableTargetCallbacks,
@@ -206,25 +207,15 @@ const markOverlay = (
   mark: ProfessionalRenderJob['plan']['cropMarks'][number],
   track: (image: VipsImage) => VipsImage,
 ) => {
-  const horizontal = mark.axis === 'horizontal';
-  const width = Math.max(1, Math.round(Math.abs(mark.endPx.x - mark.startPx.x)));
-  const height = Math.max(1, Math.round(Math.abs(mark.endPx.y - mark.startPx.y)));
-  const markWidth = horizontal ? width : mark.strokePx;
-  const markHeight = horizontal ? mark.strokePx : height;
-  const x = Math.floor(
-    Math.min(mark.startPx.x, mark.endPx.x) - (horizontal ? 0 : mark.strokePx / 2),
-  );
-  const y = Math.floor(
-    Math.min(mark.startPx.y, mark.endPx.y) - (horizontal ? mark.strokePx / 2 : 0),
-  );
-  const black = track(vips.Image.black(markWidth, markHeight, { bands: 4 }));
+  const bounds = cropMarkPixelBounds(mark);
+  const black = track(vips.Image.black(bounds.width, bounds.height, { bands: 4 }));
   const ink = track(
     black
       .cast(vips.BandFormat.float)
       .linear([1, 1, 1, 1], [0, 0, 0, 1])
       .copy({ interpretation: vips.Interpretation.xyz }),
   );
-  return { image: ink, x, y };
+  return { image: ink, x: bounds.left, y: bounds.top };
 };
 
 const verifyDimensions = (vips: VipsModule, bytes: Uint8Array, width: number, height: number) => {

@@ -38,7 +38,11 @@ preflight, and peak-memory estimates before a worker starts. Crop marks now
 receive a second feasibility pass after calibration; invalid post-calibration
 segments are removed before snapping and block processing even when item Bleed
 remains contained. A regression isolates this case with an X offset that moves
-only the exterior marks past Printable Box. The disposable production worker
+only the exterior marks past Printable Box. RenderPlan and the worker now share
+the exact integer bounds allocated for snapped butt-cap strokes. A third
+feasibility pass removes and diagnoses marks whose minimum pixel stroke leaves
+the output canvas or enters an independently rounded Trim rectangle at low PPI.
+The disposable production worker
 and unified verified JPEG/16-bit PNG/TIFF plus exact-page PDF adapters are complete;
 complete validated project packages are also implemented. TIFF output now uses
 a seekable OPFS target with a capped in-memory fallback.

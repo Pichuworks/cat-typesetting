@@ -253,9 +253,10 @@ pixels, resolves image source/destination/clip rectangles in stable order,
 applies measured printer calibration, selects input and output ICC resources,
 blocks untagged CMYK, reports effective-PPI and Printable Box preflight facts,
 snaps vector crop marks, and produces conservative peak-memory estimates.
-Crop marks are checked once in document geometry and again after calibration;
-an offset or scale correction cannot silently push a mark outside Printable Box
-or through a calibrated Trim Box.
+Crop marks are checked in document geometry, after calibration, and once more
+against their exact snapped pixel rectangles. An offset, scale correction, or
+minimum one-pixel stroke cannot silently push a mark outside the output canvas
+or through a calibrated and independently rounded Trim Box.
 The JPEG metadata layer can now replace conflicting source density values,
 write matching JFIF and EXIF inch-based PPI, preserve unrelated metadata and
 compressed scan bytes, and reject output that fails independent binary reread.

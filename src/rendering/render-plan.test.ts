@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
+import { rectMmToPixelBounds } from '@/geometry/units';
 import { makeProject } from '../tests/builders';
+import { cropMarkPixelBounds, pixelBoundsIntersect } from './crop-mark-pixels';
 import { buildRenderPlan, RenderPlanBuildError } from './render-plan';
 
 test('builds one immutable P708 printable-area plan with independent pixel boundaries', () => {
@@ -135,6 +137,37 @@ test('filters crop marks moved outside Printable Box by calibration while the pr
     'CROP_MARK_OUTSIDE_PRINTABLE_BOX',
   );
   expect(plan.cropMarks.every((mark) => mark.startPx.x >= 0 && mark.endPx.x >= 0)).toBe(true);
+});
+
+test('filters a physically valid crop mark whose minimum pixel stroke snaps outside at low PPI', () => {
+  const project = makeProject();
+  project.export.ppi = 72;
+  project.items[0] = {
+    ...project.items[0]!,
+    trimBoxMm: { x: 106.95, y: 50, width: 100, height: 148 },
+    bleedInsetsMm: { top: 0, right: 0, bottom: 0, left: 0 },
+    placement: undefined,
+  };
+
+  const plan = buildRenderPlan(project);
+  expect(plan.preflight.outsidePrintableItemIds).toEqual([]);
+  expect(plan.processingFit).toBe(false);
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'RENDER_CROP_MARK_OUTSIDE_PIXEL_CANVAS',
+  );
+  const trim = rectMmToPixelBounds({ x: 103.95, y: 47, width: 100, height: 148 }, 72);
+  expect(
+    plan.cropMarks.every((mark) => {
+      const bounds = cropMarkPixelBounds(mark);
+      return (
+        bounds.left >= 0 &&
+        bounds.top >= 0 &&
+        bounds.right <= plan.output.widthPx &&
+        bounds.bottom <= plan.output.heightPx &&
+        !pixelBoundsIntersect(bounds, trim)
+      );
+    }),
+  ).toBe(true);
 });
 
 test('reports placements below the normal effective PPI threshold', () => {
