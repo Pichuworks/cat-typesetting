@@ -736,6 +736,14 @@ select:focus-visible {
   vector-effect: non-scaling-stroke;
 }
 
+.marquee-selection {
+  fill: rgba(63, 143, 159, 0.12);
+  stroke: var(--cyan-dark);
+  stroke-width: 1;
+  stroke-dasharray: 3 1.5;
+  pointer-events: none;
+}
+
 .resize-handle-hit {
   fill: transparent;
   pointer-events: all;

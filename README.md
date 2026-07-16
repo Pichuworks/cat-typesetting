@@ -80,6 +80,10 @@ move image frames with their products, preserve dimensions, and create one
 undo entry per command. Distribution requires at least three products; a
 selection containing a locked product disables the complete arrangement group
 instead of partially moving it.
+Dragging on empty paper now draws a Paper-space marquee and selects every
+intersecting Trim Box. Shift preserves the existing selection and appends
+matches; Escape or pointer cancellation restores the selection captured at
+gesture start. Workspace selection remains outside project history.
 The fixed-size workflow now creates an exact quantity of products with an
 explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
 engine against real project item IDs. It keeps geometric and crop-processing
@@ -117,9 +121,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-Resize handles, double-click content editing, multi-object marquee/alignment
-UI, maximum-quantity and mixed-size workflow UI, and OPFS streaming targets remain in development
-and must not be treated as implemented yet.
+Double-click content editing, snapping, duplication/locking commands,
+maximum-quantity and mixed-size workflow UI, and OPFS streaming targets remain
+in development and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

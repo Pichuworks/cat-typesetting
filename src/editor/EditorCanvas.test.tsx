@@ -134,3 +134,74 @@ test('cancels an active resize transaction with Escape', () => {
   expect(handlers.onCancelResize).toHaveBeenCalledOnce();
   expect(handlers.onCommitResize).not.toHaveBeenCalled();
 });
+
+test('selects every Trim Box intersected by a Paper-space marquee', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = createDefaultProject();
+  const first = project.items[0]!;
+  const second = {
+    ...first,
+    id: crypto.randomUUID(),
+    trimBoxMm: { x: 180, y: 260, width: 20, height: 20 },
+  };
+  project.items = [first, second];
+  const { handlers } = renderCanvas({ project, selectedItemIds: [] });
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(canvas, { pointerId: 10, button: 0, clientX: 40, clientY: 60 });
+  fireEvent.pointerMove(canvas, { pointerId: 10, clientX: 165, clientY: 230 });
+
+  expect(screen.getByTestId('marquee-selection')).toBeTruthy();
+  expect(handlers.onSelect).toHaveBeenLastCalledWith([first.id]);
+  fireEvent.pointerUp(canvas, { pointerId: 10 });
+  expect(screen.queryByTestId('marquee-selection')).toBeNull();
+  expect(handlers.onBeginMove).not.toHaveBeenCalled();
+});
+
+test('adds marquee matches with Shift and restores the original selection on Escape', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = createDefaultProject();
+  const first = project.items[0]!;
+  const second = {
+    ...first,
+    id: crypto.randomUUID(),
+    trimBoxMm: { x: 180, y: 260, width: 20, height: 20 },
+  };
+  project.items = [first, second];
+  const { handlers } = renderCanvas({ project, selectedItemIds: [second.id] });
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(canvas, {
+    pointerId: 11,
+    button: 0,
+    shiftKey: true,
+    clientX: 40,
+    clientY: 60,
+  });
+  fireEvent.pointerMove(canvas, { pointerId: 11, clientX: 165, clientY: 230 });
+  expect(handlers.onSelect).toHaveBeenLastCalledWith([second.id, first.id]);
+
+  fireEvent.keyDown(canvas, { key: 'Escape' });
+  expect(handlers.onSelect).toHaveBeenLastCalledWith([second.id]);
+  expect(screen.queryByTestId('marquee-selection')).toBeNull();
+});

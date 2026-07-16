@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { ProductItem, ProjectDocument } from '@/domain/project';
 import { getPaperBoxMm } from '@/geometry/boxes';
@@ -6,6 +6,7 @@ import { createViewportTransform } from './viewport-transform';
 import { GeometryLayers, type LayerVisibility } from './GeometryLayers';
 import { usePointerTransaction } from './usePointerTransaction';
 import { resizeRectFromCorner, type ResizeHandle } from './resize-geometry';
+import { appendSelection, itemIdsInMarquee, marqueeRectFromPoints } from './marquee-selection';
 
 export interface EditorCanvasProps {
   project: ProjectDocument;
@@ -34,7 +35,17 @@ const editableTarget = (target: EventTarget | null) =>
 
 export function EditorCanvas(props: EditorCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const [marqueeRectMm, setMarqueeRectMm] = useState<ProductItem['trimBoxMm']>();
   const dragIds = useRef<string[]>([]);
+  const marqueeState = useRef<
+    | {
+        pointerId: number;
+        startMm: { x: number; y: number };
+        baseSelection: readonly string[];
+        additive: boolean;
+      }
+    | undefined
+  >(undefined);
   const resizeState = useRef<
     | {
         itemId: string;
@@ -84,6 +95,50 @@ export function EditorCanvas(props: EditorCanvasProps) {
       cssPxPerMm: bounds.width / paper.width,
       panCssPx: { x: 0, y: 0 },
     }).screenToPaper({ x: event.clientX, y: event.clientY });
+  };
+
+  const clampToPaper = (point: { x: number; y: number }) => ({
+    x: Math.min(paper.width, Math.max(0, point.x)),
+    y: Math.min(paper.height, Math.max(0, point.y)),
+  });
+
+  const startMarquee = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0 || transaction.active() || resizeTransaction.active()) return;
+    const startMm = clampToPaper(screenToPaper(event));
+    const baseSelection = event.shiftKey ? [...props.selectedItemIds] : [];
+    marqueeState.current = {
+      pointerId: event.pointerId,
+      startMm,
+      baseSelection,
+      additive: event.shiftKey,
+    };
+    setMarqueeRectMm(marqueeRectFromPoints(startMm, startMm));
+    props.onSelect(baseSelection);
+    event.currentTarget.focus();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const updateMarquee = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const state = marqueeState.current;
+    if (state === undefined || state.pointerId !== event.pointerId) return;
+    const rect = marqueeRectFromPoints(state.startMm, clampToPaper(screenToPaper(event)));
+    setMarqueeRectMm(rect);
+    const matches = itemIdsInMarquee(props.project.items, rect);
+    props.onSelect(state.additive ? appendSelection(state.baseSelection, matches) : matches);
+  };
+
+  const finishMarquee = (pointerId: number) => {
+    if (marqueeState.current?.pointerId !== pointerId) return;
+    marqueeState.current = undefined;
+    setMarqueeRectMm(undefined);
+  };
+
+  const cancelMarquee = () => {
+    const state = marqueeState.current;
+    if (state === undefined) return;
+    props.onSelect(state.baseSelection);
+    marqueeState.current = undefined;
+    setMarqueeRectMm(undefined);
   };
 
   const startItemDrag = (event: ReactPointerEvent<SVGGElement>, item: ProductItem) => {
@@ -139,6 +194,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
     if (event.key === 'Escape') {
       transaction.cancel();
       resizeTransaction.cancel();
+      cancelMarquee();
       resizeState.current = undefined;
       return;
     }
@@ -174,20 +230,21 @@ export function EditorCanvas(props: EditorCanvasProps) {
         const point = screenToPaper(event);
         transaction.move(event.pointerId, point);
         resizeTransaction.move(event.pointerId, point);
+        updateMarquee(event);
       }}
       onPointerUp={(event) => {
         transaction.commit(event.pointerId);
         resizeTransaction.commit(event.pointerId);
+        finishMarquee(event.pointerId);
         resizeState.current = undefined;
       }}
       onPointerCancel={() => {
         transaction.cancel();
         resizeTransaction.cancel();
+        cancelMarquee();
         resizeState.current = undefined;
       }}
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) props.onSelect([]);
-      }}
+      onPointerDown={startMarquee}
       onKeyDown={handleKeyDown}
       style={{ '--canvas-zoom': props.zoom } as React.CSSProperties}
     >
@@ -199,6 +256,17 @@ export function EditorCanvas(props: EditorCanvasProps) {
         onItemPointerDown={startItemDrag}
         onResizeHandlePointerDown={startResize}
       />
+      {marqueeRectMm !== undefined && (
+        <rect
+          className="marquee-selection"
+          data-testid="marquee-selection"
+          x={marqueeRectMm.x}
+          y={marqueeRectMm.y}
+          width={marqueeRectMm.width}
+          height={marqueeRectMm.height}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
     </svg>
   );
 }

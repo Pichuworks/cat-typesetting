@@ -73,6 +73,9 @@ Multi-selection now exposes six alignment and two equal-gap distribution
 commands in the canvas toolbar. They preserve millimetre dimensions, keep
 image frames synchronized, reject partially locked selections, and are covered
 through command, history, component, and browser tests.
+Paper-space marquee selection now intersects Trim Boxes independently of
+screen pixels, supports Shift-add and Escape rollback, and remains outside the
+project history. Unit and browser tests cover the selection gesture.
 The fixed-size workflow now replaces products as one undoable command, assigns
 available assets under explicit blank/cycle policy, preserves real item IDs in
 layout results, and applies only geometrically feasible layouts. UI diagnostics

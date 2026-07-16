@@ -117,6 +117,12 @@ member makes the complete command a no-op, so the UI cannot claim equal
 spacing after only a subset moved. Each alignment or distribution click is one
 history entry.
 
+Marquee selection is editor-only Paper-space geometry. The pointer rectangle
+is normalized in millimetres and intersected with item Trim Boxes; Shift adds
+matches to the captured workspace selection. It never mutates the validated
+document or opens a project history transaction, and cancellation restores the
+selection captured at pointer down.
+
 ## Rendering boundary
 
 There is one professional rendering path:
