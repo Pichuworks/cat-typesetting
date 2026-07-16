@@ -59,6 +59,9 @@ Dependency rules are directional and enforceable:
 - React components issue commands and display results. They do not implement
   geometry, packing, crop-mark generation, colour conversion, or high-resolution
   rendering.
+- Production React components consume user-facing Chinese copy from
+  `app/i18n`. ESLint rejects direct Chinese string, template, and JSX literals
+  in non-test TSX files, keeping future locale replacement mechanical.
 
 ## Persistent and runtime state
 

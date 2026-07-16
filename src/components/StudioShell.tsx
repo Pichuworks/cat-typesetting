@@ -404,7 +404,11 @@ function CanvasRegion({
     <section className="canvas-region" role="region" aria-label={strings.canvas.title}>
       <div className="canvas-toolbar">
         <div className="canvas-page-summary">
-          <strong>{`${projectState.project.printProfile.paper.name} ${projectState.project.printProfile.orientation === 'portrait' ? '竖向' : '横向'}`}</strong>
+          <strong>{`${projectState.project.printProfile.paper.name} ${
+            projectState.project.printProfile.orientation === 'portrait'
+              ? strings.properties.portrait
+              : strings.printProfile.landscape
+          }`}</strong>
           <span>{`${paper.width} × ${paper.height} mm`}</span>
         </div>
         <SelectionArrangeToolbar
@@ -457,7 +461,7 @@ function CanvasRegion({
             }
           }}
         />
-        <div className="layer-toggles" aria-label="显示边界">
+        <div className="layer-toggles" aria-label={strings.canvas.layerToggles}>
           {(
             [
               ['printable', strings.canvas.togglePrintable],

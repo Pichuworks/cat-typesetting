@@ -33,7 +33,8 @@ export function StatusBar({
         <ScanLine size={13} /> {`${pixels.width} × ${pixels.height} px`}
       </span>
       <span>
-        <HardDrive size={13} /> {`约 ${(rawBytes / 1024 / 1024).toFixed(1)} MiB`}
+        <HardDrive size={13} />
+        {strings.status.memoryEstimate((rawBytes / 1024 / 1024).toFixed(1))}
       </span>
       {selectedItem !== undefined && (
         <span>

@@ -15,6 +15,7 @@ import type {
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getImpositionBoxMm, getPaperBoxMm } from '@/geometry/boxes';
 import { rotateInsetsClockwise } from '@/geometry/rect';
+import { strings } from '@/app/i18n';
 import {
   alignRects,
   centerRectsInBounds,
@@ -352,7 +353,7 @@ export const duplicateProjectItems = (
     return {
       ...item,
       id,
-      name: `${item.name} 副本`,
+      name: `${item.name} ${strings.properties.duplicateSuffix}`,
       trimBoxMm,
       ...(item.placement !== undefined && {
         placement: {

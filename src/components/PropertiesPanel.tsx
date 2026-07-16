@@ -256,7 +256,11 @@ function PageProperties({
         />
         <DataField
           label={strings.properties.orientation}
-          value={project.printProfile.orientation === 'portrait' ? '竖向' : '横向'}
+          value={
+            project.printProfile.orientation === 'portrait'
+              ? strings.properties.portrait
+              : strings.printProfile.landscape
+          }
         />
         <DataField
           label={strings.properties.printableSize}
@@ -865,7 +869,10 @@ function ExportProperties({
           value={project.export.format.toUpperCase()}
         />
         <DataField label={strings.properties.exportPpi} value={String(project.export.ppi)} />
-        <DataField label={strings.properties.outputPixels} value="见底部状态栏" />
+        <DataField
+          label={strings.properties.outputPixels}
+          value={strings.properties.outputPixelsInStatus}
+        />
       </section>
       <ColorProfileResources
         profiles={project.profiles}

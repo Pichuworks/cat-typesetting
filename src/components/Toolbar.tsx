@@ -168,7 +168,7 @@ export function Toolbar({
         </button>
       </div>
       <div className="toolbar-spacer" />
-      <div className="zoom-control" aria-label="画布缩放">
+      <div className="zoom-control" aria-label={strings.toolbar.zoomControl}>
         <button
           type="button"
           aria-label={strings.toolbar.zoomOut}

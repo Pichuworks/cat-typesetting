@@ -664,7 +664,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       className="paper-sheet editor-canvas"
       viewBox={`0 0 ${paper.width} ${paper.height}`}
       role="application"
-      aria-label="拼版画布"
+      aria-label={strings.canvas.title}
       tabIndex={0}
       onPointerMove={(event) => {
         snapSuppressed.current = event.altKey;

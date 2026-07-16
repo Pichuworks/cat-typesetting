@@ -98,6 +98,8 @@ project toolbar, resource library, physical page workspace, property tabs,
 light title/status surfaces, centralized Simplified Chinese copy, and inert
 off-canvas drawers below 900 px. The professional imaging proof remains
 available as an expandable property tool rather than occupying the editor.
+Remaining component-level Chinese literals have now moved into the locale
+module, and ESLint prevents new direct literals in production TSX files.
 The former no-op help icon now opens an accessible, responsive print reference.
 Its centralized Chinese copy records the actual workflow and format support,
 distinguishes the colour-managed 16-bit raster path from the current 8-bit

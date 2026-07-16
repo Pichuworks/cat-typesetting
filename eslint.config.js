@@ -42,4 +42,25 @@ export default defineConfig([
       },
     },
   },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/[一-龥]/]',
+          message: 'Move user-visible Chinese UI copy to src/app/i18n/zh-CN.ts.',
+        },
+        {
+          selector: 'TemplateElement[value.raw=/[一-龥]/]',
+          message: 'Move user-visible Chinese UI copy to src/app/i18n/zh-CN.ts.',
+        },
+        {
+          selector: 'JSXText[value=/[一-龥]/]',
+          message: 'Move user-visible Chinese UI copy to src/app/i18n/zh-CN.ts.',
+        },
+      ],
+    },
+  },
 ]);

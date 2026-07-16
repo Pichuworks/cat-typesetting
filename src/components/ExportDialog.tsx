@@ -145,13 +145,14 @@ export function ExportDialog({
     updateProgress({
       stage: 'resource-loading',
       progress: 0.05,
-      message: '正在读取本地原图与 ICC',
+      message: strings.export.loadingResources,
     });
     let database: Awaited<ReturnType<typeof openStudioDatabase>> | undefined;
     try {
       database = await openStudioDatabase();
       const job = await loadProfessionalRenderJob(database, currentPlan);
-      if (nextController.signal.aborted) throw new DOMException('导出已取消', 'AbortError');
+      if (nextController.signal.aborted)
+        throw new DOMException(strings.export.cancelledError, 'AbortError');
       const rendered = await getExportEncoder(currentPlan.output.format).encodeVerified({
         ...job,
         signal: nextController.signal,

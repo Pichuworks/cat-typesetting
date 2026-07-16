@@ -26,7 +26,10 @@ type PageInsetKey = keyof PrintConditionProfile['userSafetyInsetsMm'];
 const cloneProfile = (profile: PrintConditionProfile) => PrintConditionProfileSchema.parse(profile);
 const newId = () => `user-${crypto.randomUUID()}`;
 
-const asUserCopy = (profile: PrintConditionProfile, suffix = '副本'): PrintConditionProfile => ({
+const asUserCopy = (
+  profile: PrintConditionProfile,
+  suffix: string = strings.printProfile.copySuffix,
+): PrintConditionProfile => ({
   ...cloneProfile(profile),
   id: newId(),
   name: `${profile.name} ${suffix}`,
@@ -138,7 +141,9 @@ export function PrintProfileDialog({
 
   const persistMeasured = async () => {
     const measured = validate({
-      ...(draft.source === 'factory-preset' ? asUserCopy(draft, '实测') : draft),
+      ...(draft.source === 'factory-preset'
+        ? asUserCopy(draft, strings.printProfile.measuredSuffix)
+        : draft),
       source: 'measured',
       exampleValueNotice: false,
       requiresMeasurement: false,
@@ -263,7 +268,9 @@ export function PrintProfileDialog({
           <div className="profile-library-actions">
             <IconAction
               label={strings.printProfile.newProfile}
-              onClick={() => replaceDraft(asUserCopy(currentProfile, '新配置'))}
+              onClick={() =>
+                replaceDraft(asUserCopy(currentProfile, strings.printProfile.newSuffix))
+              }
             >
               <Plus size={15} />
             </IconAction>
@@ -294,7 +301,7 @@ export function PrintProfileDialog({
                     const imported = parsePrintProfileJson(json);
                     replaceDraft(
                       imported.source === 'factory-preset'
-                        ? asUserCopy(imported, '导入')
+                        ? asUserCopy(imported, strings.printProfile.importedSuffix)
                         : imported,
                       strings.printProfile.imported,
                     );
