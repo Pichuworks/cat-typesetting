@@ -1,6 +1,6 @@
 import { CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 import { strings } from '@/app/i18n';
-import { generateSharedCropMarks } from '@/crop-marks';
+import { generateCropMarks } from '@/crop-marks';
 import { CropMarkSpecSchema, type CropMarkSpec } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getPrintableBoxMm } from '@/geometry/boxes';
@@ -17,10 +17,10 @@ const numberFields = [
   ['strokeMm', strings.properties.cropMarkStroke, 0.01],
 ] as const;
 
-/** Edit only crop-mark modes that the current deterministic renderer implements. */
+/** Edit crop-mark modes supported by the deterministic renderer. */
 export function CropMarkProperties({ project, onChange }: CropMarkPropertiesProps) {
   const spec = project.cropMarks;
-  const result = generateSharedCropMarks(
+  const result = generateCropMarks(
     project.items.map((item) => ({
       id: item.id,
       trimBoxMm: item.trimBoxMm,
@@ -57,9 +57,7 @@ export function CropMarkProperties({ project, onChange }: CropMarkPropertiesProp
           >
             <option value="auto">{strings.properties.cropMarkStrategyAuto}</option>
             <option value="shared-grid">{strings.properties.cropMarkStrategyShared}</option>
-            <option value="per-item" disabled>
-              {strings.properties.cropMarkStrategyPerItem}
-            </option>
+            <option value="per-item">{strings.properties.cropMarkStrategyPerItem}</option>
           </select>
         </label>
         <label className="field-stack">
@@ -72,9 +70,7 @@ export function CropMarkProperties({ project, onChange }: CropMarkPropertiesProp
             }
           >
             <option value="single">{strings.properties.cropMarkStyleSingle}</option>
-            <option value="double" disabled>
-              {strings.properties.cropMarkStyleDouble}
-            </option>
+            <option value="double">{strings.properties.cropMarkStyleDouble}</option>
           </select>
         </label>
         <label className="field-stack">

@@ -1,4 +1,4 @@
-import { generateSharedCropMarks } from '@/crop-marks';
+import { generateCropMarks } from '@/crop-marks';
 import { BUILTIN_SRGB_PROFILE_ID, WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
 import type { LayoutDiagnostic } from '@/domain/layout';
 import type { AssetRecord, IccProfileResource, ProjectDocument } from '@/domain/project';
@@ -350,7 +350,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       return !containsRect(printable, calibratedBleed);
     })
     .map((item) => item.id);
-  const cropResult = generateSharedCropMarks(
+  const cropResult = generateCropMarks(
     project.items.map((item) => ({
       id: item.id,
       trimBoxMm: item.trimBoxMm,

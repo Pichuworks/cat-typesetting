@@ -6,7 +6,7 @@ import {
   type OptimizedFixedLayoutMode,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
-import { applySharedCropMarkProcessing } from '@/crop-marks';
+import { applyCropMarkProcessing } from '@/crop-marks';
 import type { LayoutResult } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getImpositionBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
@@ -36,7 +36,7 @@ const processCropMarks = (
   spec: ImpositionWorkflowSpec,
   geometric: LayoutResult,
 ) =>
-  applySharedCropMarkProcessing(
+  applyCropMarkProcessing(
     geometric,
     getPrintableBoxMm(project.printProfile),
     { top: spec.bleedMm, right: spec.bleedMm, bottom: spec.bleedMm, left: spec.bleedMm },

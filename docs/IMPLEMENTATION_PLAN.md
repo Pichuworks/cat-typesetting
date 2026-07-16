@@ -13,8 +13,9 @@ layout now covers explicit scale diagnostics, mixed small-quantity rotations,
 trim spacing rules, and the no-silent-scaling invariant. The first-delivery
 crop-mark layer now emits unique exterior coordinate ticks, validates
 Printable Box and Trim collisions, separates geometric from processing fit,
-and creates a basic common-cut guillotine sequence. Double marks and advanced
-per-item collision treatment remain later work. The image placement resolver
+and creates a basic common-cut guillotine sequence. The same deterministic
+generator now emits per-item corner marks and Trim/Bleed double lines, with an
+explicit per-item-to-shared fallback policy. The image placement resolver
 now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
 effective PPI quality thresholds. Item properties expose these controls plus
@@ -109,12 +110,14 @@ valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
 The page properties now expose the implemented crop-mark controls: enablement,
-automatic/shared strategy, physical length, offset, clearance, line width, and
+automatic/shared/per-item strategy, physical length, offset, clearance, line width, and
 collision policy. Changes use validated Zustand history and IndexedDB
-autosave. Per-item marks, double lines, 100K, and registration colour remain
-disabled in the UI, while imported requests for those modes fail processing
-preflight explicitly. Automatic reserve-space handling currently reports
-diagnostics only; layout expansion or movement remains future work.
+autosave. Per-item marks and Trim/Bleed double lines are enabled and consumed by
+the same SVG, layout, and RenderPlan geometry. Zero-bleed line coincidence is
+reported explicitly. 100K and registration colour remain disabled in the UI,
+while imported requests for those modes fail processing preflight. Automatic
+reserve-space handling currently reports diagnostics only; layout expansion or
+movement remains future work.
 Fixed-size maximum-quantity and fixed-quantity maximum-size modes are now
 implemented through a shared shelf-capacity solver. Mixed rotated rows are
 enumerated for quantity optimization; maximum-size optimization binary-searches

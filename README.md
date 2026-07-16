@@ -15,15 +15,18 @@ run libvips in a dedicated worker, perform a LittleCMS transform, encode a
 16-bit RGB Deflate TIFF, and independently reparse its 600 PPI and embedded ICC
 metadata. The domain layer also provides deterministic fixed-size shelf layout,
 explicit scale suggestions, mixed orientation for small quantities, and trim
-spacing policies without silent scaling. Shared single-line crop marks are
-generated as exterior vector geometry with Printable Box/Trim collision
-diagnostics, explicit shortening policy, and a deterministic common-cut grid
-plan. The page properties now edit enablement, automatic/shared strategy,
+spacing policies without silent scaling. Crop marks are generated as
+independent vector geometry with Printable Box/Trim collision diagnostics,
+explicit shortening policy, and a deterministic common-cut grid plan. The
+generator supports shared exterior marks, independent per-item corner marks,
+and Trim/Bleed double lines. A conflicting per-item treatment can switch to
+shared marks by explicit policy. The page properties edit enablement, strategy,
 physical length, offset, clearance, stroke width, and collision policy in
 millimetres. These edits are undoable and autosaved. The current deterministic
-renderer supports single-line neutral-black shared marks; imported per-item,
-double-line, 100K, or registration-colour requests fail preflight instead of
-being silently downgraded. Automatic space reservation currently reports
+renderer supports neutral-black marks; imported 100K or registration-colour
+requests fail preflight instead of being silently downgraded. Double lines use
+the actual per-side bleed value, and explicitly warn when a zero-bleed side
+collapses onto its Trim line. Automatic space reservation currently reports
 processing feasibility only and does not move or scale products. Image
 placement resolves contain, cover, explicit stretch, 100% pixel,
 and embedded-physical-size modes through a shared rotation-aware transform;

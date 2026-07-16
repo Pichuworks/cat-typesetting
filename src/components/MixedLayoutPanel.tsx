@@ -5,7 +5,7 @@ import {
   type MixedProductCreationSpec,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
-import { applySharedCropMarkProcessing, formatCutPlanSteps } from '@/crop-marks';
+import { applyCropMarkProcessing, formatCutPlanSteps } from '@/crop-marks';
 import type { LayoutResult, MixedSizeGroup } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getImpositionBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
@@ -55,7 +55,7 @@ export function MixedLayoutPanel({ project, spec, onChange, onCreate }: MixedLay
       gapMm: effectiveGapMm,
       optimization: spec.optimization,
     });
-    const processed = applySharedCropMarkProcessing(
+    const processed = applyCropMarkProcessing(
       geometric,
       getPrintableBoxMm(project.printProfile),
       { top: spec.bleedMm, right: spec.bleedMm, bottom: spec.bleedMm, left: spec.bleedMm },

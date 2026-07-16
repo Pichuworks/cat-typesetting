@@ -112,12 +112,16 @@ marks.
 
 `CropMarkSpec` remains serializable project state and is changed through the
 same validated command/history path as other production geometry. The current
-generator implements automatic/shared-grid, single-line, neutral-black marks.
-Unsupported imported modes are preserved by schema validation but produce a
-blocking structured diagnostic at crop-mark generation and RenderPlan
-preflight; no renderer may silently reinterpret them. `reserveSpace` is still
-a diagnostic policy rather than a layout mutation, so it must not reposition
-or scale Trim boxes.
+generator implements automatic/shared-grid and per-item strategies plus
+single-line and Trim/Bleed double-line styles. It deduplicates coincident
+physical strokes, evaluates every candidate against Printable Box and all Trim
+interiors, and can replace a conflicting per-item treatment with shared marks
+only when the stored collision policy requests that fallback. Editor SVG,
+layout processing, and RenderPlan all call this same generator. Unsupported
+100K or registration-colour requests produce a blocking structured diagnostic;
+no renderer may silently reinterpret them. `reserveSpace` is still a diagnostic
+policy rather than a layout mutation, so it must not reposition or scale Trim
+boxes.
 
 Corner resizing is split across the same boundary. `editor/resize-geometry`
 is a pure Paper-space millimetre function that fixes the opposite corner,

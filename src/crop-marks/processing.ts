@@ -1,6 +1,6 @@
 import type { InsetsMm, RectMm } from '@/domain/common';
 import type { CropMarkSpec, LayoutResult } from '@/domain/layout';
-import { generateSharedCropMarks } from './shared-grid';
+import { generateCropMarks } from './shared-grid';
 import type { CropMarkResult } from './types';
 
 export interface ProcessedLayoutResult {
@@ -8,8 +8,8 @@ export interface ProcessedLayoutResult {
   cropMarks: CropMarkResult;
 }
 
-/** Apply shared crop-mark feasibility to an existing geometric layout result. */
-export function applySharedCropMarkProcessing(
+/** Apply the selected crop-mark strategy to an existing geometric layout result. */
+export function applyCropMarkProcessing(
   layout: LayoutResult,
   printableBoxMm: RectMm,
   bleedInsetsMm: InsetsMm,
@@ -21,7 +21,7 @@ export function applySharedCropMarkProcessing(
       cropMarks: { processingFit: false, segments: [], diagnostics: [] },
     };
   }
-  const cropMarks = generateSharedCropMarks(
+  const cropMarks = generateCropMarks(
     layout.placements.map((placement) => ({
       id: placement.itemId,
       trimBoxMm: placement.rectMm,

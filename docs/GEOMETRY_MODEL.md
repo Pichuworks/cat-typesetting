@@ -176,6 +176,16 @@ bleed sides. Crop marks must remain outside Trim Boxes, avoid other products,
 respect bleed-derived offsets, and remain inside Printable Box. Conflicts
 produce structured processing diagnostics; marks are never silently clipped.
 
+Shared marks place unique Trim and optional Bleed coordinate ticks only around
+the complete imposition perimeter; they never draw an internal black grid.
+Per-item marks instead create corner strokes from each product's own
+Trim and bleed geometry, then test those strokes against every other Trim Box.
+The explicit `switch-to-shared` collision policy may replace an invalid per-item
+treatment with shared exterior marks; other policies never change strategy.
+Double style adds coordinates at the corresponding Bleed edges while retaining
+the Trim coordinates. A side with zero bleed therefore produces one coincident
+physical stroke and a warning, not two overprinted duplicate strokes.
+
 ## Scaling and fit results
 
 Physical product dimensions never change silently. When scaling is disabled,

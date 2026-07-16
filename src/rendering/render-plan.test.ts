@@ -207,6 +207,21 @@ test('uses the same physical crop-mark geometry with snapped butt-cap pixels', (
   ).toBe(true);
 });
 
+test('carries Trim and Bleed double marks through the shared RenderPlan', () => {
+  const project = makeProject();
+  project.items[0] = {
+    ...project.items[0]!,
+    trimBoxMm: { x: 55, y: 74.5, width: 100, height: 148 },
+    bleedInsetsMm: { top: 3, right: 3, bottom: 3, left: 3 },
+    placement: undefined,
+  };
+  project.cropMarks = { ...project.cropMarks, style: 'double' };
+  const plan = buildRenderPlan(project);
+  expect(plan.processingFit).toBe(true);
+  expect(plan.cropMarks).toHaveLength(16);
+  expect(new Set(plan.cropMarks.map((mark) => mark.id)).size).toBe(16);
+});
+
 test('migrates the old placeholder working-space id explicitly', () => {
   const project = makeProject();
   project.colorManagement.workingSpaceId = 'linear-rec2020';

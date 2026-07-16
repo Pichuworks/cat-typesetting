@@ -25,12 +25,17 @@ const itemBounds = (items: readonly CropMarkItem[]): RectMm => {
 };
 
 const segmentId = (
+  scope: string,
   axis: CropMarkSegment['axis'],
   side: CropMarkSegment['side'],
   boundary: number,
-) => `${axis}-${side}-${coordinateKey(boundary)}`;
+  start: number,
+  end: number,
+) =>
+  [scope, axis, side, coordinateKey(boundary), coordinateKey(start), coordinateKey(end)].join('-');
 
 const makeSegment = (
+  scope: string,
   axis: CropMarkSegment['axis'],
   side: CropMarkSegment['side'],
   boundaryMm: number,
@@ -38,7 +43,7 @@ const makeSegment = (
   end: number,
   spec: CropMarkSpec,
 ): CropMarkSegment => ({
-  id: segmentId(axis, side, boundaryMm),
+  id: segmentId(scope, axis, side, boundaryMm, start, end),
   axis,
   boundaryMm,
   side,
@@ -90,46 +95,49 @@ const shortenToPrintableBox = (
   return next;
 };
 
-/** Generate only exterior coordinate ticks for unique grid Trim boundaries. */
-export function generateSharedCropMarks(
-  items: readonly CropMarkItem[],
-  printableBoxMm: RectMm,
-  spec: CropMarkSpec,
-): CropMarkResult {
-  if (!spec.enabled || items.length === 0) {
-    return { processingFit: true, segments: [], diagnostics: [] };
+export const cropMarkSegmentKey = (segment: CropMarkSegment) =>
+  [
+    segment.axis,
+    coordinateKey(segment.startMm.x),
+    coordinateKey(segment.startMm.y),
+    coordinateKey(segment.endMm.x),
+    coordinateKey(segment.endMm.y),
+  ].join(':');
+
+const deduplicateSegments = (segments: readonly CropMarkSegment[]) => {
+  const unique = new Map<string, CropMarkSegment>();
+  segments.forEach((segment) => {
+    const key = cropMarkSegmentKey(segment);
+    if (!unique.has(key)) unique.set(key, segment);
+  });
+  return [...unique.values()];
+};
+
+const itemXCoordinates = (item: CropMarkItem, style: CropMarkSpec['style']) => {
+  const trim = item.trimBoxMm;
+  const values = [trim.x, trim.x + trim.width];
+  if (style === 'double') {
+    values.push(trim.x - item.bleedInsetsMm.left, trim.x + trim.width + item.bleedInsetsMm.right);
   }
-  const unsupported: LayoutDiagnostic[] = [];
-  if (spec.strategy === 'per-item') {
-    unsupported.push({
-      severity: 'error',
-      code: 'CROP_MARK_STRATEGY_UNSUPPORTED',
-      message: '当前渲染器尚未实现逐项裁切标记；请选择自动或共享网格策略。',
-    });
+  return uniqueCoordinates(values);
+};
+
+const itemYCoordinates = (item: CropMarkItem, style: CropMarkSpec['style']) => {
+  const trim = item.trimBoxMm;
+  const values = [trim.y, trim.y + trim.height];
+  if (style === 'double') {
+    values.push(trim.y - item.bleedInsetsMm.top, trim.y + trim.height + item.bleedInsetsMm.bottom);
   }
-  if (spec.style === 'double') {
-    unsupported.push({
-      severity: 'error',
-      code: 'CROP_MARK_STYLE_UNSUPPORTED',
-      message: '当前渲染器尚未实现双线裁切标记；请选择单线。',
-    });
-  }
-  if (spec.colorMode !== 'neutral-black') {
-    unsupported.push({
-      severity: 'error',
-      code: 'CROP_MARK_COLOR_UNSUPPORTED',
-      message: '当前浏览器 RGB 输出仅支持中性黑裁切标记；100K 与套版色需要未来的分色输出管线。',
-    });
-  }
-  if (unsupported.length > 0) {
-    return { processingFit: false, segments: [], diagnostics: unsupported };
-  }
+  return uniqueCoordinates(values);
+};
+
+const sharedCandidates = (items: readonly CropMarkItem[], spec: CropMarkSpec) => {
   const bounds = itemBounds(items);
   const xCoordinates = uniqueCoordinates(
-    items.flatMap((item) => [item.trimBoxMm.x, item.trimBoxMm.x + item.trimBoxMm.width]),
+    items.flatMap((item) => itemXCoordinates(item, spec.style)),
   );
   const yCoordinates = uniqueCoordinates(
-    items.flatMap((item) => [item.trimBoxMm.y, item.trimBoxMm.y + item.trimBoxMm.height]),
+    items.flatMap((item) => itemYCoordinates(item, spec.style)),
   );
   const topGap = maximumBleed(items, 'top') + spec.offsetMm + spec.clearanceMm;
   const rightGap = maximumBleed(items, 'right') + spec.offsetMm + spec.clearanceMm;
@@ -139,8 +147,17 @@ export function generateSharedCropMarks(
 
   xCoordinates.forEach((x) => {
     segments.push(
-      makeSegment('vertical', 'top', x, bounds.y - topGap - spec.lengthMm, bounds.y - topGap, spec),
       makeSegment(
+        'shared',
+        'vertical',
+        'top',
+        x,
+        bounds.y - topGap - spec.lengthMm,
+        bounds.y - topGap,
+        spec,
+      ),
+      makeSegment(
+        'shared',
         'vertical',
         'bottom',
         x,
@@ -153,6 +170,7 @@ export function generateSharedCropMarks(
   yCoordinates.forEach((y) => {
     segments.push(
       makeSegment(
+        'shared',
         'horizontal',
         'left',
         y,
@@ -161,6 +179,7 @@ export function generateSharedCropMarks(
         spec,
       ),
       makeSegment(
+        'shared',
         'horizontal',
         'right',
         y,
@@ -170,10 +189,95 @@ export function generateSharedCropMarks(
       ),
     );
   });
+  return deduplicateSegments(segments);
+};
 
+const perItemCandidates = (items: readonly CropMarkItem[], spec: CropMarkSpec) => {
+  const segments = items.flatMap((item) => {
+    const trim = item.trimBoxMm;
+    const topGap = item.bleedInsetsMm.top + spec.offsetMm + spec.clearanceMm;
+    const rightGap = item.bleedInsetsMm.right + spec.offsetMm + spec.clearanceMm;
+    const bottomGap = item.bleedInsetsMm.bottom + spec.offsetMm + spec.clearanceMm;
+    const leftGap = item.bleedInsetsMm.left + spec.offsetMm + spec.clearanceMm;
+    const itemSegments: CropMarkSegment[] = [];
+    itemXCoordinates(item, spec.style).forEach((x) => {
+      itemSegments.push(
+        makeSegment(
+          item.id,
+          'vertical',
+          'top',
+          x,
+          trim.y - topGap - spec.lengthMm,
+          trim.y - topGap,
+          spec,
+        ),
+        makeSegment(
+          item.id,
+          'vertical',
+          'bottom',
+          x,
+          trim.y + trim.height + bottomGap,
+          trim.y + trim.height + bottomGap + spec.lengthMm,
+          spec,
+        ),
+      );
+    });
+    itemYCoordinates(item, spec.style).forEach((y) => {
+      itemSegments.push(
+        makeSegment(
+          item.id,
+          'horizontal',
+          'left',
+          y,
+          trim.x - leftGap - spec.lengthMm,
+          trim.x - leftGap,
+          spec,
+        ),
+        makeSegment(
+          item.id,
+          'horizontal',
+          'right',
+          y,
+          trim.x + trim.width + rightGap,
+          trim.x + trim.width + rightGap + spec.lengthMm,
+          spec,
+        ),
+      );
+    });
+    return itemSegments;
+  });
+  return deduplicateSegments(segments);
+};
+
+const doubleLineDiagnostics = (
+  items: readonly CropMarkItem[],
+  spec: CropMarkSpec,
+): LayoutDiagnostic[] => {
+  if (spec.style !== 'double') return [];
+  const relatedItemIds = items
+    .filter((item) => Object.values(item.bleedInsetsMm).some((value) => value <= KEY_EPSILON_MM))
+    .map((item) => item.id);
+  if (relatedItemIds.length === 0) return [];
+  return [
+    {
+      severity: 'warning',
+      code: 'CROP_MARK_DOUBLE_LINES_COINCIDE',
+      message: `${relatedItemIds.length} 个成品至少一侧未设置出血，对应的 Bleed 双线与 Trim 线重合。`,
+      relatedItemIds,
+    },
+  ];
+};
+
+const resolveCandidates = (
+  segments: readonly CropMarkSegment[],
+  printableBoxMm: RectMm,
+  items: readonly CropMarkItem[],
+  spec: CropMarkSpec,
+  baseDiagnostics: readonly LayoutDiagnostic[],
+): CropMarkResult => {
   const feasibility = evaluateCropMarkFeasibility(segments, printableBoxMm, items);
   if (feasibility.processingFit) {
-    return { processingFit: true, segments, diagnostics: [] };
+    return { processingFit: true, segments: [...segments], diagnostics: [...baseDiagnostics] };
   }
   const invalidIds = new Set(feasibility.invalidSegmentIds);
   if (spec.collisionPolicy === 'shorten') {
@@ -188,6 +292,7 @@ export function generateSharedCropMarks(
         processingFit: true,
         segments: shortened,
         diagnostics: [
+          ...baseDiagnostics,
           {
             severity: 'warning',
             code: 'CROP_MARKS_SHORTENED',
@@ -199,7 +304,8 @@ export function generateSharedCropMarks(
     }
   }
   const validSegments = segments.filter((segment) => !invalidIds.has(segment.id));
-  const diagnostics = [
+  const diagnostics: LayoutDiagnostic[] = [
+    ...baseDiagnostics,
     ...feasibility.diagnostics,
     cropMarkSpaceDiagnostic(feasibility.invalidSegmentIds.length, spec),
   ];
@@ -211,13 +317,73 @@ export function generateSharedCropMarks(
     });
   }
   return { processingFit: false, segments: validSegments, diagnostics };
+};
+
+/** Generate deterministic crop-mark geometry for the selected project strategy. */
+export function generateCropMarks(
+  items: readonly CropMarkItem[],
+  printableBoxMm: RectMm,
+  spec: CropMarkSpec,
+): CropMarkResult {
+  if (!spec.enabled || items.length === 0) {
+    return { processingFit: true, segments: [], diagnostics: [] };
+  }
+  if (spec.colorMode !== 'neutral-black') {
+    return {
+      processingFit: false,
+      segments: [],
+      diagnostics: [
+        {
+          severity: 'error',
+          code: 'CROP_MARK_COLOR_UNSUPPORTED',
+          message: '当前浏览器 RGB 输出仅支持中性黑裁切标记；100K 与套版色需要未来的分色输出管线。',
+        },
+      ],
+    };
+  }
+
+  const baseDiagnostics = doubleLineDiagnostics(items, spec);
+  if (spec.strategy !== 'per-item') {
+    return resolveCandidates(
+      sharedCandidates(items, spec),
+      printableBoxMm,
+      items,
+      spec,
+      baseDiagnostics,
+    );
+  }
+
+  const perItem = perItemCandidates(items, spec);
+  const feasibility = evaluateCropMarkFeasibility(perItem, printableBoxMm, items);
+  if (!feasibility.processingFit && spec.collisionPolicy === 'switch-to-shared') {
+    const shared = resolveCandidates(
+      sharedCandidates(items, spec),
+      printableBoxMm,
+      items,
+      spec,
+      baseDiagnostics,
+    );
+    return {
+      ...shared,
+      diagnostics: [
+        {
+          severity: 'warning',
+          code: 'CROP_MARKS_SWITCHED_TO_SHARED',
+          message: `逐项标记有 ${feasibility.invalidSegmentIds.length} 条发生冲突，已按用户策略切换为共享外围标记。`,
+          data: { segmentIds: feasibility.invalidSegmentIds },
+        },
+        ...shared.diagnostics,
+      ],
+    };
+  }
+  return resolveCandidates(perItem, printableBoxMm, items, spec, baseDiagnostics);
 }
 
-export const cropMarkSegmentKey = (segment: CropMarkSegment) =>
-  [
-    segment.axis,
-    coordinateKey(segment.startMm.x),
-    coordinateKey(segment.startMm.y),
-    coordinateKey(segment.endMm.x),
-    coordinateKey(segment.endMm.y),
-  ].join(':');
+/** Generate shared exterior coordinate marks regardless of the stored strategy. */
+export function generateSharedCropMarks(
+  items: readonly CropMarkItem[],
+  printableBoxMm: RectMm,
+  spec: CropMarkSpec,
+): CropMarkResult {
+  return generateCropMarks(items, printableBoxMm, { ...spec, strategy: 'shared-grid' });
+}

@@ -2,7 +2,7 @@ import { LayoutResultSchema } from '@/domain/layout';
 import { expect, test } from 'vitest';
 import { layoutFixedSize } from '../layout/fixed-size';
 import { defaultCropMarks } from '../tests/builders';
-import { applySharedCropMarkProcessing } from './processing';
+import { applyCropMarkProcessing } from './processing';
 
 test('separates postcard geometric fit from crop-mark processing fit', () => {
   const printableBoxMm = { x: 0, y: 0, width: 204, height: 291 };
@@ -15,7 +15,7 @@ test('separates postcard geometric fit from crop-mark processing fit', () => {
     allowRotation: true,
     allowScaleDown: false,
   });
-  const result = applySharedCropMarkProcessing(
+  const result = applyCropMarkProcessing(
     geometric,
     printableBoxMm,
     { top: 0, right: 0, bottom: 0, left: 0 },

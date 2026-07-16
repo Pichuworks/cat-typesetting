@@ -187,7 +187,7 @@ test('shows a diagnostic instead of crashing when physical-size PPI is unavailab
   expect(screen.getByRole('alert').textContent).toContain('Embedded horizontal PPI');
 });
 
-test('edits supported crop-mark geometry and exposes unsupported modes honestly', async () => {
+test('edits crop-mark geometry and exposes only unsupported colours as disabled', async () => {
   const user = userEvent.setup();
   const project = makeProject();
   const callbacks = renderPanel(project);
@@ -207,11 +207,21 @@ test('edits supported crop-mark geometry and exposes unsupported modes honestly'
     lengthMm: 4.5,
   });
 
-  expect(screen.getByRole('option', { name: '逐项标记（尚未支持）' })).toHaveProperty(
+  await user.selectOptions(screen.getByLabelText('标记策略'), 'per-item');
+  expect(callbacks.onChangeCropMarks).toHaveBeenCalledWith({
+    ...project.cropMarks,
+    strategy: 'per-item',
+  });
+  await user.selectOptions(screen.getByLabelText('线型'), 'double');
+  expect(callbacks.onChangeCropMarks).toHaveBeenCalledWith({
+    ...project.cropMarks,
+    style: 'double',
+  });
+  expect(screen.getByRole('option', { name: '逐项标记' })).toHaveProperty('disabled', false);
+  expect(screen.getByRole('option', { name: 'Trim + Bleed 双线' })).toHaveProperty(
     'disabled',
-    true,
+    false,
   );
-  expect(screen.getByRole('option', { name: '双线（尚未支持）' })).toHaveProperty('disabled', true);
   expect(screen.getByRole('option', { name: '100K（需要分色管线）' })).toHaveProperty(
     'disabled',
     true,

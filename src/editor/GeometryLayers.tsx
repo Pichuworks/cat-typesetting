@@ -1,5 +1,5 @@
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { generateSharedCropMarks } from '@/crop-marks';
+import { generateCropMarks } from '@/crop-marks';
 import type { ProductItem, ProjectDocument } from '@/domain/project';
 import {
   getImpositionBoxMm,
@@ -66,7 +66,7 @@ export function GeometryLayers({
   const quality = getQualityBoxMm(project.printProfile);
   const imposition = getImpositionBoxMm(project);
   const selected = new Set(selectedItemIds);
-  const cropMarks = generateSharedCropMarks(
+  const cropMarks = generateCropMarks(
     project.items.map((item) => ({
       id: item.id,
       trimBoxMm: item.trimBoxMm,

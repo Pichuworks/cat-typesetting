@@ -2,7 +2,7 @@ import type { RectMm } from '@/domain/common';
 import { expect, test } from 'vitest';
 import { defaultCropMarks } from '../tests/builders';
 import { containsCropMarkSegment, cropMarkCrossesTrimInterior } from './feasibility';
-import { cropMarkSegmentKey, generateSharedCropMarks } from './shared-grid';
+import { cropMarkSegmentKey, generateCropMarks, generateSharedCropMarks } from './shared-grid';
 import type { CropMarkItem } from './types';
 
 const zeroBleed = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -109,12 +109,87 @@ test('shortens only when the collision policy explicitly allows it', () => {
   ).toBe(true);
 });
 
+test('generates independent corner marks for each item', () => {
+  const items: CropMarkItem[] = [
+    { id: 'a', trimBoxMm: { x: 20, y: 20, width: 40, height: 60 }, bleedInsetsMm: zeroBleed },
+    { id: 'b', trimBoxMm: { x: 90, y: 20, width: 40, height: 60 }, bleedInsetsMm: zeroBleed },
+  ];
+  const result = generateCropMarks(
+    items,
+    { x: 0, y: 0, width: 150, height: 100 },
+    {
+      ...defaultCropMarks(),
+      strategy: 'per-item',
+    },
+  );
+  expect(result.processingFit).toBe(true);
+  expect(result.segments).toHaveLength(16);
+  expect(new Set(result.segments.map(cropMarkSegmentKey)).size).toBe(16);
+});
+
+test('switches a conflicting per-item treatment to shared exterior marks', () => {
+  const items: CropMarkItem[] = [
+    { id: 'a', trimBoxMm: { x: 20, y: 20, width: 100, height: 50 }, bleedInsetsMm: zeroBleed },
+    { id: 'b', trimBoxMm: { x: 30, y: 70, width: 100, height: 50 }, bleedInsetsMm: zeroBleed },
+  ];
+  const result = generateCropMarks(
+    items,
+    { x: 0, y: 0, width: 150, height: 140 },
+    {
+      ...defaultCropMarks(),
+      strategy: 'per-item',
+      collisionPolicy: 'switch-to-shared',
+    },
+  );
+  expect(result.processingFit).toBe(true);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARKS_SWITCHED_TO_SHARED',
+  );
+  expect(result.segments).toHaveLength(14);
+});
+
+test('aligns double marks to both Trim and Bleed edges', () => {
+  const item: CropMarkItem = {
+    id: 'bleed-card',
+    trimBoxMm: { x: 20, y: 20, width: 100, height: 60 },
+    bleedInsetsMm: { top: 3, right: 3, bottom: 3, left: 3 },
+  };
+  const result = generateCropMarks(
+    [item],
+    { x: 0, y: 0, width: 140, height: 100 },
+    {
+      ...defaultCropMarks(),
+      style: 'double',
+    },
+  );
+  expect(result.processingFit).toBe(true);
+  expect(result.segments).toHaveLength(16);
+  const verticalCoordinates = new Set(
+    result.segments
+      .filter((segment) => segment.axis === 'vertical')
+      .map((segment) => segment.boundaryMm),
+  );
+  expect(verticalCoordinates).toEqual(new Set([17, 20, 120, 123]));
+});
+
+test('warns when double marks coincide because an item has no bleed', () => {
+  const result = generateCropMarks(
+    [{ id: 'a', trimBoxMm: { x: 20, y: 20, width: 40, height: 60 }, bleedInsetsMm: zeroBleed }],
+    { x: 0, y: 0, width: 80, height: 100 },
+    { ...defaultCropMarks(), style: 'double' },
+  );
+  expect(result.processingFit).toBe(true);
+  expect(result.segments).toHaveLength(8);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARK_DOUBLE_LINES_COINCIDE',
+  );
+});
+
 test.each([
-  [{ strategy: 'per-item' } as const, 'CROP_MARK_STRATEGY_UNSUPPORTED'],
-  [{ style: 'double' } as const, 'CROP_MARK_STYLE_UNSUPPORTED'],
   [{ colorMode: '100k' } as const, 'CROP_MARK_COLOR_UNSUPPORTED'],
-])('blocks an unsupported crop-mark mode instead of silently changing it', (patch, code) => {
-  const result = generateSharedCropMarks(
+  [{ colorMode: 'registration' } as const, 'CROP_MARK_COLOR_UNSUPPORTED'],
+])('blocks an unsupported crop-mark colour instead of silently changing it', (patch, code) => {
+  const result = generateCropMarks(
     twoByTwoGrid(),
     { x: 0, y: 0, width: 220, height: 316 },
     { ...defaultCropMarks(), ...patch },
