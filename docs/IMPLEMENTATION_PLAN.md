@@ -113,6 +113,10 @@ Multi-selection now exposes six alignment and two equal-gap distribution
 commands in the canvas toolbar. They preserve millimetre dimensions, keep
 image frames synchronized, reject partially locked selections, and are covered
 through command, history, component, and browser tests.
+The same toolbar now centres one or more products as a group on either axis of
+the current Imposition Box. The command preserves internal spacing, keeps image
+frames synchronized, rejects locked selections, and participates in undo/redo,
+autosave, and IndexedDB recovery.
 Paper-space marquee selection now intersects Trim Boxes independently of
 screen pixels, supports Shift-add and Escape rollback, and remains outside the
 project history. Unit and browser tests cover the selection gesture.

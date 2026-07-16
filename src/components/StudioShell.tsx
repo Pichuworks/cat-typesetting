@@ -378,6 +378,9 @@ function CanvasRegion({
           onDistribute={(axis) =>
             projectState.distributeItems(workspaceState.selectedItemIds, axis)
           }
+          onCenterInImposition={(axis) =>
+            projectState.centerItemsInImposition(workspaceState.selectedItemIds, axis)
+          }
         />
         <GuideToolbar
           selectedGuide={selectedGuide}

@@ -125,6 +125,9 @@ move image frames with their products, preserve dimensions, and create one
 undo entry per command. Distribution requires at least three products; a
 selection containing a locked product disables the complete arrangement group
 instead of partially moving it.
+One or more selected products can also be centred as a single group on either
+axis of the live Imposition Box. This preserves internal spacing, moves image
+frames with their products, and remains one undoable command per axis.
 Dragging on empty paper now draws a Paper-space marquee and selects every
 intersecting Trim Box. Shift preserves the existing selection and appends
 matches; Escape or pointer cancellation restores the selection captured at

@@ -7,12 +7,14 @@ test('offers alignment for two products and reserves distribution for three', as
   const user = userEvent.setup();
   const onAlign = vi.fn();
   const onDistribute = vi.fn();
+  const onCenterInImposition = vi.fn();
   const { rerender } = render(
     <SelectionArrangeToolbar
       selectedCount={2}
       disabled={false}
       onAlign={onAlign}
       onDistribute={onDistribute}
+      onCenterInImposition={onCenterInImposition}
     />,
   );
 
@@ -26,10 +28,30 @@ test('offers alignment for two products and reserves distribution for three', as
       disabled={false}
       onAlign={onAlign}
       onDistribute={onDistribute}
+      onCenterInImposition={onCenterInImposition}
     />,
   );
   await user.click(screen.getByRole('button', { name: '水平等间距' }));
   expect(onDistribute).toHaveBeenCalledWith('horizontal');
+});
+
+test('offers Imposition Box centring for one selected product', async () => {
+  const user = userEvent.setup();
+  const onCenterInImposition = vi.fn();
+  render(
+    <SelectionArrangeToolbar
+      selectedCount={1}
+      disabled={false}
+      onAlign={() => undefined}
+      onDistribute={() => undefined}
+      onCenterInImposition={onCenterInImposition}
+    />,
+  );
+
+  expect(screen.queryByRole('button', { name: '左对齐' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: '在 Imposition Box 中水平居中' }));
+  await user.click(screen.getByRole('button', { name: '在 Imposition Box 中垂直居中' }));
+  expect(onCenterInImposition.mock.calls).toEqual([['horizontal'], ['vertical']]);
 });
 
 test('disables every arrangement when the selection contains a locked product', () => {
@@ -39,9 +61,10 @@ test('disables every arrangement when the selection contains a locked product', 
       disabled
       onAlign={() => undefined}
       onDistribute={() => undefined}
+      onCenterInImposition={() => undefined}
     />,
   );
-  const toolbar = screen.getByRole('toolbar', { name: '多选排列' });
+  const toolbar = screen.getByRole('toolbar', { name: '选区排列' });
   expect(Array.from(toolbar.querySelectorAll('button')).every((button) => button.disabled)).toBe(
     true,
   );

@@ -3,6 +3,8 @@ import type { RectMm } from '@/domain/common';
 export type AlignmentMode =
   'left' | 'horizontal-center' | 'right' | 'top' | 'vertical-center' | 'bottom';
 
+export type CenterAxis = 'horizontal' | 'vertical';
+
 const clone = (rect: RectMm): RectMm => ({ ...rect });
 
 const selectionBounds = (rects: readonly RectMm[]) => {
@@ -28,6 +30,23 @@ export function alignRects(rects: readonly RectMm[], mode: AlignmentMode): RectM
     if (mode === 'bottom') return { ...rect, y: bounds.bottom - rect.height };
     return { ...rect, y: centerY - rect.height / 2 };
   });
+}
+
+/** Move a selection as one group so its outer bounds are centred in a target box. */
+export function centerRectsInBounds(
+  rects: readonly RectMm[],
+  target: RectMm,
+  axis: CenterAxis,
+): RectMm[] {
+  if (rects.length === 0) return [];
+  const bounds = selectionBounds(rects);
+  const delta =
+    axis === 'horizontal'
+      ? target.x + target.width / 2 - (bounds.left + bounds.right) / 2
+      : target.y + target.height / 2 - (bounds.top + bounds.bottom) / 2;
+  return rects.map((rect) =>
+    axis === 'horizontal' ? { ...rect, x: rect.x + delta } : { ...rect, y: rect.y + delta },
+  );
 }
 
 /** Equalize trim-to-trim gaps while keeping the outermost rectangles fixed. */

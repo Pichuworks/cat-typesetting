@@ -94,6 +94,6 @@ test('creates and automatically lays out three postcards from the imposition wor
   await user.click(screen.getByRole('button', { name: '自动拼版' }));
   expect(container.querySelectorAll('.product-item')).toHaveLength(3);
   expect(screen.getByText('几何可放置')).toBeTruthy();
-  expect(screen.getByRole('toolbar', { name: '多选排列' })).toBeTruthy();
+  expect(screen.getByRole('toolbar', { name: '选区排列' })).toBeTruthy();
   expect(screen.getByRole('button', { name: '水平等间距' })).toHaveProperty('disabled', false);
 });

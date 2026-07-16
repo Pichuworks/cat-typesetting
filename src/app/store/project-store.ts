@@ -20,6 +20,7 @@ import {
   createFixedProjectProducts,
   createMixedProjectProducts,
   createOptimizedFixedProjectProducts,
+  centerProjectItemsInImposition,
   deleteProjectItems,
   deleteProjectGuide,
   duplicateProjectItems,
@@ -49,7 +50,7 @@ import {
   replaceAssetInputProfile,
   replaceItemAsset,
 } from '../commands/project-commands';
-import type { AlignmentMode } from '@/editor/alignment';
+import type { AlignmentMode, CenterAxis } from '@/editor/alignment';
 import type {
   FixedProductCreationSpec,
   ImagePlacementControls,
@@ -78,6 +79,7 @@ export interface ProjectStoreState {
   moveItems(itemIds: readonly string[], dxMm: number, dyMm: number): void;
   moveImageContent(itemId: string, dxMm: number, dyMm: number): void;
   alignItems(itemIds: readonly string[], mode: AlignmentMode): void;
+  centerItemsInImposition(itemIds: readonly string[], axis: CenterAxis): void;
   distributeItems(itemIds: readonly string[], axis: 'horizontal' | 'vertical'): void;
   resizeItem(itemId: string, size: { width: number; height: number }): void;
   setItemRect(itemId: string, rect: { x: number; y: number; width: number; height: number }): void;
@@ -196,6 +198,10 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('image-content', (project) => moveImageContent(project, itemId, dxMm, dyMm)),
       alignItems: (itemIds, mode) =>
         apply('align-items', (project) => alignProjectItems(project, itemIds, mode)),
+      centerItemsInImposition: (itemIds, axis) =>
+        apply('center-items-imposition', (project) =>
+          centerProjectItemsInImposition(project, itemIds, axis),
+        ),
       distributeItems: (itemIds, axis) =>
         apply('distribute-items', (project) => distributeProjectItems(project, itemIds, axis)),
       resizeItem: (itemId, size) =>

@@ -13,7 +13,13 @@ import type {
 } from '@/domain/project';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getImpositionBoxMm, getPaperBoxMm } from '@/geometry/boxes';
-import { alignRects, distributeRects, type AlignmentMode } from '@/editor/alignment';
+import {
+  alignRects,
+  centerRectsInBounds,
+  distributeRects,
+  type AlignmentMode,
+  type CenterAxis,
+} from '@/editor/alignment';
 import { mixedLayoutItemId } from '@/layout/mixed-size';
 
 export interface FixedProductCreationSpec {
@@ -126,6 +132,19 @@ export const distributeProjectItems = (
   axis: 'horizontal' | 'vertical',
 ): ProjectDocument =>
   arrangeProjectItems(project, itemIds, (rects) => distributeRects(rects, axis), 3);
+
+/** Centre one or more products as a group inside the authoritative Imposition Box. */
+export const centerProjectItemsInImposition = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  axis: CenterAxis,
+): ProjectDocument =>
+  arrangeProjectItems(
+    project,
+    itemIds,
+    (rects) => centerRectsInBounds(rects, getImpositionBoxMm(project), axis),
+    1,
+  );
 
 export const resizeProjectItem = (
   project: ProjectDocument,

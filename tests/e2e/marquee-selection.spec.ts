@@ -23,5 +23,5 @@ test('selects products by dragging a marquee across the paper', async ({ page })
   await expect(page.locator('.product-item[data-selected="true"]')).toHaveCount(3);
   await page.mouse.up();
   await expect(page.getByTestId('marquee-selection')).toBeHidden();
-  await expect(page.getByRole('toolbar', { name: '多选排列' })).toBeVisible();
+  await expect(page.getByRole('toolbar', { name: '选区排列' })).toBeVisible();
 });

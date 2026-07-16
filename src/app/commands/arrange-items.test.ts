@@ -1,7 +1,12 @@
 import { expect, test } from 'vitest';
 import type { ProductItem } from '@/domain/project';
+import { getImpositionBoxMm } from '@/geometry/boxes';
 import { makeProject } from '../../tests/builders';
-import { alignProjectItems, distributeProjectItems } from './project-commands';
+import {
+  alignProjectItems,
+  centerProjectItemsInImposition,
+  distributeProjectItems,
+} from './project-commands';
 
 const arrangeProject = () => {
   const project = makeProject();
@@ -51,6 +56,25 @@ test('distributes three selected products with equal trim gaps', () => {
   expect(distributed.items.map((item) => item.trimBoxMm.x)).toEqual([10, 45, 70]);
 });
 
+test('centres a selection as one group in the Imposition Box and keeps image frames synchronized', () => {
+  const project = arrangeProject();
+  const centered = centerProjectItemsInImposition(project, ['item-1', 'item-2'], 'horizontal');
+  const imposition = getImpositionBoxMm(project);
+  const first = centered.items[0]!;
+  const second = centered.items[1]!;
+  const groupLeft = Math.min(first.trimBoxMm.x, second.trimBoxMm.x);
+  const groupRight = Math.max(
+    first.trimBoxMm.x + first.trimBoxMm.width,
+    second.trimBoxMm.x + second.trimBoxMm.width,
+  );
+
+  expect((groupLeft + groupRight) / 2).toBeCloseTo(imposition.x + imposition.width / 2);
+  expect(second.trimBoxMm.x - first.trimBoxMm.x).toBe(30);
+  expect(first.placement?.frameMm).toEqual(first.trimBoxMm);
+  expect(second.placement?.frameMm).toEqual(second.trimBoxMm);
+  expect(centered.items[2]).toEqual(project.items[2]);
+});
+
 test('keeps the complete arrangement unchanged when any selected product is locked', () => {
   const project = arrangeProject();
   project.items[1] = { ...project.items[1]!, locked: true };
@@ -68,4 +92,5 @@ test('keeps the complete arrangement unchanged when any selected product is lock
       'vertical',
     ),
   ).toBe(project);
+  expect(centerProjectItemsInImposition(project, ['item-1', 'item-2'], 'vertical')).toBe(project);
 });

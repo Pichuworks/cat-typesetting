@@ -160,6 +160,11 @@ member makes the complete command a no-op, so the UI cannot claim equal
 spacing after only a subset moved. Each alignment or distribution click is one
 history entry.
 
+The same pure layer centres one product or a multi-product selection as a group
+against either axis of the current Imposition Box. It derives one Paper-space
+delta, preserves relative positions and sizes, and applies the resulting Trim
+and image-frame rectangles in one validated history snapshot.
+
 Marquee selection is editor-only Paper-space geometry. The pointer rectangle
 is normalized in millimetres and intersected with item Trim Boxes; Shift adds
 matches to the captured workspace selection. It never mutates the validated

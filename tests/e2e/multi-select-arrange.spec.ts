@@ -16,7 +16,7 @@ test('aligns an automatically selected postcard layout and restores it with one 
   await dialog.getByRole('button', { name: '自动拼版' }).click();
   await dialog.getByRole('button', { name: '关闭拼版面板' }).click();
 
-  const arrange = page.getByRole('toolbar', { name: '多选排列' });
+  const arrange = page.getByRole('toolbar', { name: '选区排列' });
   await expect(arrange).toBeVisible();
   const before = await page
     .locator('.trim-box')

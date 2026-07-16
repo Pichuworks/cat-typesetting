@@ -1,4 +1,5 @@
 import { ProjectDocumentSchema } from '@/domain/project';
+import { getImpositionBoxMm } from '@/geometry/boxes';
 import { layoutFixedSize } from '../../layout/fixed-size';
 import { layoutMixedSize } from '../../layout/mixed-size';
 import { makeProject } from '../../tests/builders';
@@ -107,6 +108,19 @@ test('records item asset replacement as one undoable content command', () => {
   expect(findItem(store, 'item-1').placement?.assetId).toBe('asset-1');
   store.getState().redo();
   expect(findItem(store, 'item-1').placement?.assetId).toBe('asset-2');
+});
+
+test('centres a product in the Imposition Box as one undoable command', () => {
+  const store = createProjectStore(makeProject());
+  const before = { ...findItem(store, 'item-1').trimBoxMm };
+  const box = getImpositionBoxMm(store.getState().project);
+
+  store.getState().centerItemsInImposition(['item-1'], 'horizontal');
+  const centered = findItem(store, 'item-1').trimBoxMm;
+  expect(centered.x + centered.width / 2).toBeCloseTo(box.x + box.width / 2);
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(findItem(store, 'item-1').trimBoxMm).toEqual(before);
 });
 
 test('creates and applies an optimized layout as one undoable command', () => {
