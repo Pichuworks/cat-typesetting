@@ -46,6 +46,9 @@ test('shows deterministic physical, pixel, PPI and memory preflight facts', () =
   expect(screen.getByText('下游打印建议').parentElement?.textContent).toContain(
     'Epson Print Layout / A4 / 竖向 / 有边距 / Printable Box 栅格画布 / 实际尺寸（100%）',
   );
+  expect(screen.getByText('打印配方一致性').parentElement?.textContent).toContain(
+    '当前导出与打印配置一致',
+  );
 });
 
 test('derives Fiery guidance from the active paper, orientation, border and scaling recipe', () => {
@@ -114,6 +117,18 @@ test('reports low-PPI and Printable Box preflight failures without hiding export
   expect(screen.getByText('超出 Printable Box').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText(/校准后出血范围超出 Printable Box/)).toBeTruthy();
+});
+
+test('warns when a manual export override conflicts with the print profile recipe', () => {
+  const project = makeProject();
+  project.export.range = 'paper-box';
+  renderDialog(project);
+
+  const row = screen.getByText('打印配方一致性').parentElement;
+  expect(row?.textContent).toContain(
+    '不一致 · 当前 JPEG / Paper Box；配置期望 JPEG/PNG/TIFF / Printable Box',
+  );
+  expect(row?.getAttribute('data-warning')).toBe('true');
 });
 
 test('updates format and PPI controls and blocks unsafe peak-memory jobs', () => {

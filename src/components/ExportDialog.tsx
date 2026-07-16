@@ -5,6 +5,7 @@ import { PpiThresholdsSchema, type PpiThresholds } from '@/domain/ppi';
 import type { ProjectDocument } from '@/domain/project';
 import {
   exportEncoders,
+  evaluateOutputRecipeConsistency,
   getExportEncoder,
   getRequiredImagingCapabilityStatus,
   loadProfessionalRenderJob,
@@ -111,6 +112,13 @@ export function ExportDialog({
   const controller = useRef<AbortController | undefined>(undefined);
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
+  const recipeConsistency = evaluateOutputRecipeConsistency(project.printProfile, project.export);
+  const actualRecipe = `${project.export.format.toUpperCase()} / ${project.export.range === 'printable-box' ? 'Printable Box' : 'Paper Box'}`;
+  const expectedRecipe = `${recipeConsistency.expected.formats
+    .map((format) => format.toUpperCase())
+    .join(
+      '/',
+    )} / ${recipeConsistency.expected.range === 'printable-box' ? 'Printable Box' : 'Paper Box'}`;
   const running = progress !== undefined && progress.progress < 1;
   const commitPpiThreshold = (key: keyof PpiThresholds, element: HTMLInputElement) => {
     const value = element.valueAsNumber;
@@ -371,6 +379,15 @@ export function ExportDialog({
                   }
                 />
                 <Summary label={strings.export.downstream} value={downstreamAdviceFor(project)} />
+                <Summary
+                  label={strings.export.recipeConsistency}
+                  value={
+                    recipeConsistency.matches
+                      ? strings.export.recipeMatches
+                      : strings.export.recipeMismatch(actualRecipe, expectedRecipe)
+                  }
+                  warning={!recipeConsistency.matches}
+                />
                 <Summary
                   label={strings.export.processing}
                   value={

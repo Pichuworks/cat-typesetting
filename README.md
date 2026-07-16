@@ -270,6 +270,9 @@ Applying a profile also applies that output canvas atomically: full-sheet PDF
 selects PDF/Paper Box, while printable-area raster selects Printable Box and
 preserves an existing JPEG, PNG, or TIFF choice. PPI and raster ICC selection
 survive every compatible transition.
+Users may still override format or range in the export dialog. Preflight then
+compares the actual `ExportSpec` with the active profile recipe and shows both
+values as a warning instead of silently presenting the override as compliant.
 Format selection, browser support checks, memory estimates, and encoding now
 enter through one `ExportEncoder` registry. The public encoder boundary returns
 a Blob, while the application extension retains independent verification,

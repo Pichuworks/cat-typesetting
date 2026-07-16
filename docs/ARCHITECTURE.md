@@ -425,6 +425,9 @@ profile command also maps `full-sheet-pdf` to PDF/Paper Box and
 `printable-area-raster` to Printable Box in the same validated history entry.
 Existing raster formats and linked RGB output profiles are preserved when
 compatible, while PPI is invariant across every recipe transition. The
+export controls remain user-overridable; `export/recipe-consistency` compares
+the resulting `ExportSpec` with the profile recipe and returns structured
+actual/expected facts for preflight without mutating either model. The
 required manual editor toolkit now includes drag/resize,
 quarter-turn rotation, numeric geometry, aspect locking, alignment, centring,
 distribution, multi-selection, duplication, deletion, locking, snapping, and

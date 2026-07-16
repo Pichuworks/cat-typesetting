@@ -388,6 +388,10 @@ export const zhCN = {
       canvas: string,
       scaling: string,
     ) => `${workflow} / ${paper} / ${orientation} / ${borderMode} / ${canvas} / ${scaling}`,
+    recipeConsistency: '打印配方一致性',
+    recipeMatches: '当前导出与打印配置一致',
+    recipeMismatch: (actual: string, expected: string) =>
+      `不一致 · 当前 ${actual}；配置期望 ${expected}`,
     processing: '裁切加工',
     processingReady: '可加工',
     processingBlocked: '存在不可输出裁切标记',

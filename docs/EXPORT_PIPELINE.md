@@ -194,6 +194,13 @@ adapter remains compatible. This profile/export change is one undoable project
 command, so history and autosave cannot observe a contradictory intermediate
 state.
 
+Format and range remain explicit user overrides after a profile is applied.
+Before export, a pure consistency check compares the actual format/range with
+the recipe: printable-area raster accepts JPEG, PNG, or TIFF on Printable Box;
+full-sheet PDF requires PDF on Paper Box. A mismatch is displayed with current
+and expected values. It is not silently repaired and does not change physical
+geometry.
+
 The PDF worker reopens its result and verifies one page, exact point dimensions,
 and the embedded raster pixel dimensions. The professional wasm-vips worker is
 terminated before PDF packaging starts so its WASM heap is not retained beside

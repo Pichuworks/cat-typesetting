@@ -315,6 +315,10 @@ The output-canvas recipe is now operational rather than descriptive: applying
 raster format, PPI, and ICC state. Unit tests cover both transitions, TIFF ICC
 retention, and undo; Edge coverage applies the profile and verifies the actual
 export controls.
+Manual format/range overrides now receive a separate recipe-consistency
+preflight. Unit coverage enumerates all three accepted raster adapters and both
+range failures; Edge coverage changes an applied full-sheet PDF to Printable
+Box and verifies the explicit current-versus-expected warning.
 
 ## Execution waves
 

@@ -94,4 +94,13 @@ test('applies a full-sheet PDF output recipe to the actual export controls', asy
   await expect(
     exportDialog.locator('.export-summary-row').filter({ hasText: '下游打印建议' }),
   ).toContainText('Paper Box 整页 PDF');
+  const consistency = exportDialog
+    .locator('.export-summary-row')
+    .filter({ hasText: '打印配方一致性' });
+  await expect(consistency).toContainText('当前导出与打印配置一致');
+
+  await exportDialog.getByRole('combobox', { name: '导出范围' }).selectOption('printable-box');
+  await expect(consistency).toContainText(
+    '不一致 · 当前 PDF / Printable Box；配置期望 PDF / Paper Box',
+  );
 });
