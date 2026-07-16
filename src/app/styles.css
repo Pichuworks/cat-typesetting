@@ -953,6 +953,42 @@ select:focus-visible {
   pointer-events: none;
 }
 
+.image-crop-source-preview {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.image-crop-window {
+  fill: rgba(255, 255, 255, 0.08);
+  stroke: var(--berry);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 1;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.crop-resize-handle-target {
+  cursor: nwse-resize;
+  pointer-events: all;
+}
+
+.crop-resize-handle-target[data-handle='north-east'],
+.crop-resize-handle-target[data-handle='south-west'] {
+  cursor: nesw-resize;
+}
+
+.crop-resize-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.crop-resize-handle {
+  fill: var(--surface);
+  stroke: var(--berry);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
 .snap-guide {
   fill: none;
   stroke: #238ba0;

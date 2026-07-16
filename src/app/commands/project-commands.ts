@@ -1018,7 +1018,15 @@ export const replaceItemAsset = (
 
 export type ImagePlacementControls = Pick<
   ImagePlacement,
-  'fitMode' | 'bleedMode' | 'alignment' | 'zoom' | 'offsetX' | 'offsetY' | 'rotationDeg' | 'opacity'
+  | 'fitMode'
+  | 'bleedMode'
+  | 'alignment'
+  | 'zoom'
+  | 'offsetX'
+  | 'offsetY'
+  | 'rotationDeg'
+  | 'opacity'
+  | 'cropAspectRatioLocked'
 >;
 
 /** Update image-content controls without changing Trim or frame geometry. */

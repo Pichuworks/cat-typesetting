@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createDefaultProject } from '@/app/default-project';
-import type { ProductItem } from '@/domain/project';
+import type { NormalizedCrop, ProductItem } from '@/domain/project';
 import { makeProject } from '../tests/builders';
 import { EditorCanvas, type EditorCanvasProps } from './EditorCanvas';
 import { ASSET_DRAG_MIME } from './asset-drag';
@@ -27,6 +27,10 @@ const callbacks = () => ({
   onMoveImage: vi.fn(),
   onCommitImageMove: vi.fn(),
   onCancelImageMove: vi.fn(),
+  onBeginImageCrop: vi.fn(),
+  onChangeImageCrop: vi.fn(),
+  onCommitImageCrop: vi.fn(),
+  onCancelImageCrop: vi.fn(),
   onAssignAsset: vi.fn(),
   onDelete: vi.fn(),
   onDuplicate: vi.fn<(itemIds: readonly string[]) => readonly string[]>(() => []),
@@ -211,6 +215,43 @@ test('drags image content in one transaction without moving the product', () => 
   expect(handlers.onCommitImageMove).toHaveBeenCalledOnce();
   expect(handlers.onBeginMove).not.toHaveBeenCalled();
   expect(handlers.onMove).not.toHaveBeenCalled();
+});
+
+test('resizes the normalized crop window in one image-crop transaction', () => {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 210,
+    bottom: 297,
+    width: 210,
+    height: 297,
+    toJSON: () => ({}),
+  });
+  const project = makeProject();
+  const item = project.items[0]!;
+  const { handlers } = renderCanvas({
+    project,
+    selectedItemIds: [item.id],
+    imageEditItemId: item.id,
+  });
+  const handle = screen.getByTestId(`crop-resize-handle-south-east-${item.id}`);
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+
+  fireEvent.pointerDown(handle, { pointerId: 18, clientX: 109.33, clientY: 158 });
+  fireEvent.pointerMove(canvas, { pointerId: 18, clientX: 90, clientY: 130 });
+  fireEvent.pointerUp(canvas, { pointerId: 18 });
+
+  expect(handlers.onBeginImageCrop).toHaveBeenCalledOnce();
+  expect(handlers.onChangeImageCrop).toHaveBeenCalledOnce();
+  expect(handlers.onChangeImageCrop.mock.calls[0]?.[0]).toBe(item.id);
+  const changedCrop = handlers.onChangeImageCrop.mock.calls[0]?.[1] as NormalizedCrop | undefined;
+  expect(changedCrop).toMatchObject({ x: 0, y: 0 });
+  expect(changedCrop?.width).toBeLessThan(1);
+  expect(changedCrop?.height).toBeLessThan(1);
+  expect(handlers.onCommitImageCrop).toHaveBeenCalledOnce();
+  expect(handlers.onBeginImageMove).not.toHaveBeenCalled();
 });
 
 test('snaps a dragged Trim edge to Printable Box and clears the guide on commit', () => {

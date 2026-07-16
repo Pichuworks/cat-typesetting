@@ -131,6 +131,16 @@ and crop marks. Image-content edits change only crop, zoom, offset, alignment,
 fit mode, rotation, or opacity. They must not move Trim, Bleed, Safe, or crop
 marks.
 
+Image crop editing keeps normalized source geometry as document authority. The
+editor fits a complete source proxy into the selected Trim frame, maps the
+stored crop into that source view, and converts handle pointer positions back
+to normalized coordinates through pure geometry. The optional crop-ratio lock
+preserves the current normalized width/height ratio for handle and numeric
+size changes. Each pointer gesture is one `image-crop` transaction. Normal
+preview rendering resolves the same source rectangle and destination used by
+`RenderPlan`, then applies an explicit source-pixel-to-Paper-space SVG matrix
+for 0/90/180/270 degree rotation; it never screenshots the editor for export.
+
 Effective-resolution thresholds are validated project state rather than UI
 constants. `domain/ppi` owns their strict ordering and legacy defaults;
 `geometry/effective-ppi` classifies the weaker image axis, while selected-item

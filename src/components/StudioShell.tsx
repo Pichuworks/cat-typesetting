@@ -539,6 +539,10 @@ function CanvasRegion({
             onMoveImage={(itemId, dxMm, dyMm) => projectState.moveImageContent(itemId, dxMm, dyMm)}
             onCommitImageMove={() => projectState.commitTransaction()}
             onCancelImageMove={() => projectState.cancelTransaction()}
+            onBeginImageCrop={() => projectState.beginTransaction('image-crop')}
+            onChangeImageCrop={(itemId, crop) => projectState.setImageCrop(itemId, crop)}
+            onCommitImageCrop={() => projectState.commitTransaction()}
+            onCancelImageCrop={() => projectState.cancelTransaction()}
             onAssignAsset={(itemId, assetId) => {
               projectState.setItemAsset(itemId, assetId);
               workspaceState.selectItems([itemId]);

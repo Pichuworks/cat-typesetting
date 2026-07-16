@@ -155,6 +155,13 @@ the placement's millimetre offsets inside one undoable transaction, and Escape
 exits or rolls back the active gesture. A dedicated overlay replaces product
 resize handles while the mode is active; Trim and crop-mark geometry remain
 unchanged and are asserted by unit and browser tests.
+The overlay now includes a complete-source proxy, the normalized crop window,
+and four corner handles. Pure crop geometry supports bounded free resizing and
+a persisted current-ratio lock shared by handle and percentage edits; reset
+restores the full source. The normal SVG preview also consumes the same resolved
+source rectangle and destination as RenderPlan through tested rotation-aware
+matrices. History tests prove pointer updates coalesce, and browser coverage
+drags and undoes a crop while Trim and crop marks remain byte-for-byte stable.
 The resource library now assigns linked images directly to existing products by
 HTML drag/drop, with a keyboard-equivalent resource select in item properties.
 The shared command supports first assignment, replacement, clearing, undo/redo,

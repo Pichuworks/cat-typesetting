@@ -169,6 +169,15 @@ Trim, Bleed, Safe, and crop-mark geometry remain fixed. The editor shows a
 separate content frame, suppresses product resize handles while active, lets
 the configured arrow-key step nudge image content, and exits with Escape or an
 empty-paper click. Product geometry locking does not block content adjustment.
+The same mode now shows the complete source proxy and its normalized crop
+window with four draggable corner handles. A drag is one `image-crop` history
+transaction, may preserve the current crop ratio, and is clamped to the source
+bounds. Exact percentage fields use the same geometry helper, expose a
+persistent ratio lock, and can reset to the complete source. The ordinary SVG
+preview maps the resolved source rectangle, quarter-turn rotation, and
+millimetre destination through a deterministic matrix matching `RenderPlan`,
+instead of relying on browser `slice` approximation. None of these operations
+move Trim, Bleed, Safe, or crop marks.
 Imported resources can now be assigned independently of layout creation. A
 linked asset can be dragged from the resource library onto any SVG product, or
 selected/cleared from the keyboard-accessible item properties. Replacement

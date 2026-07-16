@@ -31,7 +31,7 @@ test('edits image content independently from Trim and crop marks', async ({ page
   await expect(preview).toHaveCount(1);
   expect(await cropMark.count()).toBeGreaterThan(0);
   const trimXBefore = await trim.getAttribute('x');
-  const previewXBefore = await preview.getAttribute('x');
+  const previewTransformBefore = await preview.getAttribute('transform');
   const cropXBefore = await cropMark.first().getAttribute('x1');
 
   await hitTarget.dblclick();
@@ -49,13 +49,36 @@ test('edits image content independently from Trim and crop marks', async ({ page
   await page.mouse.move(startX + 20, startY + 10, { steps: 5 });
   await page.mouse.up();
 
-  await expect.poll(() => preview.getAttribute('x')).not.toBe(previewXBefore);
+  await expect.poll(() => preview.getAttribute('transform')).not.toBe(previewTransformBefore);
   await expect(trim).toHaveAttribute('x', trimXBefore ?? '');
   expect(await cropMark.first().getAttribute('x1')).toBe(cropXBefore);
 
   await page.getByRole('application', { name: '拼版画布' }).press('Control+z');
-  await expect(preview).toHaveAttribute('x', previewXBefore ?? '');
+  await expect(preview).toHaveAttribute('transform', previewTransformBefore ?? '');
   await expect(trim).toHaveAttribute('x', trimXBefore ?? '');
+
+  const cropWindow = product.locator('.image-crop-window');
+  const cropWidthBefore = await cropWindow.getAttribute('width');
+  const cropHeightBefore = await cropWindow.getAttribute('height');
+  const cropHandle = product.locator('[data-testid^="crop-resize-handle-south-east-"]');
+  const cropHandleBounds = await cropHandle.boundingBox();
+  expect(cropHandleBounds).not.toBeNull();
+  if (cropHandleBounds === null) return;
+  await page.mouse.move(
+    cropHandleBounds.x + cropHandleBounds.width / 2,
+    cropHandleBounds.y + cropHandleBounds.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(cropHandleBounds.x - 20, cropHandleBounds.y - 20, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => cropWindow.getAttribute('width')).not.toBe(cropWidthBefore);
+  await expect.poll(() => cropWindow.getAttribute('height')).not.toBe(cropHeightBefore);
+  await expect(trim).toHaveAttribute('x', trimXBefore ?? '');
+  expect(await cropMark.first().getAttribute('x1')).toBe(cropXBefore);
+
+  await page.getByRole('application', { name: '拼版画布' }).press('Control+z');
+  await expect(cropWindow).toHaveAttribute('width', cropWidthBefore ?? '');
+  await expect(cropWindow).toHaveAttribute('height', cropHeightBefore ?? '');
   await page.getByRole('application', { name: '拼版画布' }).press('Escape');
   await expect(product).toHaveAttribute('data-image-editing', 'false');
   await expect(product.locator('.selection-handles')).toHaveCount(1);

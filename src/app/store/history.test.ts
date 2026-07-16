@@ -89,6 +89,33 @@ test('coalesces direct image-content dragging without changing Trim geometry', (
   });
 });
 
+test('coalesces visual crop resizing into one undoable image-crop transaction', () => {
+  const store = createProjectStore(makeProject());
+  const initial = store.getState().project;
+  store.getState().beginTransaction('image-crop');
+  store.getState().setImageCrop('item-1', { x: 0, y: 0, width: 0.9, height: 0.9 });
+  store.getState().setImageCrop('item-1', { x: 0, y: 0, width: 0.8, height: 0.7 });
+  store.getState().commitTransaction();
+
+  expect(store.getState().history.past).toHaveLength(1);
+  expect(findItem(store, 'item-1').placement?.crop).toEqual({
+    x: 0,
+    y: 0,
+    width: 0.8,
+    height: 0.7,
+  });
+  expect(findItem(store, 'item-1').trimBoxMm).toEqual(initial.items[0]?.trimBoxMm);
+  store.getState().undo();
+  expect(store.getState().project).toEqual(initial);
+  store.getState().redo();
+  expect(findItem(store, 'item-1').placement?.crop).toEqual({
+    x: 0,
+    y: 0,
+    width: 0.8,
+    height: 0.7,
+  });
+});
+
 test('records item asset replacement as one undoable content command', () => {
   const project = makeProject();
   project.assets.push({

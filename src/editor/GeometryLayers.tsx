@@ -12,6 +12,13 @@ import {
   getPrintableBoxMm,
   getQualityBoxMm,
 } from '@/geometry/boxes';
+import { resolveProductImagePlacement } from '@/geometry/image-placement';
+import {
+  fitCropSourcePreviewMm,
+  normalizedCropRectMm,
+  type CropResizeHandle,
+} from './crop-geometry';
+import { sourceToDestinationMatrix, svgMatrixValue } from './image-preview';
 import type { ResizeHandle } from './resize-geometry';
 
 export interface LayerVisibility {
@@ -42,6 +49,11 @@ export interface GeometryLayersProps {
     event: ReactPointerEvent<SVGGElement>,
     item: ProductItem,
     handle: ResizeHandle,
+  ) => void;
+  onCropHandlePointerDown?: (
+    event: ReactPointerEvent<SVGGElement>,
+    item: ProductItem,
+    handle: CropResizeHandle,
   ) => void;
 }
 
@@ -77,6 +89,7 @@ export function GeometryLayers({
   onItemAssetDragLeave,
   onItemAssetDrop,
   onResizeHandlePointerDown,
+  onCropHandlePointerDown,
 }: GeometryLayersProps) {
   const paper = getPaperBoxMm(project.printProfile);
   const printable = getPrintableBoxMm(project.printProfile);
@@ -118,14 +131,28 @@ export function GeometryLayers({
           const boxes = getItemBoxesMm(item);
           const placement = item.placement;
           const previewUrl = placement === undefined ? undefined : previewUrls[placement.assetId];
-          const horizontal = placement?.alignment.horizontal ?? 'center';
-          const vertical = placement?.alignment.vertical ?? 'center';
-          const align = `${horizontal === 'start' ? 'xMin' : horizontal === 'end' ? 'xMax' : 'xMid'}${vertical === 'start' ? 'YMin' : vertical === 'end' ? 'YMax' : 'YMid'}`;
-          const fit = placement?.fitMode === 'cover' ? 'slice' : 'meet';
-          const preserveAspectRatio = placement?.fitMode === 'stretch' ? 'none' : `${align} ${fit}`;
-          const renderFrame = placement?.bleedMode === 'fill' ? boxes.bleed : boxes.trim;
+          const asset = project.assets.find((candidate) => candidate.id === placement?.assetId);
+          let resolvedPreview: ReturnType<typeof resolveProductImagePlacement> | undefined =
+            undefined;
+          if (placement !== undefined && asset !== undefined) {
+            try {
+              resolvedPreview = resolveProductImagePlacement(item, asset, {
+                targetPpi: project.export.ppi,
+              });
+            } catch {
+              resolvedPreview = undefined;
+            }
+          }
           const clipId = `image-clip-${item.id}`;
           const editingImage = imageEditItemId === item.id && placement !== undefined;
+          const sourcePreview =
+            editingImage && asset !== undefined
+              ? fitCropSourcePreviewMm(boxes.trim, asset.widthPx, asset.heightPx)
+              : undefined;
+          const cropPreview =
+            sourcePreview !== undefined && placement !== undefined
+              ? normalizedCropRectMm(placement.crop, sourcePreview)
+              : undefined;
           return (
             <g
               key={item.id}
@@ -143,36 +170,42 @@ export function GeometryLayers({
               onDrop={(event) => onItemAssetDrop?.(event, item)}
             >
               <RectShape className="item-placeholder" rect={boxes.trim} />
-              {previewUrl !== undefined && placement !== undefined && (
-                <>
-                  <defs>
-                    <clipPath id={clipId}>
-                      <rect
-                        x={renderFrame.x}
-                        y={renderFrame.y}
-                        width={renderFrame.width}
-                        height={renderFrame.height}
+              {previewUrl !== undefined &&
+                placement !== undefined &&
+                asset !== undefined &&
+                resolvedPreview !== undefined && (
+                  <>
+                    <defs>
+                      <clipPath id={clipId}>
+                        <rect
+                          x={resolvedPreview.clipRectMm.x}
+                          y={resolvedPreview.clipRectMm.y}
+                          width={resolvedPreview.clipRectMm.width}
+                          height={resolvedPreview.clipRectMm.height}
+                        />
+                      </clipPath>
+                    </defs>
+                    <g className="item-preview-clip" clipPath={`url(#${clipId})`}>
+                      <image
+                        className="item-preview"
+                        href={previewUrl}
+                        x={0}
+                        y={0}
+                        width={asset.widthPx}
+                        height={asset.heightPx}
+                        opacity={placement.opacity}
+                        preserveAspectRatio="none"
+                        transform={svgMatrixValue(
+                          sourceToDestinationMatrix(
+                            resolvedPreview.sourceRectPx,
+                            resolvedPreview.destinationRectMm,
+                            resolvedPreview.rotationDeg,
+                          ),
+                        )}
                       />
-                    </clipPath>
-                  </defs>
-                  <image
-                    className="item-preview"
-                    href={previewUrl}
-                    x={renderFrame.x + placement.offsetX}
-                    y={renderFrame.y + placement.offsetY}
-                    width={renderFrame.width * placement.zoom}
-                    height={renderFrame.height * placement.zoom}
-                    opacity={placement.opacity}
-                    preserveAspectRatio={preserveAspectRatio}
-                    clipPath={`url(#${clipId})`}
-                    transform={
-                      placement.rotationDeg === 0
-                        ? undefined
-                        : `rotate(${placement.rotationDeg} ${renderFrame.x + renderFrame.width / 2} ${renderFrame.y + renderFrame.height / 2})`
-                    }
-                  />
-                </>
-              )}
+                    </g>
+                  </>
+                )}
               {layers.bleed && <RectShape className="bleed-box" rect={boxes.bleed} />}
               {layers.safe && <RectShape className="safe-box" rect={boxes.safe} />}
               {layers.trim && <RectShape className="trim-box" rect={boxes.trim} />}
@@ -184,15 +217,27 @@ export function GeometryLayers({
                 height={boxes.trim.height}
               />
               {selected.has(item.id) && <RectShape className="selection-box" rect={boxes.trim} />}
-              {editingImage && (
+              {editingImage && sourcePreview !== undefined && cropPreview !== undefined && (
                 <g className="image-edit-overlay" data-testid={`image-edit-overlay-${item.id}`}>
                   <RectShape className="image-edit-box" rect={boxes.trim} />
-                  <circle
-                    className="image-edit-anchor"
-                    cx={boxes.trim.x + boxes.trim.width / 2}
-                    cy={boxes.trim.y + boxes.trim.height / 2}
-                    r={2}
-                    vectorEffect="non-scaling-stroke"
+                  {previewUrl !== undefined && asset !== undefined && (
+                    <image
+                      className="image-crop-source-preview"
+                      href={previewUrl}
+                      x={sourcePreview.x}
+                      y={sourcePreview.y}
+                      width={sourcePreview.width}
+                      height={sourcePreview.height}
+                      preserveAspectRatio="none"
+                    />
+                  )}
+                  <RectShape className="image-crop-window" rect={cropPreview} />
+                  <CropResizeHandles
+                    item={item}
+                    cropRectMm={cropPreview}
+                    onPointerDown={(event, handle) =>
+                      onCropHandlePointerDown?.(event, item, handle)
+                    }
                   />
                 </g>
               )}
@@ -228,6 +273,43 @@ export function GeometryLayers({
         </g>
       )}
     </>
+  );
+}
+
+function CropResizeHandles({
+  item,
+  cropRectMm,
+  onPointerDown,
+}: {
+  item: ProductItem;
+  cropRectMm: { x: number; y: number; width: number; height: number };
+  onPointerDown: (event: ReactPointerEvent<SVGGElement>, handle: CropResizeHandle) => void;
+}) {
+  const corners: Array<{ handle: CropResizeHandle; x: number; y: number }> = [
+    { handle: 'north-west', x: cropRectMm.x, y: cropRectMm.y },
+    { handle: 'north-east', x: cropRectMm.x + cropRectMm.width, y: cropRectMm.y },
+    {
+      handle: 'south-east',
+      x: cropRectMm.x + cropRectMm.width,
+      y: cropRectMm.y + cropRectMm.height,
+    },
+    { handle: 'south-west', x: cropRectMm.x, y: cropRectMm.y + cropRectMm.height },
+  ];
+  return (
+    <g className="crop-resize-handles" data-testid={`crop-resize-handles-${item.id}`}>
+      {corners.map(({ handle, x, y }) => (
+        <g
+          key={handle}
+          className="crop-resize-handle-target"
+          data-handle={handle}
+          data-testid={`crop-resize-handle-${handle}-${item.id}`}
+          onPointerDown={(event) => onPointerDown(event, handle)}
+        >
+          <circle cx={x} cy={y} r={3} className="crop-resize-hit" />
+          <circle cx={x} cy={y} r={1.5} className="crop-resize-handle" />
+        </g>
+      ))}
+    </g>
   );
 }
 

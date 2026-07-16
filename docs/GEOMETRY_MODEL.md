@@ -82,6 +82,14 @@ against the complete Bleed Box. Declared bleed that remains uncovered produces
 `RENDER_IMAGE_BLEED_UNFILLED` and makes `processingFit` false rather than being
 silently accepted.
 
+The interactive crop window is stored as normalized source coordinates. Its
+editor source preview is a contain-fit view of the complete decoded asset; each
+corner maps reversibly between Paper-space millimetres and normalized source
+space. Unlocked corners clamp independently to `[0, 1]`. When crop-ratio lock
+is enabled, the opposite corner remains fixed and width/height scale together
+at the crop's current normalized ratio. Reset is exactly
+`{ x: 0, y: 0, width: 1, height: 1 }`.
+
 ## Paper-global and Printable-local conversion
 
 Printable-local coordinates are a convenience for layout algorithms. If the

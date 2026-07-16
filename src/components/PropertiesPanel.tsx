@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Copy, Cpu, Info, RotateCw, Settings2, X } from 'lucide-react';
+import { ChevronDown, Copy, Cpu, Info, RotateCcw, RotateCw, Settings2, X } from 'lucide-react';
 import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import type { InsetsMm } from '@/domain/common';
@@ -11,6 +11,7 @@ import {
   calculatePlacementEffectivePpi,
   resolveProductImagePlacement,
 } from '@/geometry/image-placement';
+import { updateNormalizedCropField } from '@/editor/crop-geometry';
 import { EngineDiagnostics } from './EngineDiagnostics';
 import { CropMarkProperties } from './CropMarkProperties';
 import { ColorProfileResources } from './ColorProfileResources';
@@ -361,12 +362,12 @@ function ItemProperties({
           : strings.properties.ppiWarning;
   const commitCrop = (field: keyof NormalizedCrop, percent: number) => {
     if (placement === undefined || !Number.isFinite(percent)) return;
-    const value = percent / 100;
-    const crop = { ...placement.crop };
-    if (field === 'x') crop.x = Math.min(Math.max(0, value), 1 - crop.width);
-    else if (field === 'y') crop.y = Math.min(Math.max(0, value), 1 - crop.height);
-    else if (field === 'width') crop.width = Math.min(Math.max(0.001, value), 1 - crop.x);
-    else crop.height = Math.min(Math.max(0.001, value), 1 - crop.y);
+    const crop = updateNormalizedCropField(
+      placement.crop,
+      field,
+      percent / 100,
+      placement.cropAspectRatioLocked ?? false,
+    );
     onChangeImageCrop(item.id, crop);
   };
   return (
@@ -602,6 +603,29 @@ function ItemProperties({
           </section>
           <section className="property-section">
             <h3>{strings.properties.cropWindow}</h3>
+            <div className="item-geometry-actions">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={placement.cropAspectRatioLocked ?? false}
+                  onChange={(event) =>
+                    onChangeImagePlacement(item.id, {
+                      cropAspectRatioLocked: event.currentTarget.checked,
+                    })
+                  }
+                />
+                {strings.properties.cropAspectRatioLocked}
+              </label>
+              <button
+                type="button"
+                aria-label={strings.properties.resetCrop}
+                title={strings.properties.resetCrop}
+                onClick={() => onChangeImageCrop(item.id, { x: 0, y: 0, width: 1, height: 1 })}
+              >
+                <RotateCcw size={14} />
+                {strings.properties.resetCrop}
+              </button>
+            </div>
             <div className="numeric-field-grid">
               {(
                 [

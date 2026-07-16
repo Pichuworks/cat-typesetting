@@ -61,17 +61,55 @@ test('clips a fill-mode runtime preview to its bleed box without persisting the 
   const image = container.querySelector('.item-preview');
   const clip = container.querySelector('clipPath rect');
   expect(image?.getAttribute('href')).toBe('blob:preview-1');
-  expect(image?.getAttribute('preserveAspectRatio')).toBe('xMidYMid slice');
-  expect(image?.getAttribute('clip-path')).toContain('image-clip-item-1');
-  expect(image?.getAttribute('x')).toBe('7');
-  expect(image?.getAttribute('y')).toBe('7');
-  expect(image?.getAttribute('width')).toBe('106');
-  expect(image?.getAttribute('height')).toBe('154');
+  expect(image?.getAttribute('preserveAspectRatio')).toBe('none');
+  expect(container.querySelector('.item-preview-clip')?.getAttribute('clip-path')).toContain(
+    'image-clip-item-1',
+  );
+  expect(image?.getAttribute('x')).toBe('0');
+  expect(image?.getAttribute('y')).toBe('0');
+  expect(image?.getAttribute('width')).toBe('2400');
+  expect(image?.getAttribute('height')).toBe('3600');
+  expect(image?.getAttribute('transform')).toMatch(/^matrix\(/);
   expect(clip?.getAttribute('x')).toBe('7');
   expect(clip?.getAttribute('y')).toBe('7');
   expect(clip?.getAttribute('width')).toBe('106');
   expect(clip?.getAttribute('height')).toBe('154');
   expect(JSON.stringify(project)).not.toContain('blob:preview-1');
+});
+
+test('shows the complete source crop map and four crop handles in image-edit mode', () => {
+  const project = makeProject();
+  const item = project.items[0]!;
+  item.placement = {
+    ...item.placement!,
+    crop: { x: 0.1, y: 0.2, width: 0.5, height: 0.4 },
+  };
+  const { container } = render(
+    <svg>
+      <GeometryLayers
+        project={project}
+        previewUrls={{ 'asset-1': 'blob:preview-1' }}
+        layers={{
+          printable: true,
+          quality: true,
+          imposition: true,
+          trim: true,
+          bleed: true,
+          safe: true,
+          marks: false,
+          guides: true,
+        }}
+        selectedItemIds={[item.id]}
+        imageEditItemId={item.id}
+      />
+    </svg>,
+  );
+
+  expect(container.querySelector('.image-crop-source-preview')).not.toBeNull();
+  expect(container.querySelector('.image-crop-window')).not.toBeNull();
+  expect(
+    screen.getByTestId(`crop-resize-handles-${item.id}`).querySelectorAll('circle'),
+  ).toHaveLength(8);
 });
 
 test('hides workspace boundary layers independently from the project model', () => {

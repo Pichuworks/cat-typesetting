@@ -228,6 +228,8 @@ export const zhCN = {
     rotation: '图片旋转',
     opacity: '不透明度',
     cropWindow: '源图裁切窗口',
+    cropAspectRatioLocked: '锁定裁切比例',
+    resetCrop: '重置裁切',
     cropX: '裁切 X',
     cropY: '裁切 Y',
     cropWidth: '裁切宽度',

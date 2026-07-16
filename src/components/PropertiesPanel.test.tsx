@@ -338,6 +338,39 @@ test('clamps every crop edge to normalized source bounds', async () => {
   });
 });
 
+test('locks the crop ratio and resets the complete source window', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.items[0]!.placement = {
+    ...project.items[0]!.placement!,
+    crop: { x: 0.1, y: 0.2, width: 0.4, height: 0.2 },
+    cropAspectRatioLocked: true,
+  };
+  const callbacks = renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  fireEvent.change(screen.getByLabelText('裁切宽度'), { target: { value: '60' } });
+  fireEvent.blur(screen.getByLabelText('裁切宽度'));
+  expect(callbacks.onChangeImageCrop).toHaveBeenCalledWith('item-1', {
+    x: 0.1,
+    y: 0.2,
+    width: 0.6,
+    height: 0.3,
+  });
+
+  await user.click(screen.getByRole('checkbox', { name: '锁定裁切比例' }));
+  expect(callbacks.onChangeImagePlacement).toHaveBeenCalledWith('item-1', {
+    cropAspectRatioLocked: false,
+  });
+  await user.click(screen.getByRole('button', { name: '重置裁切' }));
+  expect(callbacks.onChangeImageCrop).toHaveBeenCalledWith('item-1', {
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+  });
+});
+
 test('shows a diagnostic instead of crashing when physical-size PPI is unavailable', async () => {
   const user = userEvent.setup();
   const project = makeProject();
