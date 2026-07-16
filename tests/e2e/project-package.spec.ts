@@ -24,7 +24,7 @@ test('saves and reopens a complete project package after local cache removal', a
   await expect(page.locator('.item-preview')).toHaveCount(1);
 
   const packageDownloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: '保存项目' }).click();
+  await page.keyboard.press('Control+s');
   const packageDownload = await packageDownloadPromise;
   await expect(
     page.getByRole('status', { name: '项目状态' }).getByText('完整工程包已保存'),
@@ -45,7 +45,7 @@ test('saves and reopens a complete project package after local cache removal', a
   await expect(page.getByText('本地项目已连接')).toBeVisible();
   await expect(page.getByText('package-proof.png')).toHaveCount(0);
 
-  await page.locator('input[accept*=".imposition.zip"]').setInputFiles({
+  await page.getByLabel('选择工程文件').setInputFiles({
     name: 'reopened.imposition.zip',
     mimeType: 'application/zip',
     buffer: packageBytes,

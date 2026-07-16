@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useStore } from 'zustand';
 import { createDefaultProject } from '@/app/default-project';
@@ -27,11 +27,11 @@ import { Toolbar } from './Toolbar';
 
 const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
 
-const downloadProjectPackage = (project: ProjectDocument, blob: Blob) => {
+const downloadProjectFile = (project: ProjectDocument, blob: Blob, extension: string) => {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `${safeFileName(project.name) || 'imposition'}.imposition.zip`;
+  anchor.download = `${safeFileName(project.name) || 'imposition'}${extension}`;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 };
@@ -44,6 +44,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
   const projectState = useStore(projectStore);
   const workspaceState = useStore(workspaceStore);
   const runtime = useStudioRuntime(projectStore, persistenceEnabled);
+  const { createPackage, createProjectJson } = runtime;
   const runtimeMessage = runtime.packageMessage ?? runtime.message;
   const [assetPanelOpen, setAssetPanelOpen] = useState(false);
   const [propertiesPanelOpen, setPropertiesPanelOpen] = useState(false);
@@ -99,6 +100,26 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
         .map(([assetId, preview]) => [assetId, preview.objectUrl]),
     );
   }, [projectState.project.assets, runtime.previews]);
+  const saveProjectPackage = useCallback(() => {
+    void createPackage(projectState.project).then((blob) => {
+      if (blob !== undefined) downloadProjectFile(projectState.project, blob, '.imposition.zip');
+    });
+  }, [createPackage, projectState.project]);
+  const saveProjectJson = useCallback(() => {
+    void createProjectJson(projectState.project).then((blob) => {
+      if (blob !== undefined) downloadProjectFile(projectState.project, blob, '.imposition.json');
+    });
+  }, [createProjectJson, projectState.project]);
+  useEffect(() => {
+    const handleSaveShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (!runtime.packageBusy) saveProjectPackage();
+      }
+    };
+    window.addEventListener('keydown', handleSaveShortcut);
+    return () => window.removeEventListener('keydown', handleSaveShortcut);
+  }, [runtime.packageBusy, saveProjectPackage]);
 
   return (
     <div className="studio-shell">
@@ -149,12 +170,9 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           workspaceState.selectGuide(undefined);
           workspaceState.selectItems([]);
         }}
-        onOpenProject={(file) => void runtime.openPackage(file)}
-        onSaveProject={() => {
-          void runtime.createPackage(projectState.project).then((blob) => {
-            if (blob !== undefined) downloadProjectPackage(projectState.project, blob);
-          });
-        }}
+        onOpenProject={(file) => void runtime.openProjectFile(file)}
+        onSaveProject={saveProjectPackage}
+        onSaveProjectJson={saveProjectJson}
       />
       <main className="studio-workspace" aria-label={strings.app.name}>
         <AssetPanel

@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
 import { createProjectAutosave, type PersistenceError } from '@/persistence/autosave';
 import { openStudioDatabase, type StudioDatabase } from '@/persistence/database';
-import { loadCurrentProject, saveCurrentProject } from '@/persistence/project-repository';
+import {
+  loadCurrentProject,
+  resolveProjectResources,
+  saveCurrentProject,
+} from '@/persistence/project-repository';
 import { strings } from './i18n';
 import {
   createDatabasePackageResourceReader,
@@ -25,7 +29,8 @@ export interface StudioRuntimeState {
   cancelImport: () => void;
   packageBusy: boolean;
   createPackage: (project: ProjectDocument) => Promise<Blob | undefined>;
-  openPackage: (file: File) => Promise<void>;
+  createProjectJson: (project: ProjectDocument) => Promise<Blob | undefined>;
+  openProjectFile: (file: File) => Promise<void>;
   clearRuntimeResources: () => void;
 }
 
@@ -206,20 +211,53 @@ export function useStudioRuntime(
     [database],
   );
 
-  const openPackage = useCallback(
+  const createProjectJson = useCallback(async (project: ProjectDocument) => {
+    setPackageBusy(true);
+    setPackageMessage(strings.projectJson.creating);
+    try {
+      const { exportLightweightProject } = await import('@/persistence/project-json');
+      const blob = exportLightweightProject(project);
+      setPackageMessage(strings.projectJson.created);
+      return blob;
+    } catch (error) {
+      setPackageMessage(error instanceof Error ? error.message : String(error));
+      return undefined;
+    } finally {
+      setPackageBusy(false);
+    }
+  }, []);
+
+  const openProjectFile = useCallback(
     async (file: File) => {
       if (database === undefined) return;
       setPackageBusy(true);
-      setPackageMessage(strings.package.opening);
+      const lightweight = file.name.toLowerCase().endsWith('.json');
+      setPackageMessage(lightweight ? strings.projectJson.opening : strings.package.opening);
       try {
-        const { importProjectPackage } = await import('@/persistence/project-package');
-        const imported = await importProjectPackage(file);
-        await installProjectPackage(database, imported);
+        let project: ProjectDocument;
+        if (lightweight) {
+          const { importLightweightProject } = await import('@/persistence/project-json');
+          const imported = await importLightweightProject(file);
+          const resolved = await resolveProjectResources(database, imported.project);
+          project = resolved.project;
+          await saveCurrentProject(database, project);
+          setPackageMessage(
+            strings.projectJson.opened(
+              resolved.missingAssetIds.length,
+              resolved.missingProfileIds.length,
+            ),
+          );
+        } else {
+          const { importProjectPackage } = await import('@/persistence/project-package');
+          const imported = await importProjectPackage(file);
+          await installProjectPackage(database, imported);
+          project = imported.project;
+          setPackageMessage(strings.package.opened);
+        }
         registry.clear();
-        projectStore.getState().replaceProject(imported.project);
-        const restored = await restoreRuntimeAssetPreviews(database, imported.project, registry);
+        projectStore.getState().replaceProject(project);
+        const restored = await restoreRuntimeAssetPreviews(database, project, registry);
         setPreviews(restored);
-        setPackageMessage(strings.package.opened);
       } catch (error) {
         setPackageMessage(error instanceof Error ? error.message : String(error));
       } finally {
@@ -240,7 +278,8 @@ export function useStudioRuntime(
     cancelImport: () => importController.current?.abort(),
     packageBusy,
     createPackage,
-    openPackage,
+    createProjectJson,
+    openProjectFile,
     clearRuntimeResources: () => {
       registry.clear();
       setPreviews({});

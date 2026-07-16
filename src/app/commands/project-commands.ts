@@ -655,9 +655,15 @@ export const addProjectAsset = (
     ...project,
     assets: [...project.assets, asset],
     profiles:
-      profile === undefined || existingProfile !== undefined
+      profile === undefined
         ? project.profiles
-        : [...project.profiles, profile],
+        : existingProfile === undefined
+          ? [...project.profiles, profile]
+          : existingProfile.relinkState === 'missing' && profile.relinkState === 'linked'
+            ? project.profiles.map((candidate) =>
+                candidate.id === profile.id ? profile : candidate,
+              )
+            : project.profiles,
   };
 };
 
@@ -681,9 +687,15 @@ export const replaceProjectAsset = (
     ...project,
     assets: project.assets.map((candidate) => (candidate.id === asset.id ? asset : candidate)),
     profiles:
-      profile === undefined || existingProfile !== undefined
+      profile === undefined
         ? project.profiles
-        : [...project.profiles, profile],
+        : existingProfile === undefined
+          ? [...project.profiles, profile]
+          : existingProfile.relinkState === 'missing' && profile.relinkState === 'linked'
+            ? project.profiles.map((candidate) =>
+                candidate.id === profile.id ? profile : candidate,
+              )
+            : project.profiles,
   };
 };
 

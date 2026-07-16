@@ -189,6 +189,12 @@ previews. Import rejects unsafe ZIP paths, duplicate or undeclared entries,
 size/compression anomalies, mapping mismatches, and digest failures before one
 transaction installs the project. Browser coverage clears IndexedDB and
 reopens the downloaded package.
+The same toolbar now opens and exports versioned lightweight
+`.imposition.json` files without resource bytes. Import validates the complete
+project before mutation, resolves referenced Blobs against IndexedDB, preserves
+placement geometry, and exposes absent images as relinkable resources. Browser
+coverage proves the cross-storage relink workflow, while `Ctrl/Cmd+S` remains
+the complete-package shortcut.
 
 ## Execution waves
 

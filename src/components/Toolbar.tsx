@@ -1,6 +1,7 @@
 import {
   Download,
   FilePlus2,
+  FileJson2,
   FolderOpen,
   HelpCircle,
   LayoutGrid,
@@ -34,6 +35,7 @@ interface ToolbarProps {
   onNewProject: () => void;
   onOpenProject: (file: File) => void;
   onSaveProject: () => void;
+  onSaveProjectJson: () => void;
   projectFileBusy: boolean;
 }
 
@@ -77,6 +79,7 @@ export function Toolbar({
   onNewProject,
   onOpenProject,
   onSaveProject,
+  onSaveProjectJson,
   projectFileBusy,
 }: ToolbarProps) {
   const packageInput = useRef<HTMLInputElement>(null);
@@ -120,8 +123,9 @@ export function Toolbar({
         <input
           ref={packageInput}
           hidden
+          aria-label={strings.toolbar.chooseProjectFile}
           type="file"
-          accept=".imposition.zip,application/zip"
+          accept=".imposition.zip,.json,application/zip,application/json"
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             if (file !== undefined) onOpenProject(file);
@@ -134,6 +138,13 @@ export function Toolbar({
           onClick={onSaveProject}
         >
           <Save size={17} />
+        </IconButton>
+        <IconButton
+          label={strings.toolbar.saveProjectJson}
+          disabled={projectFileBusy}
+          onClick={onSaveProjectJson}
+        >
+          <FileJson2 size={17} />
         </IconButton>
       </div>
       <span className="toolbar-divider" aria-hidden="true" />

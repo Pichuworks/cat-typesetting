@@ -16,7 +16,14 @@ test('renders the desktop editor regions with Chinese accessible labels', () => 
 test('exposes the primary project and import commands', () => {
   render(<StudioShell persistenceEnabled={false} />);
 
-  for (const name of ['新建项目', '打开项目', '保存项目', '导入图片', '导出']) {
+  for (const name of [
+    '新建项目',
+    '打开工程文件',
+    '保存完整工程包',
+    '保存轻量工程 JSON',
+    '导入图片',
+    '导出',
+  ]) {
     const button = screen.getByRole('button', { name });
     if (!(button instanceof HTMLButtonElement)) throw new Error(`${name} must be a button`);
     expect(button.disabled).toBe(false);

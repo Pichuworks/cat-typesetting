@@ -7,8 +7,10 @@ export const zhCN = {
   toolbar: {
     label: '项目工具栏',
     newProject: '新建项目',
-    openProject: '打开项目',
-    saveProject: '保存项目',
+    openProject: '打开工程文件',
+    chooseProjectFile: '选择工程文件',
+    saveProject: '保存完整工程包',
+    saveProjectJson: '保存轻量工程 JSON',
     undo: '撤销',
     redo: '重做',
     printCondition: '纸张与打印条件',
@@ -52,7 +54,7 @@ export const zhCN = {
     pdfBoundaryValue: '8-bit sRGB 页面栅格，当前不写入 OutputIntent',
     localProject: '本地与工程包',
     localProjectBody:
-      '图片与排版数据只在当前浏览器处理。.imposition.zip 保存项目 JSON 和原始资源，可用于完整恢复和重复出版。',
+      '图片与排版数据只在当前浏览器处理。.imposition.zip 保存项目与原始资源；轻量 JSON 只保存排版描述，换设备后需重新链接图片和 ICC。',
     memoryNotice: '高 PPI 与 16-bit 输出会占用大量内存；导出前请以摘要中的峰值估算为准。',
   },
   assets: {
@@ -335,6 +337,15 @@ export const zhCN = {
     created: '完整工程包已保存',
     opening: '正在校验并打开工程包',
     opened: '完整工程包已打开',
+  },
+  projectJson: {
+    creating: '正在创建轻量工程 JSON',
+    created: '轻量工程 JSON 已保存',
+    opening: '正在校验并打开轻量工程 JSON',
+    opened: (missingAssets: number, missingProfiles: number) =>
+      missingAssets + missingProfiles === 0
+        ? '轻量工程 JSON 已打开，本地资源均可用'
+        : `轻量工程 JSON 已打开；${missingAssets} 个图片资源、${missingProfiles} 个 ICC 配置需要重新链接`,
   },
   printProfile: {
     title: '纸张与打印条件',

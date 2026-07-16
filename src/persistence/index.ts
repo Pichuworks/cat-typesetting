@@ -5,5 +5,6 @@ export * from './package-repository';
 export * from './package-schema';
 export * from './package-security';
 export * from './project-repository';
+export * from './project-json';
 export * from './print-profile-repository';
 export * from './project-package';

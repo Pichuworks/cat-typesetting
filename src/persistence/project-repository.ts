@@ -44,7 +44,15 @@ export async function loadCurrentProject(
   if (projectId === undefined) return undefined;
   const record = await database.get('projects', projectId);
   if (record === undefined) return undefined;
-  const parsed = ProjectDocumentSchema.parse(record.project);
+  return resolveProjectResources(database, record.project);
+}
+
+/** Validate project metadata and resolve every local Blob reference against IndexedDB. */
+export async function resolveProjectResources(
+  database: StudioDatabase,
+  input: ProjectDocument,
+): Promise<RestoredProject> {
+  const parsed = ProjectDocumentSchema.parse(input);
   const assetAvailability = await Promise.all(
     parsed.assets.map(async (asset) => ({
       asset,

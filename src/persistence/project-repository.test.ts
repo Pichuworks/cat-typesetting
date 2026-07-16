@@ -11,7 +11,11 @@ import {
   saveProfileBlob,
 } from './blob-repository';
 import { deleteStudioDatabase, openStudioDatabase, type StudioDatabase } from './database';
-import { loadCurrentProject, saveCurrentProject } from './project-repository';
+import {
+  loadCurrentProject,
+  resolveProjectResources,
+  saveCurrentProject,
+} from './project-repository';
 
 const databaseNames: string[] = [];
 const openDatabases: StudioDatabase[] = [];
@@ -74,4 +78,22 @@ test('marks a lost original resource for explicit relinking', async () => {
   expect(restored?.missingAssetIds).toEqual(['asset-1']);
   expect(restored?.project.assets[0]?.relinkState).toBe('missing');
   expect(restored?.project.assets[0]?.blobKey).toBe(project.assets[0]!.blobKey);
+});
+
+test('resolves an imported JSON project against resources already present in this browser', async () => {
+  const database = await openTestDatabase();
+  const project = makeProject();
+  await saveAssetBlob(
+    database,
+    project.assets[0]!.blobKey!,
+    new NodeBlob(['image']) as unknown as Blob,
+  );
+
+  const resolved = await resolveProjectResources(database, project);
+
+  expect(resolved.missingAssetIds).toEqual([]);
+  expect(resolved.missingProfileIds).toEqual(['profile-1']);
+  expect(resolved.project.assets[0]?.relinkState).toBe('linked');
+  expect(resolved.project.profiles[0]?.relinkState).toBe('missing');
+  expect(resolved.project.items[0]?.placement?.assetId).toBe('asset-1');
 });

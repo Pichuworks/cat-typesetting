@@ -287,6 +287,13 @@ header agreement, encryption and ZIP64 exclusions, entry count, declared size,
 compression ratio, manifest coverage, resource mappings, and SHA-256 before an
 atomic IndexedDB transaction installs any entry.
 
+Lightweight `.imposition.json` files use a separate versioned envelope around
+the validated `ProjectDocument`. They never embed image, preview, or ICC bytes
+and are bounded to 5 MiB before parsing. Import resolves every stable Blob key
+against IndexedDB before replacing the project: available local resources stay
+linked, while unavailable descriptors become explicit missing records without
+discarding placements or physical geometry.
+
 ## Implementation status
 
 The strict domain, geometry, fixed-size, optimized fixed-product, Guillotine,

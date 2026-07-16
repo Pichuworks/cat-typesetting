@@ -116,3 +116,21 @@ test('relinks an asset without changing its id, order, or product references', (
   expect(next.items[0]?.placement?.assetId).toBe('asset-1');
   expect(ProjectDocumentSchema.parse(next)).toEqual(next);
 });
+
+test('relinking an asset restores its matching missing embedded ICC resource', () => {
+  const project = makeProject();
+  const existingProfile = project.profiles[0]!;
+  const existingAsset = project.assets[0]!;
+  if (existingProfile.relinkState !== 'linked' || existingAsset.relinkState !== 'linked') {
+    throw new Error('Test project resources must start linked');
+  }
+  project.profiles = [{ ...existingProfile, relinkState: 'missing' }];
+  const replacement = { ...existingAsset, relinkState: 'linked' as const };
+  const restoredProfile = { ...existingProfile, relinkState: 'linked' as const };
+
+  const next = replaceProjectAsset(project, replacement, restoredProfile);
+
+  expect(next.profiles[0]).toEqual(restoredProfile);
+  expect(next.items[0]?.placement?.assetId).toBe(replacement.id);
+  expect(ProjectDocumentSchema.parse(next)).toEqual(next);
+});

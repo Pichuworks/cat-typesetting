@@ -219,6 +219,12 @@ sizes, compression ratios, local/central header agreement, manifest coverage,
 resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
+The toolbar also exports and opens bounded, versioned `.imposition.json`
+metadata files. These lightweight files contain validated layout and resource
+descriptors but no image or ICC bytes. Opening one resolves stable Blob keys
+against the current browser; unavailable originals remain explicit relink
+records while product geometry and placements are preserved. `Ctrl/Cmd+S`
+saves the complete package rather than the lightweight file.
 
 OPFS streaming targets remain in development and must not be treated as
 implemented yet. Exhaustive mixed-size search and non-common-cut channel
