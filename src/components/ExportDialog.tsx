@@ -36,13 +36,16 @@ const formatBytes = (bytes: number) => {
 const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
 
 const downloadResult = (project: ProjectDocument, result: ProfessionalRenderResult) => {
-  const blob = new Blob([result.bytes.slice().buffer], { type: result.mimeType });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(result.blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = `${safeFileName(project.name) || 'imposition'}.${result.extension}`;
   anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  const cleanupDelayMs = result.storage === 'opfs' ? 5 * 60 * 1000 : 0;
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    void result.dispose?.();
+  }, cleanupDelayMs);
 };
 
 const planFor = (project: ProjectDocument) => {
@@ -330,7 +333,11 @@ export function ExportDialog({
                 result.verification.heightPx,
                 result.verification.ppiX,
                 result.verification.bitsPerSample[0] ?? 0,
-              )}
+              )}{' '}
+              ·{' '}
+              {result.storage === 'opfs'
+                ? strings.export.storageOpfs
+                : strings.export.storageMemory}
             </p>
           )}
         </div>

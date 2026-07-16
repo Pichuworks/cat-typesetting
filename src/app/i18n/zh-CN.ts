@@ -337,6 +337,8 @@ export const zhCN = {
     cancelled: '导出已取消，项目数据未改变。',
     verified: (width: number, height: number, ppi: number, bits: number) =>
       `已验证 ${width} × ${height} px · ${ppi} PPI · ${bits}-bit`,
+    storageOpfs: 'OPFS 临时文件',
+    storageMemory: '内存输出',
   },
   package: {
     creating: '正在创建完整工程包',

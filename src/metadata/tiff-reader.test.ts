@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createMinimalTiff } from '../tests/fixtures/create-minimal-tiff';
-import { readClassicTiffMetadata } from './tiff-reader';
+import { readClassicTiffMetadata, readClassicTiffMetadataFromReader } from './tiff-reader';
 
 describe('classic TIFF metadata reader', () => {
   test.each(['little-endian', 'big-endian'] as const)(
@@ -36,5 +36,29 @@ describe('classic TIFF metadata reader', () => {
     expect(() => readClassicTiffMetadata(new Uint8Array([1, 2, 3]))).toThrow('range is invalid');
     const bigTiffHeader = new Uint8Array([0x49, 0x49, 43, 0, 8, 0, 0, 0]);
     expect(() => readClassicTiffMetadata(bigTiffHeader)).toThrow('classic TIFF');
+  });
+
+  test('reads metadata and locates ICC through bounded random-access reads', () => {
+    const iccProfile = new Uint8Array(70_000).map((_, index) => index % 251);
+    const bytes = createMinimalTiff({
+      byteOrder: 'little-endian',
+      width: 48,
+      height: 36,
+      ppi: 300,
+      iccProfile,
+    });
+    let largestRead = 0;
+    const metadata = readClassicTiffMetadataFromReader({
+      size: bytes.byteLength,
+      read(offset, byteLength) {
+        largestRead = Math.max(largestRead, byteLength);
+        return bytes.subarray(offset, offset + byteLength);
+      },
+    });
+
+    expect(metadata).toMatchObject({ width: 48, height: 36, ppiX: 300, ppiY: 300 });
+    expect(metadata.iccProfile).toBeUndefined();
+    expect(metadata.iccProfileRange?.byteLength).toBe(iccProfile.byteLength);
+    expect(largestRead).toBeLessThan(1024);
   });
 });

@@ -314,13 +314,14 @@ those two raster encoders preserve the selected output profile.
 The strict domain, geometry, fixed-size, optimized fixed-product, Guillotine,
 and MaxRects layouts, crop-mark and cut-plan layers, SVG editor, IndexedDB asset
 recovery, immutable RenderPlan, and unified JPEG/TIFF worker paths are
-implemented and covered by unit or browser tests. The current TIFF
-adapter uses an in-memory target guarded by a conservative preflight budget.
+implemented and covered by unit or browser tests. The TIFF adapter uses
+`TargetCustom` callbacks over a dedicated-worker OPFS synchronous access handle,
+then validates TIFF fields and ICC bytes through bounded random reads. The
+in-memory TIFF fallback is capped by a 512 MiB raw-output estimate.
 Transactional `.imposition.zip` packages are implemented with asynchronous
 fflate compression and decompression. The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
-are implemented. Packages and raster adapters
-still use in-memory compatibility targets; OPFS streaming targets, exhaustive
-packing search, non-common-cut channel planning, and the remaining advanced
-editor tools are not yet implemented.
+are implemented. Project packages still use an in-memory compatibility target;
+streaming package output, exhaustive packing search, non-common-cut channel
+planning, and the remaining advanced editor tools are not yet implemented.

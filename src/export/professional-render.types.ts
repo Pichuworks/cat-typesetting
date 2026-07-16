@@ -28,6 +28,10 @@ export interface ProfessionalRenderJob {
   plan: RenderPlan;
   assets: RenderBinaryResource[];
   profiles: RenderBinaryResource[];
+  /** Main-thread-owned temporary OPFS name, enabling cleanup after cancellation. */
+  opfsOutputName?: string;
+  /** Shared atomic flag checked inside synchronous libtiff target callbacks. */
+  cancellationBuffer?: SharedArrayBuffer;
 }
 
 /** Verification facts returned with successfully encoded bytes. */
@@ -44,10 +48,14 @@ export interface ProfessionalRenderVerification {
 /** Encoded output returned only after independent metadata verification. */
 export interface ProfessionalRenderResult {
   kind: 'file';
-  bytes: Uint8Array;
+  blob: Blob;
+  byteLength: number;
+  storage: 'memory' | 'opfs';
   mimeType: 'image/jpeg' | 'image/png' | 'image/tiff' | 'application/pdf';
   extension: 'jpg' | 'png' | 'tif' | 'pdf';
   verification: ProfessionalRenderVerification;
+  /** Release temporary storage after the browser has consumed the download Blob. */
+  dispose?: () => Promise<void>;
 }
 
 /** Internal verified sRGB raster returned before lazy PDF page wrapping. */
@@ -57,7 +65,25 @@ export interface ProfessionalPdfRasterResult {
   verification: ProfessionalRenderVerification;
 }
 
-export type ProfessionalRenderWorkerResult = ProfessionalRenderResult | ProfessionalPdfRasterResult;
+export interface ProfessionalMemoryFileResult {
+  kind: 'memory-file';
+  bytes: Uint8Array;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/tiff';
+  extension: 'jpg' | 'png' | 'tif';
+  verification: ProfessionalRenderVerification;
+}
+
+export interface ProfessionalOpfsFileResult {
+  kind: 'opfs-file';
+  opfsName: string;
+  byteLength: number;
+  mimeType: 'image/tiff';
+  extension: 'tif';
+  verification: ProfessionalRenderVerification;
+}
+
+export type ProfessionalRenderWorkerResult =
+  ProfessionalMemoryFileResult | ProfessionalOpfsFileResult | ProfessionalPdfRasterResult;
 
 /** Comlink surface implemented by the disposable professional render worker. */
 export interface ProfessionalRenderWorkerApi {

@@ -213,13 +213,17 @@ large-output path wraps an OPFS `FileSystemSyncAccessHandle` with a libvips
 - `onWrite` writes at the current file position;
 - `onRead` supports libtiff reads when requested;
 - `onSeek` implements absolute, relative, and end-relative seeks;
-- `onEnd` flushes and closes the access handle.
+- `onEnd` flushes the access handle; the worker closes it in `finally` after
+  random-access verification.
 
-The output can then be moved or copied to a user-selected file without first
-materializing multiple full byte arrays. If synchronous OPFS is unavailable,
-`Target.newToMemory` is permitted only when the preflight estimate confirms a
-safe contiguous WASM/output/Blob memory budget. Target selection must not alter
-bit depth, ICC handling, PPI, or geometry.
+The production worker now uses this path for TIFF. It parses the first classic
+TIFF IFD through bounded random reads and compares the embedded ICC in 64 KiB
+chunks, so verification does not materialize the complete file. The main thread
+receives an OPFS-backed `File` for download and retains the temporary entry for
+the browser's download-consumption window before disposal. If synchronous OPFS
+is unavailable, the in-memory buffer path is permitted only when the estimated
+raw 16-bit RGB output is at most 512 MiB. Target selection does not alter bit
+depth, ICC handling, PPI, or geometry.
 
 Complete project packages preserve original asset bytes and referenced ICC
 profiles with a versioned SHA-256 manifest. The current implementation uses
@@ -261,10 +265,14 @@ resource loading, decode/profile conversion, composition, encoding,
 verification, and delivery. Cooperative cancellation is checked between
 stages and tiles and requests the active vips image to stop.
 
-If native WASM work has not stopped within two seconds, the controller
-terminates and recreates that worker. Cancellation deletes partial OPFS output
-and releases runtime handles. It must not mutate `ProjectDocument`, delete
-persisted assets or ICC profiles, or close the editable project.
+TIFF cancellation uses an atomic flag in a `SharedArrayBuffer`. The synchronous
+target callbacks check it between libtiff writes, throw before the next file
+mutation, and unwind through `finally` to close the access handle. The main
+thread allows two seconds for cooperative unwind before terminating the worker,
+then removes the partial OPFS entry with lock-release retries. Browser coverage
+cancels a 600 PPI TIFF during encoding and verifies that no temporary entry
+remains. Cancellation must not mutate `ProjectDocument`, delete persisted assets
+or ICC profiles, or close the editable project.
 
 ## Browser capability boundary
 
@@ -301,6 +309,8 @@ independently reparsed before delivery. The PDF client and PDF worker are
 separate lazy production assets; they are not included in the main bundle or
 the normal professional render worker.
 
-The current encoder uses wasm-vips memory buffers and is therefore blocked by
-the preflight budget for very large jobs. The seekable OPFS target described
-above remains an extension task; it has not yet replaced the in-memory target.
+TIFF encoded bytes no longer require a contiguous wasm-vips/JavaScript output
+buffer when synchronous OPFS is available. OPFS does not eliminate libvips
+decode, transform, composition, tile-cache, or WASM limits, so the common
+preflight budget still blocks unsafe jobs. PNG, JPEG, PDF intermediates, and
+project ZIP packages continue to use bounded in-memory output targets.

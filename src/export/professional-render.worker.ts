@@ -2,9 +2,20 @@ import { expose, transfer } from 'comlink';
 import { createGrayGamma22Profile } from '../metadata/gray-gamma22-profile';
 import { assertJpegDensity, writeJpegDensity } from '../metadata/jpeg-density';
 import { readPngMetadata, writePngDensity } from '../metadata/png-density';
-import { readClassicTiffMetadata } from '../metadata/tiff-reader';
+import {
+  readClassicTiffMetadata,
+  readClassicTiffMetadataFromReader,
+  type TiffDataRange,
+  type TiffMetadata,
+  type TiffRandomAccessReader,
+} from '../metadata/tiff-reader';
 import type { RenderImageOperation, RenderProfileReference } from '@/rendering';
 import { loadVips, type VipsModule } from './vips-loader';
+import {
+  createSeekableTargetCallbacks,
+  syncFileTiffReader,
+  type SyncFileAccess,
+} from './opfs-tiff-target';
 import type {
   ProfessionalRenderJob,
   ProfessionalRenderProgress,
@@ -23,6 +34,7 @@ type VipsRuntime = VipsModule & {
 };
 
 const D50_XYZ = [0.9642, 1, 0.8249] as const;
+const MAX_MEMORY_TIFF_RAW_BYTES = 512 * 1024 * 1024;
 
 const report = (
   callback: (progress: ProfessionalRenderProgress) => void,
@@ -236,13 +248,89 @@ const equalBytes = (left: Uint8Array | undefined, right: Uint8Array) =>
   left.byteLength === right.byteLength &&
   left.every((value, index) => value === right[index]);
 
-const encodeResult = (
+const verifyTiffContract = (
+  metadata: TiffMetadata,
+  expectedProfileAvailable: boolean,
+  profileMatches: boolean,
+  plan: ProfessionalRenderJob['plan'],
+) => {
+  if (
+    metadata.width !== plan.output.widthPx ||
+    metadata.height !== plan.output.heightPx ||
+    metadata.bitsPerSample.join(',') !== '16,16,16' ||
+    metadata.samplesPerPixel !== 3 ||
+    metadata.photometricInterpretation !== 2 ||
+    metadata.compression !== 8 ||
+    metadata.resolutionUnit !== 2 ||
+    metadata.ppiX !== plan.output.ppi ||
+    metadata.ppiY !== plan.output.ppi ||
+    !expectedProfileAvailable ||
+    !profileMatches
+  ) {
+    throw new Error('16-bit RGB TIFF 二进制验证失败。');
+  }
+  const iccBytes = metadata.iccProfile?.byteLength ?? metadata.iccProfileRange?.byteLength ?? 0;
+  if (iccBytes === 0) throw new Error('16-bit RGB TIFF 缺少输出 ICC。');
+  return {
+    widthPx: metadata.width,
+    heightPx: metadata.height,
+    ppiX: metadata.ppiX,
+    ppiY: metadata.ppiY,
+    bitsPerSample: metadata.bitsPerSample,
+    colorModel: 'rgb' as const,
+    iccBytes,
+  } satisfies ProfessionalRenderVerification;
+};
+
+const readerRangeEquals = (
+  reader: TiffRandomAccessReader,
+  range: TiffDataRange | undefined,
+  expected: Uint8Array,
+) => {
+  if (range === undefined || range.byteLength !== expected.byteLength) return false;
+  const chunkBytes = 64 * 1024;
+  for (let offset = 0; offset < range.byteLength; offset += chunkBytes) {
+    const length = Math.min(chunkBytes, range.byteLength - offset);
+    const actual = reader.read(range.offset + offset, length);
+    if (
+      actual.byteLength !== length ||
+      !actual.every((value, index) => value === expected[offset + index])
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const openOpfsOutput = async (name: string): Promise<SyncFileAccess | undefined> => {
+  if (!/^print-imposition-[0-9a-f-]+\.tif$/i.test(name)) return undefined;
+  if (typeof navigator.storage?.getDirectory !== 'function') return undefined;
+  const root = await navigator.storage.getDirectory();
+  const fileHandle = await root.getFileHandle(name, { create: true });
+  const createSyncAccessHandle = (
+    fileHandle as FileSystemFileHandle & {
+      createSyncAccessHandle?: () => Promise<SyncFileAccess>;
+    }
+  ).createSyncAccessHandle;
+  if (typeof createSyncAccessHandle !== 'function') return undefined;
+  try {
+    const handle = await createSyncAccessHandle.call(fileHandle);
+    handle.truncate(0);
+    return handle;
+  } catch (error) {
+    throw new Error(
+      `无法创建同步 OPFS TIFF 输出：${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+};
+
+const encodeResult = async (
   vips: VipsModule,
   composed: VipsImage,
   job: ProfessionalRenderJob,
   profilePaths: ReadonlyMap<string, string>,
   profiles: ReadonlyMap<string, Uint8Array>,
-): ProfessionalRenderWorkerResult => {
+): Promise<ProfessionalRenderWorkerResult> => {
   const { plan } = job;
   const pixelsPerMillimetre = plan.output.ppi / 25.4;
   const flattened = composed.flatten({ background: [...D50_XYZ], max_alpha: 1 });
@@ -309,7 +397,7 @@ const encodeResult = (
       const iccProfile = verifyDimensions(vips, bytes, plan.output.widthPx, plan.output.heightPx);
       if (iccProfile === undefined) throw new Error('JPEG 编码结果缺少 sRGB ICC 配置。');
       return {
-        kind: 'file',
+        kind: 'memory-file',
         bytes,
         mimeType: 'image/jpeg',
         extension: 'jpg',
@@ -359,7 +447,7 @@ const encodeResult = (
           throw new Error('16-bit RGB PNG 二进制验证失败。');
         }
         return {
-          kind: 'file',
+          kind: 'memory-file',
           bytes,
           mimeType: 'image/png',
           extension: 'png',
@@ -382,7 +470,7 @@ const encodeResult = (
       interpretation: vips.Interpretation.rgb16,
     });
     try {
-      const bytes = sixteenBit.tiffsaveBuffer({
+      const options = {
         compression: vips.ForeignTiffCompression.deflate,
         predictor: vips.ForeignTiffPredictor.horizontal,
         tile: true,
@@ -394,39 +482,71 @@ const encodeResult = (
         profile: outputProfilePath,
         keep: vips.ForeignKeep.icc,
         level: 6,
-      });
-      const metadata = readClassicTiffMetadata(bytes);
+      } as const;
       const expectedProfile =
         outputReference.kind === 'builtin'
           ? vips.Image.profileLoad('srgb')
           : profiles.get(outputReference.resourceId);
-      const iccProfile = metadata.iccProfile;
-      if (
-        metadata.width !== plan.output.widthPx ||
-        metadata.height !== plan.output.heightPx ||
-        metadata.bitsPerSample.join(',') !== '16,16,16' ||
-        metadata.samplesPerPixel !== 3 ||
-        metadata.photometricInterpretation !== 2 ||
-        metadata.compression !== 8 ||
-        metadata.resolutionUnit !== 2 ||
-        metadata.ppiX !== plan.output.ppi ||
-        metadata.ppiY !== plan.output.ppi ||
-        expectedProfile === undefined ||
-        iccProfile === undefined ||
-        !equalBytes(iccProfile, expectedProfile)
-      ) {
-        throw new Error('16-bit RGB TIFF 二进制验证失败。');
+      const opfsHandle =
+        job.opfsOutputName === undefined ? undefined : await openOpfsOutput(job.opfsOutputName);
+      if (opfsHandle !== undefined && job.opfsOutputName !== undefined) {
+        const target = new vips.TargetCustom();
+        const cancellation =
+          job.cancellationBuffer === undefined ? undefined : new Int32Array(job.cancellationBuffer);
+        const callbacks = createSeekableTargetCallbacks(
+          opfsHandle,
+          () => cancellation !== undefined && Atomics.load(cancellation, 0) !== 0,
+        );
+        target.onWrite = (data) => callbacks.onWrite(data);
+        target.onRead = (length) => callbacks.onRead(length);
+        target.onSeek = (offset, whence) => callbacks.onSeek(offset, whence);
+        target.onEnd = () => callbacks.onEnd();
+        try {
+          sixteenBit.tiffsaveTarget(target, options);
+          opfsHandle.flush();
+          const reader = syncFileTiffReader(opfsHandle);
+          const metadata = readClassicTiffMetadataFromReader(reader);
+          const verification = verifyTiffContract(
+            metadata,
+            expectedProfile !== undefined,
+            expectedProfile !== undefined &&
+              readerRangeEquals(reader, metadata.iccProfileRange, expectedProfile),
+            plan,
+          );
+          return {
+            kind: 'opfs-file',
+            opfsName: job.opfsOutputName,
+            byteLength: reader.size,
+            mimeType: 'image/tiff',
+            extension: 'tif',
+            verification,
+          };
+        } finally {
+          target.delete();
+          opfsHandle.close();
+        }
       }
-      const verification: ProfessionalRenderVerification = {
-        widthPx: metadata.width,
-        heightPx: metadata.height,
-        ppiX: metadata.ppiX,
-        ppiY: metadata.ppiY,
-        bitsPerSample: metadata.bitsPerSample,
-        colorModel: 'rgb',
-        iccBytes: iccProfile.byteLength,
+      if (plan.memory.rgb16Bytes > MAX_MEMORY_TIFF_RAW_BYTES) {
+        throw new Error(
+          '浏览器不支持同步 OPFS TIFF 输出，且预计 16-bit 栅格超过 512 MiB 内存降级上限。',
+        );
+      }
+      const bytes = sixteenBit.tiffsaveBuffer(options);
+      const metadata = readClassicTiffMetadata(bytes);
+      const iccProfile = metadata.iccProfile;
+      const verification = verifyTiffContract(
+        metadata,
+        expectedProfile !== undefined,
+        expectedProfile !== undefined && equalBytes(iccProfile, expectedProfile),
+        plan,
+      );
+      return {
+        kind: 'memory-file',
+        bytes,
+        mimeType: 'image/tiff',
+        extension: 'tif',
+        verification,
       };
-      return { kind: 'file', bytes, mimeType: 'image/tiff', extension: 'tif', verification };
     } finally {
       sixteenBit.delete();
     }
@@ -503,7 +623,7 @@ const api: ProfessionalRenderWorkerApi = {
       report(onProgress, 'encoding', 0.72, `正在编码 ${job.plan.output.format.toUpperCase()}`);
       composed.onProgress = (percent) =>
         report(onProgress, 'encoding', 0.72 + (percent / 100) * 0.18, `编码中 ${percent}%`);
-      const result = encodeResult(vips, composed, job, profilePaths, profileBytes);
+      const result = await encodeResult(vips, composed, job, profilePaths, profileBytes);
       report(
         onProgress,
         'verification',
@@ -512,8 +632,8 @@ const api: ProfessionalRenderWorkerApi = {
           ? 'PDF 栅格已验证，正在封装物理页面'
           : '正在进行二进制元数据验证',
       );
-      if (result.kind === 'file') report(onProgress, 'delivery', 1, '导出文件已通过验证');
-      return transfer(result, [result.bytes.buffer]);
+      if (result.kind !== 'pdf-raster') report(onProgress, 'delivery', 1, '导出文件已通过验证');
+      return result.kind === 'opfs-file' ? result : transfer(result, [result.bytes.buffer]);
     } finally {
       [...handles].reverse().forEach((image) => {
         if (!image.isDeleted()) image.delete();

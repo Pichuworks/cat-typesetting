@@ -241,9 +241,13 @@ per-resource input ICC assignment. It only offers linked profiles whose colour
 space matches the decoded image. Untagged CMYK TIFF remains blocked until a
 CMYK profile is explicitly assigned; the assignment is persisted and undoable.
 
-OPFS streaming targets remain in development and must not be treated as
-implemented yet. Exhaustive mixed-size search and non-common-cut channel
-planning remain later algorithm upgrades.
+16-bit TIFF now writes through a seekable OPFS target when synchronous access
+handles are available. Metadata and ICC bytes are verified with bounded random
+reads instead of copying the complete output back into memory. Browsers without
+that API use an in-memory target only below a 512 MiB raw-output limit. OPFS
+reduces encoded-output copies but does not remove source-decode, colour-transform,
+or libvips tile/cache limits. Exhaustive mixed-size search and non-common-cut
+channel planning remain later algorithm upgrades.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

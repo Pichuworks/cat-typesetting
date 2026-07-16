@@ -99,6 +99,7 @@ test('renders a local image through float XYZ to verified JPEG, PNG, TIFF, and P
   await expect(page.getByText('已验证 578 × 825 px · 72 PPI · 16-bit')).toBeVisible({
     timeout: 120_000,
   });
+  await expect(page.getByText('OPFS 临时文件')).toBeVisible();
   const tiffPath = await tiffDownload.path();
   if (tiffPath === null) throw new Error('TIFF download path unavailable');
   const metadata = readClassicTiffMetadata(new Uint8Array(await readFile(tiffPath)));

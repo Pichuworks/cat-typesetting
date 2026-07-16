@@ -27,6 +27,17 @@ const TIFF_TYPE_SIZES: Readonly<Record<number, number>> = {
 
 export type TiffByteOrder = 'little-endian' | 'big-endian';
 
+export interface TiffDataRange {
+  offset: number;
+  byteLength: number;
+}
+
+/** Minimal synchronous random-access surface used for large OPFS TIFF verification. */
+export interface TiffRandomAccessReader {
+  readonly size: number;
+  read(offset: number, byteLength: number): Uint8Array;
+}
+
 /** Metadata needed to verify production TIFF encoder output. */
 export interface TiffMetadata {
   byteOrder: TiffByteOrder;
@@ -45,6 +56,7 @@ export interface TiffMetadata {
   tileWidth?: number;
   tileLength?: number;
   iccProfile?: Uint8Array;
+  iccProfileRange?: TiffDataRange;
 }
 
 interface IfdEntry {
@@ -52,18 +64,36 @@ interface IfdEntry {
   type: number;
   count: number;
   dataOffset: number;
+  byteLength: number;
 }
 
-const ensureRange = (view: DataView, offset: number, byteLength: number) => {
+const ensureRange = (size: number, offset: number, byteLength: number) => {
   if (
+    !Number.isSafeInteger(size) ||
     !Number.isSafeInteger(offset) ||
+    !Number.isSafeInteger(byteLength) ||
+    size < 0 ||
     offset < 0 ||
     byteLength < 0 ||
-    offset + byteLength > view.byteLength
+    offset + byteLength > size
   ) {
     throw new Error(`TIFF data range is invalid: offset=${offset}, length=${byteLength}`);
   }
 };
+
+const readExact = (reader: TiffRandomAccessReader, offset: number, byteLength: number) => {
+  ensureRange(reader.size, offset, byteLength);
+  const bytes = reader.read(offset, byteLength);
+  if (bytes.byteLength !== byteLength) {
+    throw new Error(
+      `TIFF random-access read was incomplete: offset=${offset}, expected=${byteLength}, actual=${bytes.byteLength}`,
+    );
+  }
+  return bytes;
+};
+
+const viewOf = (bytes: Uint8Array) =>
+  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
 const getTypeSize = (type: number) => {
   const size = TIFF_TYPE_SIZES[type];
@@ -72,31 +102,39 @@ const getTypeSize = (type: number) => {
 };
 
 const readUnsigned = (view: DataView, offset: number, size: number, littleEndian: boolean) => {
-  ensureRange(view, offset, size);
   if (size === 1) return view.getUint8(offset);
   if (size === 2) return view.getUint16(offset, littleEndian);
   if (size === 4) return view.getUint32(offset, littleEndian);
   throw new Error(`Unsupported TIFF integer width: ${size}`);
 };
 
-const readEntry = (view: DataView, offset: number, littleEndian: boolean): IfdEntry => {
-  ensureRange(view, offset, 12);
-  const tag = view.getUint16(offset, littleEndian);
-  const type = view.getUint16(offset + 2, littleEndian);
-  const count = view.getUint32(offset + 4, littleEndian);
+const readEntry = (
+  reader: TiffRandomAccessReader,
+  offset: number,
+  littleEndian: boolean,
+): IfdEntry => {
+  const view = viewOf(readExact(reader, offset, 12));
+  const tag = view.getUint16(0, littleEndian);
+  const type = view.getUint16(2, littleEndian);
+  const count = view.getUint32(4, littleEndian);
   const byteLength = getTypeSize(type) * count;
-  const dataOffset = byteLength <= 4 ? offset + 8 : view.getUint32(offset + 8, littleEndian);
-  ensureRange(view, dataOffset, byteLength);
-  return { tag, type, count, dataOffset };
+  if (!Number.isSafeInteger(byteLength)) throw new Error('TIFF field byte length overflow');
+  const dataOffset = byteLength <= 4 ? offset + 8 : view.getUint32(8, littleEndian);
+  ensureRange(reader.size, dataOffset, byteLength);
+  return { tag, type, count, dataOffset, byteLength };
 };
 
-const readNumericValues = (view: DataView, entry: IfdEntry, littleEndian: boolean): number[] => {
+const readNumericValues = (
+  reader: TiffRandomAccessReader,
+  entry: IfdEntry,
+  littleEndian: boolean,
+): number[] => {
   const typeSize = getTypeSize(entry.type);
+  const view = viewOf(readExact(reader, entry.dataOffset, entry.byteLength));
   const values: number[] = [];
   for (let index = 0; index < entry.count; index += 1) {
-    const offset = entry.dataOffset + index * typeSize;
+    const offset = index * typeSize;
     if (entry.type === 5 || entry.type === 10) {
-      ensureRange(view, offset, 8);
       const signed = entry.type === 10;
       const numerator = signed
         ? view.getInt32(offset, littleEndian)
@@ -108,7 +146,6 @@ const readNumericValues = (view: DataView, entry: IfdEntry, littleEndian: boolea
       continue;
     }
     if (entry.type === 9) {
-      ensureRange(view, offset, 4);
       values.push(view.getInt32(offset, littleEndian));
       continue;
     }
@@ -119,35 +156,38 @@ const readNumericValues = (view: DataView, entry: IfdEntry, littleEndian: boolea
 
 const first = (values: ReadonlyMap<number, number[]>, tag: number) => values.get(tag)?.[0];
 
-/** Parse the first IFD of a classic TIFF file without decoding its pixels. */
-export function readClassicTiffMetadata(input: ArrayBuffer | Uint8Array): TiffMetadata {
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  ensureRange(view, 0, 8);
-
-  const marker = String.fromCharCode(view.getUint8(0), view.getUint8(1));
+/** Parse the first IFD without decoding pixels or requiring a contiguous TIFF buffer. */
+export function readClassicTiffMetadataFromReader(
+  reader: TiffRandomAccessReader,
+  options: { includeIccBytes?: boolean } = {},
+): TiffMetadata {
+  const header = viewOf(readExact(reader, 0, 8));
+  const marker = String.fromCharCode(header.getUint8(0), header.getUint8(1));
   if (marker !== 'II' && marker !== 'MM')
     throw new Error('Not a TIFF file: invalid byte-order marker');
   const littleEndian = marker === 'II';
-  if (view.getUint16(2, littleEndian) !== 42) {
+  if (header.getUint16(2, littleEndian) !== 42) {
     throw new Error('Only classic TIFF files are supported by this metadata reader');
   }
 
-  const ifdOffset = view.getUint32(4, littleEndian);
-  ensureRange(view, ifdOffset, 2);
-  const entryCount = view.getUint16(ifdOffset, littleEndian);
-  ensureRange(view, ifdOffset + 2, entryCount * 12 + 4);
+  const ifdOffset = header.getUint32(4, littleEndian);
+  const entryCount = viewOf(readExact(reader, ifdOffset, 2)).getUint16(0, littleEndian);
+  ensureRange(reader.size, ifdOffset + 2, entryCount * 12 + 4);
 
   const numeric = new Map<number, number[]>();
   let iccProfile: Uint8Array | undefined;
+  let iccProfileRange: TiffDataRange | undefined;
   for (let index = 0; index < entryCount; index += 1) {
-    const entry = readEntry(view, ifdOffset + 2 + index * 12, littleEndian);
+    const entry = readEntry(reader, ifdOffset + 2 + index * 12, littleEndian);
     if (entry.tag === TIFF_TAGS.iccProfile) {
-      iccProfile = bytes.slice(entry.dataOffset, entry.dataOffset + entry.count);
+      iccProfileRange = { offset: entry.dataOffset, byteLength: entry.count };
+      if (options.includeIccBytes === true) {
+        iccProfile = readExact(reader, entry.dataOffset, entry.count).slice();
+      }
     } else if (
       Object.values(TIFF_TAGS).includes(entry.tag as (typeof TIFF_TAGS)[keyof typeof TIFF_TAGS])
     ) {
-      numeric.set(entry.tag, readNumericValues(view, entry, littleEndian));
+      numeric.set(entry.tag, readNumericValues(reader, entry, littleEndian));
     }
   }
 
@@ -184,5 +224,20 @@ export function readClassicTiffMetadata(input: ArrayBuffer | Uint8Array): TiffMe
     if (value !== undefined) Object.assign(metadata, { [key]: value });
   });
   if (iccProfile !== undefined) metadata.iccProfile = iccProfile;
+  if (iccProfileRange !== undefined) metadata.iccProfileRange = iccProfileRange;
   return metadata;
+}
+
+/** Parse a classic TIFF already held in memory. */
+export function readClassicTiffMetadata(input: ArrayBuffer | Uint8Array): TiffMetadata {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  return readClassicTiffMetadataFromReader(
+    {
+      size: bytes.byteLength,
+      read(offset, byteLength) {
+        return bytes.subarray(offset, offset + byteLength);
+      },
+    },
+    { includeIccBytes: true },
+  );
 }

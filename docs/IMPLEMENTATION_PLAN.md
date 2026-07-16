@@ -208,6 +208,12 @@ The asset library now closes the untagged-CMYK input path with per-resource ICC
 assignment. Only linked, colour-space-compatible profiles are offered; embedded
 ICC remains authoritative, and assignment changes participate in undo/redo and
 project persistence without changing placement or trim geometry.
+The production TIFF adapter now writes to a seekable OPFS `TargetCustom` in the
+dedicated worker. A random-access TIFF reader validates dimensions, 16-bit RGB,
+Deflate, PPI, and ICC bytes without loading the complete output. Atomic
+cancellation unwinds libtiff and removes partial files; browsers without a sync
+access handle retain a strictly capped in-memory fallback. Browser tests prove
+both successful OPFS delivery and cancellation cleanup.
 
 ## Execution waves
 
