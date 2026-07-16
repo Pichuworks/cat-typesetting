@@ -18,7 +18,14 @@ explicit scale suggestions, mixed orientation for small quantities, and trim
 spacing policies without silent scaling. Shared single-line crop marks are
 generated as exterior vector geometry with Printable Box/Trim collision
 diagnostics, explicit shortening policy, and a deterministic common-cut grid
-plan. Image placement resolves contain, cover, explicit stretch, 100% pixel,
+plan. The page properties now edit enablement, automatic/shared strategy,
+physical length, offset, clearance, stroke width, and collision policy in
+millimetres. These edits are undoable and autosaved. The current deterministic
+renderer supports single-line neutral-black shared marks; imported per-item,
+double-line, 100K, or registration-colour requests fail preflight instead of
+being silently downgraded. Automatic space reservation currently reports
+processing feasibility only and does not move or scale products. Image
+placement resolves contain, cover, explicit stretch, 100% pixel,
 and embedded-physical-size modes through a shared rotation-aware transform;
 the item properties expose fit, Bleed/Trim clipping, alignment, zoom, offsets,
 quarter-turn rotation, opacity, and normalized source cropping without moving

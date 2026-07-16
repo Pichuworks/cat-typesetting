@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, Copy, Cpu, Info, RotateCw, X } from 'lucide-react';
 import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
+import type { CropMarkSpec } from '@/domain/layout';
 import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
 import { getPrintableBoxMm } from '@/geometry/boxes';
 import { classifyEffectivePpi } from '@/geometry/effective-ppi';
@@ -10,6 +11,7 @@ import {
   resolveProductImagePlacement,
 } from '@/geometry/image-placement';
 import { EngineDiagnostics } from './EngineDiagnostics';
+import { CropMarkProperties } from './CropMarkProperties';
 
 type PropertyTab = 'page' | 'item' | 'export';
 
@@ -25,6 +27,7 @@ export interface PropertiesPanelProps {
   onRotateItem: (itemId: string) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
+  onChangeCropMarks: (spec: CropMarkSpec) => void;
   onBeginImageEdit: () => void;
   onCommitImageEdit: () => void;
   onClose: () => void;
@@ -42,6 +45,7 @@ export function PropertiesPanel({
   onRotateItem,
   onChangeImagePlacement,
   onChangeImageCrop,
+  onChangeCropMarks,
   onBeginImageEdit,
   onCommitImageEdit,
   onClose,
@@ -96,7 +100,9 @@ export function PropertiesPanel({
         role="tabpanel"
         aria-labelledby={`property-tab-${tab}`}
       >
-        {tab === 'page' && <PageProperties project={project} />}
+        {tab === 'page' && (
+          <PageProperties project={project} onChangeCropMarks={onChangeCropMarks} />
+        )}
         {tab === 'item' &&
           (selectedItem === undefined ? (
             <div className="property-empty">
@@ -142,7 +148,13 @@ export function PropertiesPanel({
   );
 }
 
-function PageProperties({ project }: { project: ProjectDocument }) {
+function PageProperties({
+  project,
+  onChangeCropMarks,
+}: {
+  project: ProjectDocument;
+  onChangeCropMarks: (spec: CropMarkSpec) => void;
+}) {
   const printable = getPrintableBoxMm(project.printProfile);
   const paper = project.printProfile.paper;
   return (
@@ -182,6 +194,7 @@ function PageProperties({ project }: { project: ProjectDocument }) {
           value={Object.values(project.impositionInsetsMm).join(' / ') + ' mm'}
         />
       </section>
+      <CropMarkProperties project={project} onChange={onChangeCropMarks} />
     </>
   );
 }

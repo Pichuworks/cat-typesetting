@@ -99,6 +99,31 @@ export function generateSharedCropMarks(
   if (!spec.enabled || items.length === 0) {
     return { processingFit: true, segments: [], diagnostics: [] };
   }
+  const unsupported: LayoutDiagnostic[] = [];
+  if (spec.strategy === 'per-item') {
+    unsupported.push({
+      severity: 'error',
+      code: 'CROP_MARK_STRATEGY_UNSUPPORTED',
+      message: '当前渲染器尚未实现逐项裁切标记；请选择自动或共享网格策略。',
+    });
+  }
+  if (spec.style === 'double') {
+    unsupported.push({
+      severity: 'error',
+      code: 'CROP_MARK_STYLE_UNSUPPORTED',
+      message: '当前渲染器尚未实现双线裁切标记；请选择单线。',
+    });
+  }
+  if (spec.colorMode !== 'neutral-black') {
+    unsupported.push({
+      severity: 'error',
+      code: 'CROP_MARK_COLOR_UNSUPPORTED',
+      message: '当前浏览器 RGB 输出仅支持中性黑裁切标记；100K 与套版色需要未来的分色输出管线。',
+    });
+  }
+  if (unsupported.length > 0) {
+    return { processingFit: false, segments: [], diagnostics: unsupported };
+  }
   const bounds = itemBounds(items);
   const xCoordinates = uniqueCoordinates(
     items.flatMap((item) => [item.trimBoxMm.x, item.trimBoxMm.x + item.trimBoxMm.width]),

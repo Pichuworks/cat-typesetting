@@ -108,3 +108,18 @@ test('shortens only when the collision policy explicitly allows it', () => {
     }),
   ).toBe(true);
 });
+
+test.each([
+  [{ strategy: 'per-item' } as const, 'CROP_MARK_STRATEGY_UNSUPPORTED'],
+  [{ style: 'double' } as const, 'CROP_MARK_STYLE_UNSUPPORTED'],
+  [{ colorMode: '100k' } as const, 'CROP_MARK_COLOR_UNSUPPORTED'],
+])('blocks an unsupported crop-mark mode instead of silently changing it', (patch, code) => {
+  const result = generateSharedCropMarks(
+    twoByTwoGrid(),
+    { x: 0, y: 0, width: 220, height: 316 },
+    { ...defaultCropMarks(), ...patch },
+  );
+  expect(result.processingFit).toBe(false);
+  expect(result.segments).toEqual([]);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(code);
+});

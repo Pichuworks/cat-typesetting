@@ -76,6 +76,14 @@ working profile, and cast to a high-precision working format before crop,
 resize, rotation, and composition. Crop marks are rasterized from the same
 millimetre vector primitives and composited in stable document order.
 
+The implemented crop-mark output is automatic/shared-grid, single-line, and
+neutral black. Physical length, offset, clearance, and stroke width are read
+from the validated `CropMarkSpec`; format adapters cannot substitute their own
+defaults. Per-item, double-line, 100K, and registration-colour requests produce
+blocking preflight diagnostics because the current shared RGB pipeline cannot
+truthfully represent their separation semantics. The reserve-space setting
+currently affects diagnostics only and never mutates placement geometry.
+
 Intermediate image handles must have explicit lifetime management. Tiling
 reduces working-set pressure but does not eliminate WASM heap, codec, encoded
 output, or Blob allocation limits.

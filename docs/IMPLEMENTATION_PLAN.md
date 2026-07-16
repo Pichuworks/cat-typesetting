@@ -108,6 +108,13 @@ prove the no-silent-scaling A5 case and distinguish it from the geometrically
 valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
+The page properties now expose the implemented crop-mark controls: enablement,
+automatic/shared strategy, physical length, offset, clearance, line width, and
+collision policy. Changes use validated Zustand history and IndexedDB
+autosave. Per-item marks, double lines, 100K, and registration colour remain
+disabled in the UI, while imported requests for those modes fail processing
+preflight explicitly. Automatic reserve-space handling currently reports
+diagnostics only; layout expansion or movement remains future work.
 Fixed-size maximum-quantity and fixed-quantity maximum-size modes are now
 implemented through a shared shelf-capacity solver. Mixed rotated rows are
 enumerated for quantity optimization; maximum-size optimization binary-searches

@@ -110,6 +110,15 @@ and crop marks. Image-content edits change only crop, zoom, offset, alignment,
 fit mode, rotation, or opacity. They must not move Trim, Bleed, Safe, or crop
 marks.
 
+`CropMarkSpec` remains serializable project state and is changed through the
+same validated command/history path as other production geometry. The current
+generator implements automatic/shared-grid, single-line, neutral-black marks.
+Unsupported imported modes are preserved by schema validation but produce a
+blocking structured diagnostic at crop-mark generation and RenderPlan
+preflight; no renderer may silently reinterpret them. `reserveSpace` is still
+a diagnostic policy rather than a layout mutation, so it must not reposition
+or scale Trim boxes.
+
 Corner resizing is split across the same boundary. `editor/resize-geometry`
 is a pure Paper-space millimetre function that fixes the opposite corner,
 applies the persisted ratio lock, and enforces a positive minimum size. The SVG

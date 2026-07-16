@@ -168,6 +168,7 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             projectState.setImagePlacementControls(itemId, patch)
           }
           onChangeImageCrop={(itemId, crop) => projectState.setImageCrop(itemId, crop)}
+          onChangeCropMarks={(spec) => projectState.setCropMarks(spec)}
           onBeginImageEdit={() => projectState.beginTransaction('image-placement')}
           onCommitImageEdit={() => projectState.commitTransaction()}
           onClose={() => setPropertiesPanelOpen(false)}

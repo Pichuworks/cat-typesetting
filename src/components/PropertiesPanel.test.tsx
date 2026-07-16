@@ -7,6 +7,7 @@ import { PropertiesPanel } from './PropertiesPanel';
 const renderPanel = (project = makeProject()) => {
   const onChangeImagePlacement = vi.fn();
   const onChangeImageCrop = vi.fn();
+  const onChangeCropMarks = vi.fn();
   const onChangeItemRect = vi.fn();
   const onChangeItemAspectRatioLocked = vi.fn();
   const onChangeItemLocked = vi.fn();
@@ -27,6 +28,7 @@ const renderPanel = (project = makeProject()) => {
       onRotateItem={onRotateItem}
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
+      onChangeCropMarks={onChangeCropMarks}
       onBeginImageEdit={onBeginImageEdit}
       onCommitImageEdit={onCommitImageEdit}
       onClose={vi.fn()}
@@ -35,6 +37,7 @@ const renderPanel = (project = makeProject()) => {
   return {
     onChangeImagePlacement,
     onChangeImageCrop,
+    onChangeCropMarks,
     onChangeItemRect,
     onChangeItemAspectRatioLocked,
     onChangeItemLocked,
@@ -182,4 +185,35 @@ test('shows a diagnostic instead of crashing when physical-size PPI is unavailab
   renderPanel(project);
   await user.click(screen.getByRole('tab', { name: '成品' }));
   expect(screen.getByRole('alert').textContent).toContain('Embedded horizontal PPI');
+});
+
+test('edits supported crop-mark geometry and exposes unsupported modes honestly', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  const callbacks = renderPanel(project);
+
+  expect(screen.getByRole('heading', { name: '裁切标记' })).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText('标记策略'), 'shared-grid');
+  expect(callbacks.onChangeCropMarks).toHaveBeenCalledWith({
+    ...project.cropMarks,
+    strategy: 'shared-grid',
+  });
+
+  const length = screen.getByRole('spinbutton', { name: '标记长度' });
+  fireEvent.change(length, { target: { value: '4.5' } });
+  fireEvent.blur(length);
+  expect(callbacks.onChangeCropMarks).toHaveBeenCalledWith({
+    ...project.cropMarks,
+    lengthMm: 4.5,
+  });
+
+  expect(screen.getByRole('option', { name: '逐项标记（尚未支持）' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  expect(screen.getByRole('option', { name: '双线（尚未支持）' })).toHaveProperty('disabled', true);
+  expect(screen.getByRole('option', { name: '100K（需要分色管线）' })).toHaveProperty(
+    'disabled',
+    true,
+  );
 });
