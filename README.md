@@ -1,5 +1,7 @@
 # Print Imposition Studio
 
+Current release candidate: `0.9.0-beta.1`.
+
 Print Imposition Studio is being built as a browser-only, local-first tool for
 laying out print products at exact physical sizes. The production target is a
 static Cloudflare Pages site: there is no application server, account system,

@@ -1,6 +1,7 @@
 import { releaseProxy, wrap, type Remote } from 'comlink';
 import type { ProjectDocument } from '@/domain/project';
 import { ProjectDocumentSchema } from '@/domain/project';
+import { APPLICATION_VERSION } from '../version';
 import { exportProjectPackage } from './project-package';
 import type {
   ProjectPackageExportResult,
@@ -97,7 +98,7 @@ export async function exportProjectPackageFile(
       project,
       resources: await collectWorkerResources(project, resources, options.signal),
       opfsOutputName,
-      applicationVersion: options.applicationVersion ?? '0.0.0',
+      applicationVersion: options.applicationVersion ?? APPLICATION_VERSION,
       createdAt: (options.now ?? new Date()).toISOString(),
       ...(cancellationBuffer !== undefined && { cancellationBuffer }),
     });

@@ -38,6 +38,7 @@ export const zhCN = {
   help: {
     title: '印前参考',
     subtitle: '当前浏览器工作流与交付边界',
+    version: (value: string) => `版本 ${value}`,
     close: '关闭帮助',
     workflow: '基本流程',
     workflowSteps: [

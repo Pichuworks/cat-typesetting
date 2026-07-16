@@ -2,6 +2,7 @@ import { sha256 } from 'hash-wasm';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { expect, test } from 'vitest';
 import { makeProject } from '../tests/builders';
+import { APPLICATION_VERSION } from '../version';
 import { deleteStudioDatabase, openStudioDatabase } from './database';
 import { installProjectPackage } from './package-repository';
 import { loadCurrentProject } from './project-repository';
@@ -97,6 +98,7 @@ test('streams every source resource without calling its arrayBuffer compatibilit
   expect(result.byteLength).toBe(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
   const reopened = await importProjectPackage(new Blob(chunks, { type: 'application/zip' }));
   expect(reopened.project).toEqual(input.project);
+  expect(reopened.manifest.applicationVersion).toBe(APPLICATION_VERSION);
 });
 
 test('cancels package streaming between source chunks without finalizing the ZIP', async () => {

@@ -1,5 +1,6 @@
 import { createSHA256 } from 'hash-wasm';
 import { strToU8, Zip, ZipDeflate } from 'fflate';
+import { APPLICATION_VERSION } from '../version';
 import type { ProjectDocument } from '@/domain/project';
 import { ProjectDocumentSchema } from '@/domain/project';
 import {
@@ -205,7 +206,7 @@ export async function writeProjectPackageStream(
     const manifest = ProjectPackageManifestSchema.parse({
       format: PROJECT_PACKAGE_FORMAT,
       version: PROJECT_PACKAGE_VERSION,
-      applicationVersion: options.applicationVersion ?? '0.0.0',
+      applicationVersion: options.applicationVersion ?? APPLICATION_VERSION,
       createdAt: createdAt.toISOString(),
       entries,
     });

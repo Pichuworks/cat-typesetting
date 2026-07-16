@@ -85,6 +85,7 @@ test('opens the print reference from the toolbar and closes it with Escape', asy
   const helpButton = screen.getByRole('button', { name: '帮助' });
   await user.click(helpButton);
   expect(screen.getByRole('dialog', { name: '印前参考' })).toBeTruthy();
+  expect(screen.getByText('版本 0.9.0-beta.1')).toBeTruthy();
   expect(screen.getByText(/16-bit RGB TIFF/)).toBeTruthy();
 
   await user.keyboard('{Escape}');

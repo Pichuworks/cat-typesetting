@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FileArchive, Keyboard, Palette, Route, X } from 'lucide-react';
 import { strings } from '@/app/i18n';
+import { APPLICATION_VERSION } from '../version';
 
 export interface HelpDialogProps {
   onClose: () => void;
@@ -41,6 +42,7 @@ export function HelpDialog({ onClose }: HelpDialogProps) {
           <div>
             <h2 id="help-dialog-title">{strings.help.title}</h2>
             <p>{strings.help.subtitle}</p>
+            <p>{strings.help.version(APPLICATION_VERSION)}</p>
           </div>
           <button ref={closeButton} type="button" aria-label={strings.help.close} onClick={onClose}>
             <X size={17} />

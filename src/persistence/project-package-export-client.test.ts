@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { makeProject } from '../tests/builders';
+import { APPLICATION_VERSION } from '../version';
 
 const mocks = vi.hoisted(() => ({
   releaseProxy: Symbol('releaseProxy'),
@@ -61,8 +62,11 @@ test('cooperatively cancels the package worker and removes its OPFS output', asy
   await vi.waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
   controller.abort();
   await expect(task).rejects.toMatchObject({ name: 'AbortError' });
-  const [workerJob] = mocks.write.mock.calls[0] as unknown as [{ opfsOutputName: string }];
+  const [workerJob] = mocks.write.mock.calls[0] as unknown as [
+    { opfsOutputName: string; applicationVersion: string },
+  ];
   const outputName = workerJob.opfsOutputName;
+  expect(workerJob.applicationVersion).toBe(APPLICATION_VERSION);
   expect(outputName).toMatch(/^print-imposition-package-[0-9a-f-]+\.zip$/i);
   expect(mocks.removeEntry).toHaveBeenCalledWith(outputName);
   expect(mocks.release).toHaveBeenCalledOnce();
