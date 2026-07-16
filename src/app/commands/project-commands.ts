@@ -11,7 +11,7 @@ import type {
   ProjectDocument,
 } from '@/domain/project';
 import { ProjectDocumentSchema } from '@/domain/project';
-import { getImpositionBoxMm } from '@/geometry/boxes';
+import { getImpositionBoxMm, getPaperBoxMm } from '@/geometry/boxes';
 import { alignRects, distributeRects, type AlignmentMode } from '@/editor/alignment';
 
 export interface FixedProductCreationSpec {
@@ -210,6 +210,61 @@ export const setProjectItemAspectRatioLocked = (
   ...project,
   items: project.items.map((item) => (item.id === itemId ? { ...item, aspectRatioLocked } : item)),
 });
+
+export const setProjectItemLocked = (
+  project: ProjectDocument,
+  itemId: string,
+  locked: boolean,
+): ProjectDocument => ({
+  ...project,
+  items: project.items.map((item) => (item.id === itemId ? { ...item, locked } : item)),
+});
+
+export interface DuplicateProjectItemsResult {
+  project: ProjectDocument;
+  duplicatedItemIds: string[];
+}
+
+/** Duplicate one unlocked selection while preserving its relative Paper-space geometry. */
+export const duplicateProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  createId: () => string = () => crypto.randomUUID(),
+): DuplicateProjectItemsResult => {
+  const ids = itemIdSet(itemIds);
+  const selected = project.items.filter((item) => ids.has(item.id));
+  if (selected.length === 0 || selected.some((item) => item.locked)) {
+    return { project, duplicatedItemIds: [] };
+  }
+  const paper = getPaperBoxMm(project.printProfile);
+  const left = Math.min(...selected.map((item) => item.trimBoxMm.x));
+  const top = Math.min(...selected.map((item) => item.trimBoxMm.y));
+  const right = Math.max(...selected.map((item) => item.trimBoxMm.x + item.trimBoxMm.width));
+  const bottom = Math.max(...selected.map((item) => item.trimBoxMm.y + item.trimBoxMm.height));
+  const offset = 5;
+  const dxMm = right + offset <= paper.width ? offset : left - offset >= 0 ? -offset : 0;
+  const dyMm = bottom + offset <= paper.height ? offset : top - offset >= 0 ? -offset : 0;
+  const duplicates = selected.map((item) => {
+    const id = `item-${createId()}`;
+    const trimBoxMm = moveRect(item.trimBoxMm, dxMm, dyMm);
+    return {
+      ...item,
+      id,
+      name: `${item.name} 副本`,
+      trimBoxMm,
+      ...(item.placement !== undefined && {
+        placement: {
+          ...item.placement,
+          frameMm: moveRect(item.placement.frameMm, dxMm, dyMm),
+        },
+      }),
+    };
+  });
+  return {
+    project: { ...project, items: [...project.items, ...duplicates] },
+    duplicatedItemIds: duplicates.map((item) => item.id),
+  };
+};
 
 export const addProjectItem = (project: ProjectDocument, item: ProductItem): ProjectDocument => ({
   ...project,

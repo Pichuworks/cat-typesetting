@@ -24,6 +24,7 @@ export interface EditorCanvasProps {
   onCommitResize: () => void;
   onCancelResize: () => void;
   onDelete: (itemIds: readonly string[]) => void;
+  onDuplicate: (itemIds: readonly string[]) => readonly string[];
   onUndo: () => void;
   onRedo: () => void;
 }
@@ -189,6 +190,12 @@ export function EditorCanvas(props: EditorCanvasProps) {
       event.preventDefault();
       if (event.shiftKey) props.onRedo();
       else props.onUndo();
+      return;
+    }
+    if (command && event.key.toLowerCase() === 'd' && props.selectedItemIds.length > 0) {
+      event.preventDefault();
+      const duplicated = props.onDuplicate(props.selectedItemIds);
+      if (duplicated.length > 0) props.onSelect(duplicated);
       return;
     }
     if (event.key === 'Escape') {

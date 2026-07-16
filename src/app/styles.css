@@ -976,8 +976,9 @@ select:focus-visible {
 
 .item-geometry-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   margin-top: 10px;
 }

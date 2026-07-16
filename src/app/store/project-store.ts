@@ -16,6 +16,7 @@ import {
   applyLayoutToProject,
   createFixedProjectProducts,
   deleteProjectItems,
+  duplicateProjectItems,
   distributeProjectItems,
   moveProjectItems,
   replaceCropMarks,
@@ -25,6 +26,7 @@ import {
   setProjectItemRect,
   rotateProjectItems,
   setProjectItemAspectRatioLocked,
+  setProjectItemLocked,
   updateItemBleed,
   updateImageCrop,
   updateImagePlacementControls,
@@ -62,6 +64,8 @@ export interface ProjectStoreState {
   setItemRect(itemId: string, rect: { x: number; y: number; width: number; height: number }): void;
   rotateItems(itemIds: readonly string[]): void;
   setItemAspectRatioLocked(itemId: string, locked: boolean): void;
+  setItemLocked(itemId: string, locked: boolean): void;
+  duplicateItems(itemIds: readonly string[]): string[];
   addItem(item: ProductItem): void;
   addAsset(asset: AssetRecord, profile?: IccProfileResource): void;
   createFixedProducts(spec: FixedProductCreationSpec): void;
@@ -165,6 +169,17 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('aspect-ratio-lock', (project) =>
           setProjectItemAspectRatioLocked(project, itemId, locked),
         ),
+      setItemLocked: (itemId, locked) =>
+        apply('item-lock', (project) => setProjectItemLocked(project, itemId, locked)),
+      duplicateItems: (itemIds) => {
+        let duplicatedItemIds: string[] = [];
+        apply('duplicate-items', (project) => {
+          const result = duplicateProjectItems(project, itemIds);
+          duplicatedItemIds = result.duplicatedItemIds;
+          return result.project;
+        });
+        return duplicatedItemIds;
+      },
       addItem: (item) => apply('add-item', (project) => addProjectItem(project, item)),
       addAsset: (asset, profile) =>
         apply('add-asset', (project) => addProjectAsset(project, asset, profile)),

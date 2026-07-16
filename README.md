@@ -84,6 +84,11 @@ Dragging on empty paper now draws a Paper-space marquee and selects every
 intersecting Trim Box. Shift preserves the existing selection and appends
 matches; Escape or pointer cancellation restores the selection captured at
 gesture start. Workspace selection remains outside project history.
+Selected products can be duplicated from the properties panel or with
+Ctrl/Cmd+D. One duplicate command offsets the complete unlocked selection by
+5 mm without changing its internal arrangement, image frames move with their
+Trim Boxes, and the new copies become the active selection. Product geometry
+locking is editable and undoable from the same panel.
 The fixed-size workflow now creates an exact quantity of products with an
 explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
 engine against real project item IDs. It keeps geometric and crop-processing
@@ -121,9 +126,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-Double-click content editing, snapping, duplication/locking commands,
-maximum-quantity and mixed-size workflow UI, and OPFS streaming targets remain
-in development and must not be treated as implemented yet.
+Double-click content editing, snapping, maximum-quantity and mixed-size
+workflow UI, and OPFS streaming targets remain in development and must not be
+treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,

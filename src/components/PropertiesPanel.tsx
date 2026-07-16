@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Cpu, Info, RotateCw, X } from 'lucide-react';
+import { ChevronDown, Copy, Cpu, Info, RotateCw, X } from 'lucide-react';
 import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
@@ -20,6 +20,8 @@ export interface PropertiesPanelProps {
   selectedItem?: ProductItem;
   onChangeItemRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
   onChangeItemAspectRatioLocked: (itemId: string, locked: boolean) => void;
+  onChangeItemLocked: (itemId: string, locked: boolean) => void;
+  onDuplicateItem: (itemId: string) => void;
   onRotateItem: (itemId: string) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
@@ -35,6 +37,8 @@ export function PropertiesPanel({
   selectedItem,
   onChangeItemRect,
   onChangeItemAspectRatioLocked,
+  onChangeItemLocked,
+  onDuplicateItem,
   onRotateItem,
   onChangeImagePlacement,
   onChangeImageCrop,
@@ -106,6 +110,8 @@ export function PropertiesPanel({
               item={selectedItem}
               onChangeRect={onChangeItemRect}
               onChangeAspectRatioLocked={onChangeItemAspectRatioLocked}
+              onChangeLocked={onChangeItemLocked}
+              onDuplicate={onDuplicateItem}
               onRotate={onRotateItem}
               onChangeImagePlacement={onChangeImagePlacement}
               onChangeImageCrop={onChangeImageCrop}
@@ -202,6 +208,8 @@ function ItemProperties({
   item,
   onChangeRect,
   onChangeAspectRatioLocked,
+  onChangeLocked,
+  onDuplicate,
   onRotate,
   onChangeImagePlacement,
   onChangeImageCrop,
@@ -212,6 +220,8 @@ function ItemProperties({
   item: ProductItem;
   onChangeRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
   onChangeAspectRatioLocked: (itemId: string, locked: boolean) => void;
+  onChangeLocked: (itemId: string, locked: boolean) => void;
+  onDuplicate: (itemId: string) => void;
   onRotate: (itemId: string) => void;
   onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
   onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
@@ -270,6 +280,7 @@ function ItemProperties({
                   key={`${item.id}-${field}-${item.trimBoxMm[field]}`}
                   aria-label={label}
                   type="number"
+                  disabled={item.locked}
                   step="0.1"
                   defaultValue={item.trimBoxMm[field]}
                   onBlur={(event) => {
@@ -293,6 +304,24 @@ function ItemProperties({
             />
             {strings.properties.aspectRatioLocked}
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={item.locked}
+              onChange={(event) => onChangeLocked(item.id, event.currentTarget.checked)}
+            />
+            {strings.properties.locked}
+          </label>
+          <button
+            type="button"
+            disabled={item.locked}
+            aria-label={strings.properties.duplicateProduct}
+            title={strings.properties.duplicateProduct}
+            onClick={() => onDuplicate(item.id)}
+          >
+            <Copy size={14} />
+            {strings.properties.duplicateProduct}
+          </button>
           <button
             type="button"
             disabled={item.locked}
@@ -304,7 +333,6 @@ function ItemProperties({
             {strings.properties.rotateProduct}
           </button>
         </div>
-        <DataField label={strings.properties.locked} value={item.locked ? '是' : '否'} />
       </section>
       {placement !== undefined && (
         <>

@@ -123,6 +123,13 @@ matches to the captured workspace selection. It never mutates the validated
 document or opens a project history transaction, and cancellation restores the
 selection captured at pointer down.
 
+Duplication is a validated project command, not an editor-side object clone.
+It derives one Paper-space offset for the complete selected group, copies Trim
+and image-frame geometry together, generates fresh item IDs, and records one
+history entry. Product locking is a separate undoable document command;
+workspace selection of locked items remains allowed for inspection and
+unlocking.
+
 ## Rendering boundary
 
 There is one professional rendering path:

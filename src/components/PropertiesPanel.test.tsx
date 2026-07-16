@@ -9,6 +9,8 @@ const renderPanel = (project = makeProject()) => {
   const onChangeImageCrop = vi.fn();
   const onChangeItemRect = vi.fn();
   const onChangeItemAspectRatioLocked = vi.fn();
+  const onChangeItemLocked = vi.fn();
+  const onDuplicateItem = vi.fn();
   const onRotateItem = vi.fn();
   const onBeginImageEdit = vi.fn();
   const onCommitImageEdit = vi.fn();
@@ -20,6 +22,8 @@ const renderPanel = (project = makeProject()) => {
       selectedItem={project.items[0]!}
       onChangeItemRect={onChangeItemRect}
       onChangeItemAspectRatioLocked={onChangeItemAspectRatioLocked}
+      onChangeItemLocked={onChangeItemLocked}
+      onDuplicateItem={onDuplicateItem}
       onRotateItem={onRotateItem}
       onChangeImagePlacement={onChangeImagePlacement}
       onChangeImageCrop={onChangeImageCrop}
@@ -33,6 +37,8 @@ const renderPanel = (project = makeProject()) => {
     onChangeImageCrop,
     onChangeItemRect,
     onChangeItemAspectRatioLocked,
+    onChangeItemLocked,
+    onDuplicateItem,
     onRotateItem,
     onBeginImageEdit,
     onCommitImageEdit,
@@ -59,6 +65,19 @@ test('locks product aspect ratio during numeric resize and exposes product rotat
   expect(callbacks.onChangeItemAspectRatioLocked).toHaveBeenCalledWith(item.id, false);
   await user.click(screen.getByRole('button', { name: '成品旋转 90°' }));
   expect(callbacks.onRotateItem).toHaveBeenCalledWith(item.id);
+});
+
+test('duplicates and locks the selected product from geometry controls', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  const item = project.items[0]!;
+  const callbacks = renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  await user.click(screen.getByRole('button', { name: '复制成品' }));
+  expect(callbacks.onDuplicateItem).toHaveBeenCalledWith(item.id);
+  await user.click(screen.getByRole('checkbox', { name: '锁定成品' }));
+  expect(callbacks.onChangeItemLocked).toHaveBeenCalledWith(item.id, true);
 });
 
 test('edits image fit and bleed independently from product geometry', async () => {

@@ -15,6 +15,7 @@ const callbacks = () => ({
   onCommitResize: vi.fn(),
   onCancelResize: vi.fn(),
   onDelete: vi.fn(),
+  onDuplicate: vi.fn<(itemIds: readonly string[]) => readonly string[]>(() => []),
   onUndo: vi.fn(),
   onRedo: vi.fn(),
 });
@@ -44,6 +45,15 @@ test('nudges selected products in physical keyboard steps', () => {
   fireEvent.keyDown(canvas, { key: 'ArrowDown', shiftKey: true });
   expect(handlers.onMove).toHaveBeenNthCalledWith(1, [project.items[0]!.id], 0.1, 0);
   expect(handlers.onMove).toHaveBeenNthCalledWith(2, [project.items[0]!.id], 0, 1);
+});
+
+test('duplicates selected products with the platform command and selects the copies', () => {
+  const { project, handlers } = renderCanvas();
+  handlers.onDuplicate.mockReturnValue(['copy-1']);
+  const canvas = screen.getByRole('application', { name: '拼版画布' });
+  fireEvent.keyDown(canvas, { key: 'd', ctrlKey: true });
+  expect(handlers.onDuplicate).toHaveBeenCalledWith([project.items[0]!.id]);
+  expect(handlers.onSelect).toHaveBeenCalledWith(['copy-1']);
 });
 
 test('coalesces pointer movement between one begin and commit callback', () => {

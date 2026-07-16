@@ -218,3 +218,17 @@ test('locked products reject geometry, rotation, and deletion commands', () => {
   expect(store.getState().project).toEqual(initial);
   expect(store.getState().history.past).toHaveLength(0);
 });
+
+test('duplicates products and edits their lock state as independent undoable commands', () => {
+  const store = createProjectStore(makeProject());
+  const duplicated = store.getState().duplicateItems(['item-1']);
+  expect(duplicated).toHaveLength(1);
+  expect(store.getState().project.items).toHaveLength(2);
+  store.getState().setItemLocked(duplicated[0]!, true);
+  expect(store.getState().project.items[1]!.locked).toBe(true);
+  expect(store.getState().history.past).toHaveLength(2);
+  store.getState().undo();
+  expect(store.getState().project.items[1]!.locked).toBe(false);
+  store.getState().undo();
+  expect(store.getState().project.items).toHaveLength(1);
+});

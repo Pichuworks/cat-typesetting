@@ -137,6 +137,11 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onChangeItemAspectRatioLocked={(itemId, locked) =>
             projectState.setItemAspectRatioLocked(itemId, locked)
           }
+          onChangeItemLocked={(itemId, locked) => projectState.setItemLocked(itemId, locked)}
+          onDuplicateItem={(itemId) => {
+            const duplicated = projectState.duplicateItems([itemId]);
+            if (duplicated.length > 0) workspaceState.selectItems(duplicated);
+          }}
           onRotateItem={(itemId) => projectState.rotateItems([itemId])}
           onChangeImagePlacement={(itemId, patch) =>
             projectState.setImagePlacementControls(itemId, patch)
@@ -295,6 +300,7 @@ function CanvasRegion({
             onCommitResize={() => projectState.commitTransaction()}
             onCancelResize={() => projectState.cancelTransaction()}
             onDelete={(ids) => projectState.deleteItems(ids)}
+            onDuplicate={(ids) => projectState.duplicateItems(ids)}
             onUndo={() => projectState.undo()}
             onRedo={() => projectState.redo()}
           />
