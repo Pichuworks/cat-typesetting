@@ -34,13 +34,13 @@ describe('ProjectDocumentSchema', () => {
   });
 
   test('adds an empty guide collection when opening a legacy version-one project', () => {
-    const legacy = { ...makeProject() };
+    const legacy = { ...makeProject(), schemaVersion: 1 as const };
     delete (legacy as Partial<typeof legacy>).guidesMm;
     expect(ProjectDocumentSchema.parse(legacy).guidesMm).toEqual([]);
   });
 
   test('adds default PPI thresholds when opening an older version-one project', () => {
-    const legacy = { ...makeProject() };
+    const legacy = { ...makeProject(), schemaVersion: 1 as const };
     delete (legacy as Partial<typeof legacy>).ppiThresholds;
     expect(ProjectDocumentSchema.parse(legacy).ppiThresholds).toEqual({
       high: 600,
@@ -74,10 +74,31 @@ describe('ProjectDocumentSchema', () => {
     }
   });
 
-  test.each([0, 2])('rejects unsupported schema version %s', (schemaVersion) => {
+  test.each([0, 3])('rejects unsupported schema version %s', (schemaVersion) => {
     expect(ProjectDocumentSchema.safeParse({ ...makeProject(), schemaVersion }).success).toBe(
       false,
     );
+  });
+
+  test('migrates a version-one quality box into Printable and emits version two', () => {
+    const legacy = structuredClone(makeProject()) as unknown as Record<string, unknown>;
+    legacy.schemaVersion = 1;
+    const printProfile = legacy.printProfile as Record<string, unknown>;
+    printProfile.qualityInsetsFeedRelativeMm = {
+      leading: 2,
+      trailing: 4,
+      crossLeft: 1,
+      crossRight: 6,
+    };
+
+    const migrated = ProjectDocumentSchema.parse(legacy);
+    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.printProfile.qualityInsetsFeedRelativeMm).toEqual({
+      leading: 3,
+      trailing: 4,
+      crossLeft: 3,
+      crossRight: 6,
+    });
   });
 
   test.each([
@@ -418,6 +439,7 @@ describe('ProjectDocumentSchema', () => {
 
   test('defaults legacy image placements to bleed fill mode', () => {
     const legacy: unknown = JSON.parse(JSON.stringify(makeProject()));
+    (legacy as { schemaVersion: number }).schemaVersion = 1;
     const placement = (legacy as { items: Array<{ placement?: Record<string, unknown> }> }).items[0]
       ?.placement;
     expect(placement).toBeDefined();
@@ -470,6 +492,24 @@ describe('print profile feasibility', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(field);
+    }
+  });
+
+  test('requires every quality-warning inset to contain the corresponding hard inset', () => {
+    const profile = makeP708Profile();
+    profile.qualityInsetsFeedRelativeMm = {
+      leading: 2,
+      trailing: 4,
+      crossLeft: 5,
+      crossRight: 6,
+    };
+    const result = PrintConditionProfileSchema.safeParse(profile);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'qualityInsetsFeedRelativeMm.leading',
+      );
     }
   });
 

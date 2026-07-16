@@ -497,10 +497,17 @@ export function PrintProfileDialog({
             values={draft.hardInsetsFeedRelativeMm}
             labels={feedInsetLabels()}
             onChange={(key, value) =>
-              update((profile) => ({
-                ...profile,
-                hardInsetsFeedRelativeMm: { ...profile.hardInsetsFeedRelativeMm, [key]: value },
-              }))
+              update((profile) => {
+                const qualityInsets = profile.qualityInsetsFeedRelativeMm;
+                return {
+                  ...profile,
+                  hardInsetsFeedRelativeMm: { ...profile.hardInsetsFeedRelativeMm, [key]: value },
+                  qualityInsetsFeedRelativeMm:
+                    qualityInsets === undefined
+                      ? undefined
+                      : { ...qualityInsets, [key]: Math.max(qualityInsets[key], value) },
+                };
+              })
             }
           />
 

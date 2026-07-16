@@ -170,9 +170,47 @@ const addDuplicateIssues = (
   });
 };
 
-export const ProjectDocumentSchema = z
+const projectFeedInsetKeys = ['leading', 'trailing', 'crossLeft', 'crossRight'] as const;
+
+const migrateVersionOneProject = (input: unknown): unknown => {
+  if (typeof input !== 'object' || input === null) return input;
+  const project = input as Record<string, unknown>;
+  if (project.schemaVersion !== 1) return input;
+  const profileValue = project.printProfile;
+  if (typeof profileValue !== 'object' || profileValue === null) {
+    return { ...project, schemaVersion: 2 };
+  }
+  const profile = profileValue as Record<string, unknown>;
+  const hardValue = profile.hardInsetsFeedRelativeMm;
+  const qualityValue = profile.qualityInsetsFeedRelativeMm;
+  if (
+    typeof hardValue !== 'object' ||
+    hardValue === null ||
+    typeof qualityValue !== 'object' ||
+    qualityValue === null
+  ) {
+    return { ...project, schemaVersion: 2 };
+  }
+  const hard = hardValue as Record<string, unknown>;
+  const quality = qualityValue as Record<string, unknown>;
+  const migratedQuality = { ...quality };
+  for (const key of projectFeedInsetKeys) {
+    const hardInset = hard[key];
+    const qualityInset = quality[key];
+    if (typeof hardInset === 'number' && typeof qualityInset === 'number') {
+      migratedQuality[key] = Math.max(hardInset, qualityInset);
+    }
+  }
+  return {
+    ...project,
+    schemaVersion: 2,
+    printProfile: { ...profile, qualityInsetsFeedRelativeMm: migratedQuality },
+  };
+};
+
+const ProjectDocumentV2Schema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(2),
     id: IdSchema,
     name: NameSchema,
     printProfile: PrintConditionProfileSchema,
@@ -395,5 +433,10 @@ export const ProjectDocumentSchema = z
       }
     });
   });
+
+export const ProjectDocumentSchema = z.preprocess(
+  migrateVersionOneProject,
+  ProjectDocumentV2Schema,
+);
 
 export type ProjectDocument = z.infer<typeof ProjectDocumentSchema>;

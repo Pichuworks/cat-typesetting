@@ -343,6 +343,10 @@ The optional printer quality box is a warning boundary rather than a clipping
 or scaling boundary. RenderPlan compares calibrated Bleed Boxes against it,
 emits `RENDER_CONTENT_IN_QUALITY_WARNING_AREA`, and exposes affected item IDs in
 preflight without changing `processingFit`.
+Project schema version 2 requires each quality inset to be at least its matching
+feed-relative hard inset. Version-one projects are migrated by raising only the
+affected quality insets, preserving Paper, Printable, Trim, and placement
+geometry while guaranteeing that Quality Box remains inside Printable Box.
 
 Crop-mark feasibility has three stages. The crop-mark module resolves document-
 space collisions and policies first. RenderPlan then calibrates accepted

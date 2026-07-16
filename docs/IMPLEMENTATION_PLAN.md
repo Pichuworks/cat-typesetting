@@ -132,6 +132,8 @@ marks, followed by the existing calibrated Printable and pixel checks.
 Quality-warning margins now produce non-blocking calibrated Bleed diagnostics
 and an export-summary count. The SVG and RenderPlan crop-mark sets share the
 same Imposition boundary.
+Project schema version 2 constrains Quality Box to Printable Box and migrates
+version-one quality insets without changing product geometry.
 Selected-product properties now provide linked or asymmetric four-side Bleed
 and Safe millimetre editors. Each accepted blur creates one validated history
 entry; Safe input is bounded by opposing Trim dimensions, locked products are

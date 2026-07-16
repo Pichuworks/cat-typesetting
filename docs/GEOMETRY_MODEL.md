@@ -58,6 +58,8 @@ Paper Box
 - Quality Box is the profile's feed-relative reliable-output region. Calibrated
   Bleed outside it produces a warning but remains printable when all hard
   boundaries still pass.
+  Each quality-warning inset must be at least its corresponding hard inset, so
+  Quality Box is always contained by Printable Box.
 - Trim Box is the final physical product size.
 - Bleed Box expands Trim by its per-side bleed values.
 - Safe Box contracts Trim by its per-side content safety values.

@@ -75,6 +75,8 @@ export type OutputRecipe = z.infer<typeof OutputRecipeSchema>;
 export type PrintOrientation = 'portrait' | 'landscape';
 export type FeedEdge = 'short' | 'long';
 
+const feedInsetKeys = ['leading', 'trailing', 'crossLeft', 'crossRight'] as const;
+
 const leavesPositiveArea = (dimensions: { widthMm: number; heightMm: number }, insets: InsetsMm) =>
   dimensions.widthMm - insets.left - insets.right > 0 &&
   dimensions.heightMm - insets.top - insets.bottom > 0;
@@ -127,6 +129,18 @@ export const PrintConditionProfileSchema = z
       profile.orientation,
       feedEdge,
     );
+    const qualityInsets = profile.qualityInsetsFeedRelativeMm;
+    if (qualityInsets !== undefined) {
+      for (const key of feedInsetKeys) {
+        if (qualityInsets[key] < profile.hardInsetsFeedRelativeMm[key]) {
+          context.addIssue({
+            code: 'custom',
+            message: 'Quality warning insets must not be smaller than hard insets',
+            path: ['qualityInsetsFeedRelativeMm', key],
+          });
+        }
+      }
+    }
     const userSafety = profile.userSafetyInsetsMm;
     if (
       dimensions.widthMm -

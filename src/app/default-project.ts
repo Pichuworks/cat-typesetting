@@ -9,7 +9,7 @@ export const createDefaultProject = (
   name: string = strings.newProject.defaultName,
 ): ProjectDocument =>
   ProjectDocumentSchema.parse({
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: crypto.randomUUID(),
     name,
     printProfile: getFactoryPrintProfile('epson-p708-a4-example'),

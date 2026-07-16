@@ -47,6 +47,11 @@ test('promotes an edited factory profile to a user profile without silently chan
   expect(
     within(screen.getByRole('region', { name: '换算 Printable Box' })).getByText(/204 × 290 mm/),
   ).toBeTruthy();
+  const qualityInsets = screen.getByRole('group', { name: '质量警告边距（进纸相对）' });
+  expect(within(qualityInsets).getByRole('spinbutton', { name: '前端 Leading' })).toHaveProperty(
+    'value',
+    '4',
+  );
 
   await user.click(screen.getByRole('button', { name: '应用到项目' }));
   expect(apply).toHaveBeenCalledTimes(1);
@@ -64,6 +69,21 @@ test('reports invalid printable geometry and does not apply it', async () => {
 
   await user.clear(leading);
   await user.type(leading, '300');
+  await user.tab();
+  await user.click(screen.getByRole('button', { name: '应用到项目' }));
+
+  expect(screen.getByRole('alert').textContent).toContain('配置无法应用');
+  expect(apply).not.toHaveBeenCalled();
+});
+
+test('rejects a quality warning inset smaller than the corresponding hard inset', async () => {
+  const user = userEvent.setup();
+  const apply = renderDialog();
+  const qualityInsets = screen.getByRole('group', { name: '质量警告边距（进纸相对）' });
+  const leading = within(qualityInsets).getByRole('spinbutton', { name: '前端 Leading' });
+
+  await user.clear(leading);
+  await user.type(leading, '2');
   await user.tab();
   await user.click(screen.getByRole('button', { name: '应用到项目' }));
 

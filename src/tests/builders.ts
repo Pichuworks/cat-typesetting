@@ -96,7 +96,7 @@ export const defaultColorManagement = (): ColorManagementSpec => ({
 });
 
 export const makeProject = (): ProjectDocument => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'project-1',
   name: 'Postcard layout',
   printProfile: makeP708Profile(),
