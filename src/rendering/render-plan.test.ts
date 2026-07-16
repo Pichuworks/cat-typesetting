@@ -32,6 +32,7 @@ test('builds one immutable P708 printable-area plan with independent pixel bound
   expect(plan.memory.risk).toBe('normal');
   expect(plan.preflight).toEqual({
     lowPpiImageIds: [],
+    qualityWarningItemIds: [],
     outsideImpositionItemIds: [],
     outsidePrintableItemIds: [],
     unfilledBleedItemIds: [],
@@ -39,6 +40,30 @@ test('builds one immutable P708 printable-area plan with independent pixel bound
   expect(plan.images[0]?.effectivePpi.x).toBeCloseTo(575.0943396, 6);
   expect(Object.isFrozen(plan)).toBe(true);
   expect(Object.isFrozen(plan.images[0])).toBe(true);
+});
+
+test('warns without blocking when calibrated Bleed enters the quality warning area', () => {
+  const project = makeProject();
+  project.cropMarks.enabled = false;
+  project.printProfile.qualityInsetsFeedRelativeMm = {
+    leading: 10,
+    trailing: 10,
+    crossLeft: 10,
+    crossRight: 10,
+  };
+
+  const plan = buildRenderPlan(project);
+  expect(plan.preflight.qualityWarningItemIds).toEqual(['item-1']);
+  expect(plan.preflight.outsideImpositionItemIds).toEqual([]);
+  expect(plan.preflight.outsidePrintableItemIds).toEqual([]);
+  expect(plan.processingFit).toBe(true);
+  expect(plan.diagnostics).toContainEqual(
+    expect.objectContaining({
+      severity: 'warning',
+      code: 'RENDER_CONTENT_IN_QUALITY_WARNING_AREA',
+      relatedItemIds: ['item-1'],
+    }),
+  );
 });
 
 test('rejects Bleed outside Imposition even when it remains inside Printable', () => {

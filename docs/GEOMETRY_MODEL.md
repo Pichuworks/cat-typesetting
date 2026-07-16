@@ -55,6 +55,9 @@ Paper Box
 - Paper Box is the physical sheet.
 - Printable Box is Paper Box inset by page-relative printer hard margins.
 - Imposition Box is Printable Box inset by the user's imposition safety values.
+- Quality Box is the profile's feed-relative reliable-output region. Calibrated
+  Bleed outside it produces a warning but remains printable when all hard
+  boundaries still pass.
 - Trim Box is the final physical product size.
 - Bleed Box expands Trim by its per-side bleed values.
 - Safe Box contracts Trim by its per-side content safety values.
@@ -237,6 +240,9 @@ RenderPlan enforces the same distinction for manual documents. An Item Bleed
 Box outside Imposition produces `RENDER_CONTENT_OUTSIDE_IMPOSITION`; calibration
 is then checked separately against Printable. The persistent status bar derives
 both facts from the same pure preflight instead of displaying a fixed success.
+The SVG preview and RenderPlan both generate initial crop marks against the same
+Imposition boundary, preventing the editor from showing strokes that export
+would later remove.
 
 When crop-mark space reservation is `automatic`, automatic layout algorithms
 solve inside the intersection of the Imposition Box and the Printable Box inset

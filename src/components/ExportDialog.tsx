@@ -362,6 +362,11 @@ export function ExportDialog({
                   warning={plan.preflight.lowPpiImageIds.length > 0}
                 />
                 <Summary
+                  label={strings.export.qualityWarnings}
+                  value={strings.export.itemCount(plan.preflight.qualityWarningItemIds.length)}
+                  warning={plan.preflight.qualityWarningItemIds.length > 0}
+                />
+                <Summary
                   label={strings.export.outsideImposition}
                   value={strings.export.itemCount(plan.preflight.outsideImpositionItemIds.length)}
                   warning={plan.preflight.outsideImpositionItemIds.length > 0}

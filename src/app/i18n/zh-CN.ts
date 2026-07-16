@@ -379,6 +379,7 @@ export const zhCN = {
     memoryWarning: '接近浏览器内存上限',
     memoryBlocked: '超过保守浏览器预算',
     lowPpi: '低有效 PPI 图片',
+    qualityWarnings: '进入质量警告区',
     outsideImposition: '超出 Imposition Box',
     outsidePrintable: '超出 Printable Box',
     unfilledBleed: '未填满出血',

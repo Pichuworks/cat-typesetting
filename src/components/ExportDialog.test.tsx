@@ -37,6 +37,7 @@ test('shows deterministic physical, pixel, PPI and memory preflight facts', () =
   expect(screen.getByRole('dialog', { name: '导出拼版文件' })).toBeTruthy();
   expect(screen.getByText('4819 × 6874 px')).toBeTruthy();
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('0 项');
+  expect(screen.getByText('进入质量警告区').parentElement?.textContent).toContain('0 项');
   expect(screen.getByText('预计峰值内存').parentElement?.textContent).toContain('预算内');
   expect(screen.getByText('编码器').parentElement?.textContent).toContain(
     'JPEG · 当前浏览器不支持',
@@ -114,6 +115,7 @@ test('reports low-PPI and Printable Box preflight failures without hiding export
   renderDialog(project);
 
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('1 项');
+  expect(screen.getByText('进入质量警告区').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('超出 Imposition Box').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('超出 Printable Box').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('1 项');

@@ -335,6 +335,11 @@ after that check, and calibrated content/marks are independently checked against
 Printable Box. This keeps user safety margins authoritative without mistaking
 calibration correction for a document edit.
 
+The optional printer quality box is a warning boundary rather than a clipping
+or scaling boundary. RenderPlan compares calibrated Bleed Boxes against it,
+emits `RENDER_CONTENT_IN_QUALITY_WARNING_AREA`, and exposes affected item IDs in
+preflight without changing `processingFit`.
+
 Crop-mark feasibility has three stages. The crop-mark module resolves document-
 space collisions and policies first. RenderPlan then calibrates accepted
 segments and Trim rectangles together, repeats Printable/Trim feasibility, and

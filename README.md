@@ -105,6 +105,9 @@ Manual documents and exports now consume that boundary too: complete Bleed
 Boxes and initial crop marks outside Imposition fail preflight even when they
 remain inside Printable. The bottom status reports live geometric and processing
 fit rather than a fixed success label.
+The configured quality-warning margins also enter export preflight. Calibrated
+Bleed inside Printable but outside the quality box is counted and diagnosed as
+a warning without silently moving, scaling, or blocking the job.
 The calibration section now generates a lazy-loaded, full-sheet vector PDF
 from the current validated paper and Printable Box. It deliberately omits the
 existing offset/scale correction, keeps every mark inside Printable Box, and

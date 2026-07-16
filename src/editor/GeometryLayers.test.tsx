@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { createDefaultProject } from '@/app/default-project';
 import { makeProject } from '../tests/builders';
+import { buildRenderPlan } from '@/rendering';
 import { GeometryLayers } from './GeometryLayers';
 
 test('renders physical boxes and independent shared crop-mark geometry', () => {
@@ -33,6 +34,37 @@ test('renders physical boxes and independent shared crop-mark geometry', () => {
   expect(container.querySelectorAll('.safe-box')).toHaveLength(1);
   expect(screen.getByTestId('crop-marks').querySelectorAll('line').length).toBeGreaterThan(0);
   expect(container.querySelector('.crop-mark')?.getAttribute('stroke-linecap')).toBe('butt');
+});
+
+test('previews the same Imposition-bounded crop-mark set consumed by RenderPlan', () => {
+  const project = createDefaultProject();
+  project.impositionInsetsMm = { top: 17, right: 17, bottom: 17, left: 17 };
+  project.items[0]!.trimBoxMm = { x: 21, y: 30, width: 100, height: 148 };
+  const plan = buildRenderPlan(project);
+  const { container } = render(
+    <svg>
+      <GeometryLayers
+        project={project}
+        layers={{
+          printable: true,
+          quality: true,
+          imposition: true,
+          trim: true,
+          bleed: true,
+          safe: true,
+          marks: true,
+          guides: true,
+        }}
+        selectedItemIds={[]}
+        imageEditItemId={undefined}
+      />
+    </svg>,
+  );
+
+  expect(container.querySelectorAll('.crop-mark')).toHaveLength(plan.cropMarks.length);
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARK_OUTSIDE_IMPOSITION_BOX',
+  );
 });
 
 test('clips a fill-mode runtime preview to its bleed box without persisting the URL', () => {

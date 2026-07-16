@@ -433,3 +433,16 @@ test('edits crop-mark geometry and exposes only unsupported colours as disabled'
     true,
   );
 });
+
+test('reports crop-mark feasibility against the same Imposition Box used for export', () => {
+  const project = makeProject();
+  project.impositionInsetsMm = { top: 17, right: 17, bottom: 17, left: 17 };
+  project.items[0]!.trimBoxMm = { x: 21, y: 30, width: 100, height: 148 };
+
+  renderPanel(project);
+
+  const status = screen.getByRole('status');
+  expect(status.getAttribute('data-fit')).toBe('false');
+  expect(status.textContent).toContain('加工条件不足');
+  expect(screen.getByText(/裁切标记超出 Imposition Box/)).toBeTruthy();
+});

@@ -9,6 +9,7 @@ import {
   getItemsOutsideImpositionIds,
   getPaperBoxMm,
   getPrintableBoxMm,
+  getQualityBoxMm,
 } from '@/geometry/boxes';
 import { calculateEffectivePpi, classifyEffectivePpi } from '@/geometry/effective-ppi';
 import { resolveProductImagePlacement } from '@/geometry/image-placement';
@@ -67,6 +68,7 @@ export interface RenderMemoryEstimate {
 /** Preflight facts displayed before the renderer allocates browser memory. */
 export interface RenderPreflight {
   readonly lowPpiImageIds: readonly string[];
+  readonly qualityWarningItemIds: readonly string[];
   readonly outsideImpositionItemIds: readonly string[];
   readonly outsidePrintableItemIds: readonly string[];
   readonly unfilledBleedItemIds: readonly string[];
@@ -347,6 +349,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   });
 
   const printable = getPrintableBoxMm(project.printProfile);
+  const quality = getQualityBoxMm(project.printProfile);
   const imposition = getImpositionBoxMm(project);
   const outsideImpositionItemIds = getItemsOutsideImpositionIds(project);
   const outsidePrintableItemIds = project.items
@@ -359,6 +362,19 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       return !containsRect(printable, calibratedBleed);
     })
     .map((item) => item.id);
+  const qualityWarningItemIds =
+    quality === undefined
+      ? []
+      : project.items
+          .filter((item) => {
+            const calibratedBleed = calibratedRect(
+              outsetRect(item.trimBoxMm, item.bleedInsetsMm),
+              outputMm,
+              project.printProfile.calibration,
+            );
+            return !containsRect(quality, calibratedBleed);
+          })
+          .map((item) => item.id);
   const cropResult = generateCropMarks(
     project.items.map((item) => ({
       id: item.id,
@@ -486,6 +502,16 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
           },
         ]
       : []),
+    ...(qualityWarningItemIds.length > 0
+      ? [
+          {
+            severity: 'warning' as const,
+            code: 'RENDER_CONTENT_IN_QUALITY_WARNING_AREA',
+            message: `${qualityWarningItemIds.length} 个成品的校准后 Bleed Box 进入打印质量警告区域。`,
+            relatedItemIds: qualityWarningItemIds,
+          },
+        ]
+      : []),
     ...(migratedWorkingSpace
       ? [
           {
@@ -578,6 +604,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
     diagnostics,
     preflight: {
       lowPpiImageIds,
+      qualityWarningItemIds,
       outsideImpositionItemIds,
       outsidePrintableItemIds,
       unfilledBleedItemIds,

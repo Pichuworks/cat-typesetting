@@ -128,6 +128,9 @@ properties plus export pixel/memory status are live rather than static.
 The status bar now derives geometric and processing fit from shared preflight.
 RenderPlan enforces Imposition containment for manual Bleed and initial crop
 marks, followed by the existing calibrated Printable and pixel checks.
+Quality-warning margins now produce non-blocking calibrated Bleed diagnostics
+and an export-summary count. The SVG and RenderPlan crop-mark sets share the
+same Imposition boundary.
 Selected-product properties now provide linked or asymmetric four-side Bleed
 and Safe millimetre editors. Each accepted blur creates one validated history
 entry; Safe input is bounded by opposing Trim dimensions, locked products are

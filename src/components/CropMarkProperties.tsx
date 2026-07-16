@@ -3,7 +3,7 @@ import { strings } from '@/app/i18n';
 import { generateCropMarks } from '@/crop-marks';
 import { CropMarkSpecSchema, type CropMarkSpec } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
-import { getPrintableBoxMm } from '@/geometry/boxes';
+import { getImpositionBoxMm } from '@/geometry/boxes';
 
 export interface CropMarkPropertiesProps {
   project: ProjectDocument;
@@ -26,8 +26,9 @@ export function CropMarkProperties({ project, onChange }: CropMarkPropertiesProp
       trimBoxMm: item.trimBoxMm,
       bleedInsetsMm: item.bleedInsetsMm,
     })),
-    getPrintableBoxMm(project.printProfile),
+    getImpositionBoxMm(project),
     spec,
+    'imposition',
   );
   const update = <Key extends keyof CropMarkSpec>(key: Key, value: CropMarkSpec[Key]) => {
     const parsed = CropMarkSpecSchema.safeParse({ ...spec, [key]: value });

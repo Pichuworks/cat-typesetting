@@ -104,8 +104,9 @@ export function GeometryLayers({
       trimBoxMm: item.trimBoxMm,
       bleedInsetsMm: item.bleedInsetsMm,
     })),
-    printable,
+    imposition,
     project.cropMarks,
+    'imposition',
   );
 
   return (
