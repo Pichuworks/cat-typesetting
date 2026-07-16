@@ -294,6 +294,14 @@ immutable hashed assets and add basic response hardening. `npm run build`
 finishes with a static verifier for headers, SPA fallback, local entry
 references, Worker chunks, and the imaging WASM binary.
 
+The browser workflow is suitable for a labelled Beta deployment after each
+fresh regression run. A 1.0 production claim additionally requires the final
+requirement audit and measured printer/driver trials; feed accuracy, downstream
+scaling, and physical cut registration cannot be established by browser tests.
+Responsive verification now covers a 600 px workspace where all Printable,
+quality, Imposition, Trim, Bleed, Safe, crop-mark, guide, snapping, and physical
+nudge controls remain visible instead of being removed at the breakpoint.
+
 ## Execution waves
 
 1. **Foundation and risk proof.** Establish the scaffold, architecture,

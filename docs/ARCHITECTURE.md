@@ -418,5 +418,12 @@ resources. Package import remains bounded, fully validated, and transactional.
 The print-condition editor persists
 reusable user/measured profiles independently of the project. Verified 16-bit
 PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
-are implemented. Exhaustive packing search and the remaining advanced editor
-tools are not yet implemented.
+are implemented. The required manual editor toolkit now includes drag/resize,
+quarter-turn rotation, numeric geometry, aspect locking, alignment, centring,
+distribution, multi-selection, duplication, deletion, locking, snapping, and
+persistent guides. Narrow workspaces retain every production-boundary toggle
+and the physical nudge control by wrapping the canvas toolbar instead of hiding
+those controls. Exhaustive packing search remains an optional algorithmic
+extension beyond the deterministic Guillotine and MaxRects implementations;
+measured printer/driver output validation remains a release-process gate rather
+than a browser architecture feature.

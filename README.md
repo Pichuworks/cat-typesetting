@@ -7,10 +7,14 @@ telemetry service, remote database, or remote image-processing API.
 
 ## Current status
 
-Foundation work is in progress. The repository contains the strict React,
-TypeScript, and Vite application, validated project and print-condition
-schemas, millimetre geometry, editable example print profiles, and a browser
-capability proof for the professional imaging path. The application can now
+The browser-only Beta workflow is implemented and covered by automated domain
+and browser tests. The remaining 1.0 release gate is a requirement-by-
+requirement audit plus measured output trials on the supported printer/driver
+conditions; automated browser evidence cannot prove feed accuracy or driver
+scaling. The repository contains the strict React, TypeScript, and Vite
+application, validated project and print-condition schemas, millimetre
+geometry, editable example print profiles, and a browser capability proof for
+the professional imaging path. The application can now
 run libvips in a dedicated worker, perform a LittleCMS transform, encode a
 16-bit RGB Deflate TIFF, and independently reparse its 600 PPI and embedded ICC
 metadata. The domain layer also provides deterministic fixed-size shelf layout,
@@ -41,10 +45,9 @@ explicitly, while an image that does not cover declared bleed is reported as
 a processing error. These foundations
 also include a transactional Zustand project store: drag updates coalesce into
 one validated snapshot, undo/redo is capped at 100 entries, and workspace-only
-selection, zoom, and export progress stay outside project history. They are not
-yet the full editor or export UI. Versioned IndexedDB
-stores persist validated project JSON separately from original image, ICC,
-preview, and staging Blobs; recovery marks missing resources for relinking.
+selection, zoom, and export progress stay outside project history. Versioned
+IndexedDB stores persist validated project JSON separately from original image,
+ICC, preview, and staging Blobs; recovery marks missing resources for relinking.
 Autosave uses a 750 ms trailing queue with explicit flush and cancellation.
 Local JPEG, PNG, and TIFF import now runs through a disposable wasm-vips
 worker, records bit depth, colour model, embedded PPI and ICC metadata, creates
@@ -318,7 +321,7 @@ or libvips tile/cache limits. Complete project packages use the same OPFS
 principle independently of the imaging renderer. Exhaustive mixed-size search
 remains a later algorithm upgrade.
 
-The planned first delivery is a working vertical slice in which a user can
+The implemented first delivery is a working vertical slice in which a user can
 create or restore a project, use an editable Epson P708 A4 example condition,
 import local JPEG/PNG/TIFF resources, arrange fixed-size products in
 millimetres, inspect production geometry and effective PPI, export verified
@@ -331,10 +334,10 @@ margins.
 
 The runtime privacy invariant is: project data, original images, ICC profiles,
 previews, and rendered output stay inside the user's browser or in files the
-user explicitly opens or saves. The delivered application must not transmit
-them over the network. Planned persistence uses local IndexedDB; planned
-portable packages contain the validated project plus byte-identical original
-assets and referenced ICC profiles.
+user explicitly opens or saves. The delivered application does not transmit
+them over the network. Persistence uses local IndexedDB; portable packages
+contain the validated project plus byte-identical original assets and
+referenced ICC profiles.
 
 Installing dependencies can contact the npm registry, and deploying the
 compiled static files can contact Cloudflare. Those development and deployment
@@ -348,7 +351,7 @@ Use the pinned dependency graph from `package-lock.json`:
 npm ci
 ```
 
-The commands available in the phase-0 scaffold are:
+The repository commands are:
 
 ```powershell
 npm run dev

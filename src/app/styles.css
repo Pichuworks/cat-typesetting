@@ -3011,16 +3011,26 @@ select:focus-visible {
   .toolbar-group--commands,
   .toolbar-divider,
   .zoom-control button:last-child,
-  .canvas-page-summary span,
-  .layer-toggles label[data-layer-toggle='quality'],
-  .layer-toggles label[data-layer-toggle='bleed'],
-  .layer-toggles label[data-layer-toggle='safe'],
-  .layer-toggles label[data-layer-toggle='marks'] {
+  .canvas-page-summary span {
     display: none;
   }
 
-  .canvas-nudge-control {
-    display: none !important;
+  .canvas-region {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .canvas-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 8px;
+    padding: 4px 8px;
+  }
+
+  .layer-toggles {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    order: 10;
   }
 
   .guide-position-control {
