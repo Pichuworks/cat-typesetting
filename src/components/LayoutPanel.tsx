@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 import {
   effectiveFixedProductGapMm,
+  isProductSpacingConfigurationValid,
   type FixedProductCreationSpec,
   type OptimizedFixedLayoutMode,
 } from '@/app/commands/project-commands';
@@ -62,7 +63,11 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
     spec.gapMm >= 0 &&
     spec.bleedMm >= 0 &&
     spec.safeMm >= 0 &&
+    isProductSpacingConfigurationValid(spec) &&
     (mode === 'fixed-quantity-maximum-size' ? spec.aspectRatio > 0 : fixedDimensionsValid);
+  const effectiveGapMm = isProductSpacingConfigurationValid(spec)
+    ? effectiveFixedProductGapMm(spec)
+    : spec.gapMm;
 
   const applyOptimized = (
     optimizedSpec: FixedProductCreationSpec,
@@ -81,7 +86,6 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
 
   const runLayout = () => {
     setLocalError(undefined);
-    const effectiveGapMm = effectiveFixedProductGapMm(spec);
     const reservation = resolveCropMarkLayoutBounds(
       getPrintableBoxMm(project.printProfile),
       getImpositionBoxMm(project),
@@ -197,12 +201,14 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
           ? strings.imposition.runLayout
           : strings.imposition.calculateAndApply}
       </button>
-      {effectiveFixedProductGapMm(spec) > spec.gapMm && (
+      {effectiveGapMm > spec.gapMm && (
         <p className="workflow-diagnostic">
           <Info size={14} />
-          {strings.imposition.bleedGapAdjusted(
+          {(spec.spacingStrategy === 'independent-channel'
+            ? strings.imposition.channelGapAdjusted
+            : strings.imposition.bleedGapAdjusted)(
             spec.gapMm.toFixed(2),
-            effectiveFixedProductGapMm(spec).toFixed(2),
+            effectiveGapMm.toFixed(2),
           )}
         </p>
       )}

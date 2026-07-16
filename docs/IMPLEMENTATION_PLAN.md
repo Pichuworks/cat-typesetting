@@ -168,6 +168,14 @@ prove the no-silent-scaling A5 case and distinguish it from the geometrically
 valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
+All fixed and mixed automatic modes now share an explicit production-spacing
+selector. Common cut, white gap, independent bleed, and independent cutting
+channel resolve through one command-layer policy; the channel formula includes
+both facing bleed edges and a required positive channel width. Invalid
+bleed/common-cut combinations are diagnosed before layout, while the effective
+gap, strategy, and channel are stored in the validated request and restored
+from IndexedDB. Unit, component, and browser tests measure the resulting 7 mm
+Trim gap for 2 + 2 mm bleed and a 3 mm channel.
 Applying a later fixed-size solve now commits its placements and the complete
 solve specification atomically. The validated layout request, spacing policy,
 uniform Bleed, and uniform Safe values therefore cannot drift from the visible

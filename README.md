@@ -183,6 +183,13 @@ suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
 mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
 automatically enforces the minimum sum of adjacent bleed edges and displays the
 effective Trim gap.
+Fixed, optimized, and mixed workflows now expose the same spacing strategy
+control: automatic, common cut, white gap, independent bleed, or an explicitly
+requested independent cutting channel. The channel path computes the physical
+Trim gap as the greater of the user's requested gap and both facing bleed edges
+plus the positive channel width. Invalid common-cut/white-gap combinations with
+declared bleed are blocked with text diagnostics. The resolved strategy and
+channel survive undo, autosave, JSON, and complete project packages.
 Re-running that fixed-size solve is one atomic project command: the accepted
 Trim placements, exact request, effective spacing strategy, and current
 uniform Bleed/Safe values are validated and saved together. One undo restores

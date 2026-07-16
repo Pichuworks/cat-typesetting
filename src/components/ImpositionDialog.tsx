@@ -45,6 +45,8 @@ const initialMixedSpec = (project: ProjectDocument): MixedProductCreationSpec =>
       bleedMm: item?.bleedInsetsMm.top ?? 0,
       safeMm: item?.safeInsetsMm.top ?? 5,
       gapMm: request.gapMm,
+      spacingStrategy: request.spacingStrategy,
+      cuttingChannelMm: request.cuttingChannelMm,
       assetShortagePolicy: request.assetShortagePolicy,
     };
   }
@@ -71,6 +73,8 @@ const initialMixedSpec = (project: ProjectDocument): MixedProductCreationSpec =>
     bleedMm: item?.bleedInsetsMm.top ?? 0,
     safeMm: item?.safeInsetsMm.top ?? 5,
     gapMm: 0,
+    spacingStrategy: 'auto',
+    cuttingChannelMm: 0,
     assetShortagePolicy: 'blank',
   };
 };
@@ -85,6 +89,8 @@ const initialSpec = (project: ProjectDocument): ImpositionWorkflowSpec => {
       bleedMm: project.items[0]?.bleedInsetsMm.top ?? 0,
       safeMm: project.items[0]?.safeInsetsMm.top ?? 5,
       gapMm: request.gapMm,
+      spacingStrategy: request.spacingStrategy,
+      cuttingChannelMm: request.cuttingChannelMm,
       allowRotation: request.allowRotation,
       allowScaleDown: request.allowScaleDown,
       assetShortagePolicy: request.assetShortagePolicy,
@@ -100,6 +106,8 @@ const initialSpec = (project: ProjectDocument): ImpositionWorkflowSpec => {
       bleedMm: item?.bleedInsetsMm.top ?? 0,
       safeMm: item?.safeInsetsMm.top ?? 5,
       gapMm: request.gapMm,
+      spacingStrategy: request.spacingStrategy,
+      cuttingChannelMm: request.cuttingChannelMm,
       allowRotation: request.allowRotation,
       allowScaleDown: false,
       assetShortagePolicy: request.assetShortagePolicy,
@@ -115,6 +123,8 @@ const initialSpec = (project: ProjectDocument): ImpositionWorkflowSpec => {
       bleedMm: item?.bleedInsetsMm.top ?? 0,
       safeMm: item?.safeInsetsMm.top ?? 5,
       gapMm: request.gapMm,
+      spacingStrategy: request.spacingStrategy,
+      cuttingChannelMm: request.cuttingChannelMm,
       allowRotation: request.allowRotation,
       allowScaleDown: false,
       assetShortagePolicy: request.assetShortagePolicy,
@@ -128,6 +138,8 @@ const initialSpec = (project: ProjectDocument): ImpositionWorkflowSpec => {
     bleedMm: item?.bleedInsetsMm.top ?? 0,
     safeMm: item?.safeInsetsMm.top ?? 5,
     gapMm: 3,
+    spacingStrategy: 'auto',
+    cuttingChannelMm: 0,
     allowRotation: true,
     allowScaleDown: false,
     assetShortagePolicy: 'blank',

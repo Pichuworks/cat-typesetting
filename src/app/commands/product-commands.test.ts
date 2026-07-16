@@ -4,6 +4,7 @@ import { layoutFixedSize } from '@/layout';
 import { makeProject } from '../../tests/builders';
 import {
   createFixedProjectProducts,
+  effectiveFixedProductGapMm,
   applyFixedLayoutToProject,
   addProjectProfile,
   deleteProjectAsset,
@@ -61,6 +62,31 @@ test('raises trim spacing to the sum of independent bleed edges', () => {
     spacingStrategy: 'independent-bleed',
     gapMm: 6,
   });
+});
+
+test('adds an explicitly selected cutting channel outside both bleed edges', () => {
+  const channelSpec = {
+    ...spec,
+    bleedMm: 2,
+    gapMm: 1,
+    spacingStrategy: 'independent-channel' as const,
+    cuttingChannelMm: 3,
+  };
+  expect(effectiveFixedProductGapMm(channelSpec)).toBe(7);
+  const project = createFixedProjectProducts(makeProject(), channelSpec, () => crypto.randomUUID());
+  expect(project.layoutRequest).toMatchObject({
+    spacingStrategy: 'independent-channel',
+    gapMm: 7,
+    cuttingChannelMm: 3,
+  });
+});
+
+test('rejects common-cut or white-gap requests that declare independent bleed', () => {
+  for (const spacingStrategy of ['common-cut', 'white-gap'] as const) {
+    expect(() =>
+      createFixedProjectProducts(makeProject(), { ...spec, bleedMm: 2, spacingStrategy }),
+    ).toThrow(RangeError);
+  }
 });
 
 test('applies fixed layout geometry and the exact current workflow parameters atomically', () => {

@@ -1,4 +1,8 @@
-import type { FixedProductCreationSpec } from '@/app/commands/project-commands';
+import {
+  isProductSpacingConfigurationValid,
+  type FixedProductCreationSpec,
+  type ProductSpacingStrategy,
+} from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 
 export interface ProductCreatorProps {
@@ -60,6 +64,7 @@ export function ProductCreator({
     spec.bleedMm >= 0 &&
     spec.safeMm >= 0 &&
     spec.gapMm >= 0 &&
+    isProductSpacingConfigurationValid(spec) &&
     (mode === 'fixed-quantity-maximum-size' ||
       (spec.trimWidthMm > 0 &&
         spec.trimHeightMm > 0 &&
@@ -96,6 +101,64 @@ export function ProductCreator({
           </label>
         ))}
       </div>
+      <div className="workflow-options">
+        <label className="workflow-select">
+          <span>{strings.imposition.spacingStrategy}</span>
+          <select
+            aria-label={strings.imposition.spacingStrategy}
+            value={spec.spacingStrategy ?? 'auto'}
+            onChange={(event) => {
+              const spacingStrategy = event.currentTarget.value as ProductSpacingStrategy;
+              onChange({
+                ...spec,
+                spacingStrategy,
+                ...(spacingStrategy === 'common-cut' && { gapMm: 0 }),
+              });
+            }}
+          >
+            <option value="auto">{strings.imposition.spacingAuto}</option>
+            <option value="common-cut">{strings.imposition.spacingCommonCut}</option>
+            <option value="white-gap">{strings.imposition.spacingWhiteGap}</option>
+            <option value="independent-bleed">{strings.imposition.spacingIndependentBleed}</option>
+            <option value="independent-channel">
+              {strings.imposition.spacingIndependentChannel}
+            </option>
+          </select>
+        </label>
+        {spec.spacingStrategy === 'independent-channel' && (
+          <label className="workflow-field">
+            <span>{strings.imposition.cuttingChannel}</span>
+            <span>
+              <input
+                aria-label={strings.imposition.cuttingChannel}
+                type="number"
+                min="0.1"
+                step="0.1"
+                value={spec.cuttingChannelMm ?? 0}
+                onChange={(event) => {
+                  const value = event.currentTarget.valueAsNumber;
+                  onChange({
+                    ...spec,
+                    cuttingChannelMm: Number.isFinite(value) ? value : 0,
+                  });
+                }}
+              />
+              <small>mm</small>
+            </span>
+          </label>
+        )}
+      </div>
+      {spec.bleedMm > 0 &&
+        (spec.spacingStrategy === 'common-cut' || spec.spacingStrategy === 'white-gap') && (
+          <p className="workflow-diagnostic workflow-diagnostic--error">
+            {strings.imposition.spacingBleedConflict}
+          </p>
+        )}
+      {spec.spacingStrategy === 'independent-channel' && (spec.cuttingChannelMm ?? 0) <= 0 && (
+        <p className="workflow-diagnostic workflow-diagnostic--error">
+          {strings.imposition.cuttingChannelRequired}
+        </p>
+      )}
       <div className="workflow-options">
         <label>
           <input

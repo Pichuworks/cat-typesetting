@@ -267,6 +267,15 @@ React passes the result through one validated project command that creates the
 real item IDs, remaps placements, applies geometry, and persists the matching
 Zod layout request in one history snapshot.
 
+Every automatic layout mode resolves production spacing through one command-
+layer policy. Automatic mode preserves the existing bleed-aware behavior;
+explicit common-cut, white-gap, independent-bleed, and independent-channel
+choices use the same physical formula before reaching a solver. Independent
+channel spacing is `max(userGap, bleedA + bleedB + cuttingChannel)` and requires
+a positive channel. The command stores only the resolved strategy, effective
+Trim gap, and channel width, so editor reopening and export cannot reinterpret
+the original UI state differently.
+
 Mixed-size layout uses the same `LayoutResult` boundary through a single
 `layoutMixedSize` strategy entry point. `cut-efficiency` maintains a
 non-overlapping Guillotine partition tree and converts that tree directly to a

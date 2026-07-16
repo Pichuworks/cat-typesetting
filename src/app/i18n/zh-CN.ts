@@ -288,6 +288,13 @@ export const zhCN = {
     bleed: '出血',
     safe: '安全边距',
     gap: '成品间距',
+    spacingStrategy: '间距与裁切策略',
+    spacingAuto: '自动',
+    spacingCommonCut: '共刀',
+    spacingWhiteGap: '白色间距',
+    spacingIndependentBleed: '独立出血',
+    spacingIndependentChannel: '独立裁切通道',
+    cuttingChannel: '裁切通道宽度',
     allowRotation: '允许旋转',
     allowScaleDown: '允许等比例缩小',
     shortagePolicy: '资源不足时',
@@ -320,6 +327,10 @@ export const zhCN = {
     noDiagnostics: '当前布局没有警告。',
     bleedGapAdjusted: (requested: string, effective: string) =>
       `独立出血要求已将 Trim 间距从 ${requested} mm 提升为 ${effective} mm。`,
+    channelGapAdjusted: (requested: string, effective: string) =>
+      `出血与独立裁切通道已将 Trim 间距从 ${requested} mm 提升为 ${effective} mm。`,
+    spacingBleedConflict: '当前策略不支持独立出血；请选择独立出血、独立裁切通道或自动。',
+    cuttingChannelRequired: '独立裁切通道宽度必须大于 0 mm。',
   },
   export: {
     title: '导出拼版文件',

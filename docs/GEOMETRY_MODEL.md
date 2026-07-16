@@ -167,12 +167,16 @@ Spacing is a consequence of processing intent, not a generic visual gap:
 ```text
 common cut                  = 0
 white gap                   = userGap
-independent bleed           = bleedA + bleedB
-independent bleed + channel = bleedA + bleedB + cuttingChannel
+independent bleed           = max(userGap, bleedA + bleedB)
+independent bleed + channel = max(userGap, bleedA + bleedB + cuttingChannel)
 ```
 
 The formula applies independently on each adjacency axis with the two facing
-bleed sides. Crop marks must remain outside Trim Boxes, avoid other products,
+bleed sides. Automatic mode derives common-cut, white-gap, or independent-bleed
+from the current Bleed and gap values. An independent cutting channel is used
+only after explicit selection and requires a positive physical width. The
+resolved strategy, effective Trim gap, and channel width are persisted in the
+layout request. Crop marks must remain outside Trim Boxes, avoid other products,
 respect bleed-derived offsets, and remain inside Printable Box. Conflicts
 produce structured processing diagnostics; marks are never silently clipped.
 

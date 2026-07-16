@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Plus, Scissors, Trash2 } from 'lucide-react';
 import {
   effectiveMixedProductGapMm,
+  isProductSpacingConfigurationValid,
   type MixedProductCreationSpec,
+  type ProductSpacingStrategy,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
 import {
@@ -37,6 +39,7 @@ const isValid = (spec: MixedProductCreationSpec) =>
   spec.bleedMm >= 0 &&
   spec.safeMm >= 0 &&
   spec.gapMm >= 0 &&
+  isProductSpacingConfigurationValid(spec) &&
   spec.groups.every(
     (group) =>
       group.name.trim().length > 0 &&
@@ -51,7 +54,9 @@ const isValid = (spec: MixedProductCreationSpec) =>
 export function MixedLayoutPanel({ project, spec, onChange, onCreate }: MixedLayoutPanelProps) {
   const [result, setResult] = useState<LayoutResult>();
   const totalQuantity = spec.groups.reduce((total, group) => total + group.quantity, 0);
-  const effectiveGapMm = effectiveMixedProductGapMm(spec);
+  const effectiveGapMm = isProductSpacingConfigurationValid(spec)
+    ? effectiveMixedProductGapMm(spec)
+    : spec.gapMm;
 
   const runLayout = () => {
     const bleedInsetsMm = {
@@ -205,6 +210,29 @@ export function MixedLayoutPanel({ project, spec, onChange, onCreate }: MixedLay
             <option value="sheet-utilization">{strings.imposition.sheetUtilization}</option>
           </select>
         </label>
+        <label className="workflow-select">
+          <span>{strings.imposition.spacingStrategy}</span>
+          <select
+            aria-label={strings.imposition.spacingStrategy}
+            value={spec.spacingStrategy ?? 'auto'}
+            onChange={(event) => {
+              const spacingStrategy = event.currentTarget.value as ProductSpacingStrategy;
+              onChange({
+                ...spec,
+                spacingStrategy,
+                ...(spacingStrategy === 'common-cut' && { gapMm: 0 }),
+              });
+            }}
+          >
+            <option value="auto">{strings.imposition.spacingAuto}</option>
+            <option value="common-cut">{strings.imposition.spacingCommonCut}</option>
+            <option value="white-gap">{strings.imposition.spacingWhiteGap}</option>
+            <option value="independent-bleed">{strings.imposition.spacingIndependentBleed}</option>
+            <option value="independent-channel">
+              {strings.imposition.spacingIndependentChannel}
+            </option>
+          </select>
+        </label>
         {(
           [
             ['bleedMm', strings.imposition.bleed],
@@ -232,6 +260,27 @@ export function MixedLayoutPanel({ project, spec, onChange, onCreate }: MixedLay
             </span>
           </label>
         ))}
+        {spec.spacingStrategy === 'independent-channel' && (
+          <label className="workflow-field">
+            <span>{strings.imposition.cuttingChannel}</span>
+            <span>
+              <input
+                aria-label={strings.imposition.cuttingChannel}
+                type="number"
+                min="0.1"
+                step="0.1"
+                value={spec.cuttingChannelMm ?? 0}
+                onChange={(event) =>
+                  onChange({
+                    ...spec,
+                    cuttingChannelMm: numericValue(event.currentTarget.valueAsNumber),
+                  })
+                }
+              />
+              <small>mm</small>
+            </span>
+          </label>
+        )}
         <label className="workflow-select">
           <span>{strings.imposition.shortagePolicy}</span>
           <select
@@ -249,9 +298,25 @@ export function MixedLayoutPanel({ project, spec, onChange, onCreate }: MixedLay
           </select>
         </label>
       </div>
+      {spec.bleedMm > 0 &&
+        (spec.spacingStrategy === 'common-cut' || spec.spacingStrategy === 'white-gap') && (
+          <p className="workflow-diagnostic workflow-diagnostic--error">
+            {strings.imposition.spacingBleedConflict}
+          </p>
+        )}
+      {spec.spacingStrategy === 'independent-channel' && (spec.cuttingChannelMm ?? 0) <= 0 && (
+        <p className="workflow-diagnostic workflow-diagnostic--error">
+          {strings.imposition.cuttingChannelRequired}
+        </p>
+      )}
       {effectiveGapMm > spec.gapMm && (
         <p className="workflow-diagnostic">
-          {strings.imposition.bleedGapAdjusted(spec.gapMm.toFixed(2), effectiveGapMm.toFixed(2))}
+          {(spec.spacingStrategy === 'independent-channel'
+            ? strings.imposition.channelGapAdjusted
+            : strings.imposition.bleedGapAdjusted)(
+            spec.gapMm.toFixed(2),
+            effectiveGapMm.toFixed(2),
+          )}
         </p>
       )}
       <button

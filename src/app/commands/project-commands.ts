@@ -22,6 +22,16 @@ import {
   type CenterAxis,
 } from '@/editor/alignment';
 import { mixedLayoutItemId } from '@/layout/mixed-size';
+import { minimumTrimGapMm, type SpacingStrategy } from '@/layout/spacing';
+
+export type ProductSpacingStrategy = 'auto' | SpacingStrategy;
+
+interface ProductSpacingSpec {
+  bleedMm: number;
+  gapMm: number;
+  spacingStrategy?: ProductSpacingStrategy;
+  cuttingChannelMm?: number;
+}
 
 export interface FixedProductCreationSpec {
   trimWidthMm: number;
@@ -30,6 +40,8 @@ export interface FixedProductCreationSpec {
   bleedMm: number;
   safeMm: number;
   gapMm: number;
+  spacingStrategy?: ProductSpacingStrategy;
+  cuttingChannelMm?: number;
   allowRotation: boolean;
   allowScaleDown: boolean;
   assetShortagePolicy: 'blank' | 'cycle';
@@ -44,6 +56,8 @@ export interface MixedProductCreationSpec {
   bleedMm: number;
   safeMm: number;
   gapMm: number;
+  spacingStrategy?: ProductSpacingStrategy;
+  cuttingChannelMm?: number;
   assetShortagePolicy: 'blank' | 'cycle';
 }
 
@@ -53,11 +67,53 @@ export const replaceProjectName = (project: ProjectDocument, name: string): Proj
   name: NameSchema.parse(name),
 });
 
+const resolvedProductSpacing = (spec: ProductSpacingSpec) => {
+  const requested = spec.spacingStrategy ?? 'auto';
+  const spacingStrategy: SpacingStrategy =
+    requested === 'auto'
+      ? spec.bleedMm > 0
+        ? 'independent-bleed'
+        : spec.gapMm === 0
+          ? 'common-cut'
+          : 'white-gap'
+      : requested;
+  const cuttingChannelMm =
+    spacingStrategy === 'independent-channel' ? (spec.cuttingChannelMm ?? 0) : 0;
+  const requiredGapMm = minimumTrimGapMm({
+    strategy: spacingStrategy,
+    userGapMm: spec.gapMm,
+    bleedAEdgeMm: spec.bleedMm,
+    bleedBEdgeMm: spec.bleedMm,
+    cuttingChannelMm,
+  });
+  return {
+    spacingStrategy,
+    cuttingChannelMm,
+    gapMm:
+      spacingStrategy === 'common-cut'
+        ? 0
+        : spacingStrategy === 'white-gap'
+          ? spec.gapMm
+          : Math.max(spec.gapMm, requiredGapMm),
+  };
+};
+
+export const isProductSpacingConfigurationValid = (spec: ProductSpacingSpec) => {
+  const strategy = spec.spacingStrategy ?? 'auto';
+  const channel = spec.cuttingChannelMm ?? 0;
+  return (
+    Number.isFinite(channel) &&
+    channel >= 0 &&
+    !(spec.bleedMm > 0 && (strategy === 'common-cut' || strategy === 'white-gap')) &&
+    !(strategy === 'independent-channel' && channel <= 0)
+  );
+};
+
 export const effectiveFixedProductGapMm = (spec: FixedProductCreationSpec) =>
-  spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;
+  resolvedProductSpacing(spec).gapMm;
 
 export const effectiveMixedProductGapMm = (spec: MixedProductCreationSpec) =>
-  spec.bleedMm > 0 ? Math.max(spec.gapMm, spec.bleedMm * 2) : spec.gapMm;
+  resolvedProductSpacing(spec).gapMm;
 
 const itemIdSet = (itemIds: readonly string[]) => new Set(itemIds);
 
@@ -395,6 +451,7 @@ const validateProductCreationSpec = (spec: FixedProductCreationSpec) => {
     spec.safeMm < 0 ||
     !Number.isFinite(spec.gapMm) ||
     spec.gapMm < 0 ||
+    !isProductSpacingConfigurationValid(spec) ||
     spec.safeMm * 2 > spec.trimWidthMm ||
     spec.safeMm * 2 > spec.trimHeightMm
   ) {
@@ -403,7 +460,7 @@ const validateProductCreationSpec = (spec: FixedProductCreationSpec) => {
 };
 
 const fixedLayoutRequest = (spec: FixedProductCreationSpec) => {
-  const effectiveGapMm = effectiveFixedProductGapMm(spec);
+  const spacing = resolvedProductSpacing(spec);
   return {
     mode: 'fixed-size-fixed-quantity' as const,
     trimWidthMm: spec.trimWidthMm,
@@ -411,14 +468,7 @@ const fixedLayoutRequest = (spec: FixedProductCreationSpec) => {
     quantity: spec.quantity,
     allowRotation: spec.allowRotation,
     allowScaleDown: spec.allowScaleDown,
-    gapMm: effectiveGapMm,
-    cuttingChannelMm: 0,
-    spacingStrategy:
-      spec.bleedMm > 0
-        ? ('independent-bleed' as const)
-        : effectiveGapMm === 0
-          ? ('common-cut' as const)
-          : ('white-gap' as const),
+    ...spacing,
     assetShortagePolicy: spec.assetShortagePolicy,
   };
 };
@@ -509,13 +559,8 @@ export const createOptimizedFixedProjectProducts = (
     itemId: created.items[index]!.id,
   }));
   const applied = applyLayoutToProject(created, { ...result, placements });
-  const effectiveGapMm = effectiveFixedProductGapMm(spec);
-  const spacingStrategy: 'independent-bleed' | 'common-cut' | 'white-gap' =
-    spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap';
   const spacing = {
-    gapMm: effectiveGapMm,
-    cuttingChannelMm: 0,
-    spacingStrategy,
+    ...resolvedProductSpacing(spec),
     assetShortagePolicy: spec.assetShortagePolicy,
   };
   return {
@@ -547,7 +592,8 @@ const validateMixedProductCreationSpec = (spec: MixedProductCreationSpec) => {
     !Number.isFinite(spec.safeMm) ||
     spec.safeMm < 0 ||
     !Number.isFinite(spec.gapMm) ||
-    spec.gapMm < 0
+    spec.gapMm < 0 ||
+    !isProductSpacingConfigurationValid(spec)
   ) {
     throw new RangeError('Mixed product groups, bleed, safe area and gap are invalid');
   }
@@ -655,7 +701,7 @@ export const createMixedProjectProducts = (
     if (itemId === undefined) throw new Error(`Missing mixed product mapping: ${placement.itemId}`);
     return { ...placement, itemId };
   });
-  const effectiveGapMm = effectiveMixedProductGapMm(spec);
+  const spacing = resolvedProductSpacing(spec);
   const created: ProjectDocument = {
     ...project,
     items,
@@ -663,10 +709,7 @@ export const createMixedProjectProducts = (
       mode: 'mixed-size',
       groups: spec.groups.map((group) => ({ ...group })),
       optimization: spec.optimization,
-      gapMm: effectiveGapMm,
-      cuttingChannelMm: 0,
-      spacingStrategy:
-        spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap',
+      ...spacing,
       assetShortagePolicy: spec.assetShortagePolicy,
     },
   };
