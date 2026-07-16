@@ -168,6 +168,13 @@ prove the no-silent-scaling A5 case and distinguish it from the geometrically
 valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
+Applying a later fixed-size solve now commits its placements and the complete
+solve specification atomically. The validated layout request, spacing policy,
+uniform Bleed, and uniform Safe values therefore cannot drift from the visible
+Trim geometry; one history entry undoes or redoes the complete change. Browser
+coverage changes a two-postcard gap, verifies the geometry changed, exports and
+reparses a 600 PPI P708 JPEG, then reloads the assets, placements, previews, and
+saved gap from IndexedDB.
 The page properties now expose the implemented crop-mark controls: enablement,
 automatic/shared/per-item strategy, physical length, offset, clearance, line
 width, collision policy, and reserve-space policy. Changes use validated

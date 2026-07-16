@@ -213,6 +213,13 @@ project schema independently enforces the same opposing-side sums. Bleed and
 Safe have separate history labels so undo restores the exact previous physical
 box without moving Trim or image placement.
 
+A fixed-size automatic solve crosses the document boundary through one atomic
+command. It requires a successful placement for every current item ID, validates
+Safe against the solved Trim dimensions, then commits Trim rectangles, the
+exact discriminated `layoutRequest`, effective spacing strategy, and uniform
+Bleed/Safe in one parsed `ProjectDocument`. History and autosave can therefore
+never observe a newly solved geometry paired with stale workflow controls.
+
 Snapping remains an editor concern and never rounds persisted geometry to a
 screen grid. Candidate axes come from Paper, Printable, Imposition, and
 non-moving Trim rectangles in millimetres. A drag stores the initial selection

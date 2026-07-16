@@ -183,6 +183,14 @@ suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
 mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
 automatically enforces the minimum sum of adjacent bleed edges and displays the
 effective Trim gap.
+Re-running that fixed-size solve is one atomic project command: the accepted
+Trim placements, exact request, effective spacing strategy, and current
+uniform Bleed/Safe values are validated and saved together. One undo restores
+all prior values, and IndexedDB recovery reopens the controls with the same
+parameters that produced the visible geometry. The first-delivery browser test
+also completes the two-image P708 postcard workflow, exports the real 4819 x
+6874 pixel JPEG, and independently verifies matching 600 PPI JFIF and EXIF
+density fields before testing recovery.
 Automatic crop-mark reservation now reduces the solve box for subsequent
 automatic layouts by the exterior bleed and mark footprint. Existing
 Imposition safety margins count toward that space, so they are not deducted

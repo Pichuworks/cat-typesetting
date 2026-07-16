@@ -402,6 +402,27 @@ const validateProductCreationSpec = (spec: FixedProductCreationSpec) => {
   }
 };
 
+const fixedLayoutRequest = (spec: FixedProductCreationSpec) => {
+  const effectiveGapMm = effectiveFixedProductGapMm(spec);
+  return {
+    mode: 'fixed-size-fixed-quantity' as const,
+    trimWidthMm: spec.trimWidthMm,
+    trimHeightMm: spec.trimHeightMm,
+    quantity: spec.quantity,
+    allowRotation: spec.allowRotation,
+    allowScaleDown: spec.allowScaleDown,
+    gapMm: effectiveGapMm,
+    cuttingChannelMm: 0,
+    spacingStrategy:
+      spec.bleedMm > 0
+        ? ('independent-bleed' as const)
+        : effectiveGapMm === 0
+          ? ('common-cut' as const)
+          : ('white-gap' as const),
+    assetShortagePolicy: spec.assetShortagePolicy,
+  };
+};
+
 /** Replace products from one fixed-size request while keeping asset assignment explicit. */
 export const createFixedProjectProducts = (
   project: ProjectDocument,
@@ -409,7 +430,6 @@ export const createFixedProjectProducts = (
   createId: () => string = () => crypto.randomUUID(),
 ): ProjectDocument => {
   validateProductCreationSpec(spec);
-  const effectiveGapMm = effectiveFixedProductGapMm(spec);
   const origin = getImpositionBoxMm(project);
   const uniformBleed = {
     top: spec.bleedMm,
@@ -463,19 +483,7 @@ export const createFixedProjectProducts = (
   return {
     ...project,
     items,
-    layoutRequest: {
-      mode: 'fixed-size-fixed-quantity',
-      trimWidthMm: spec.trimWidthMm,
-      trimHeightMm: spec.trimHeightMm,
-      quantity: spec.quantity,
-      allowRotation: spec.allowRotation,
-      allowScaleDown: spec.allowScaleDown,
-      gapMm: effectiveGapMm,
-      cuttingChannelMm: 0,
-      spacingStrategy:
-        spec.bleedMm > 0 ? 'independent-bleed' : effectiveGapMm === 0 ? 'common-cut' : 'white-gap',
-      assetShortagePolicy: spec.assetShortagePolicy,
-    },
+    layoutRequest: fixedLayoutRequest(spec),
   };
 };
 
@@ -1037,6 +1045,52 @@ export const applyLayoutToProject = (
       };
     }),
   };
+};
+
+/** Apply one fixed-size solve and persist the exact parameters used by that solve. */
+export const applyFixedLayoutToProject = (
+  project: ProjectDocument,
+  result: LayoutResult,
+  spec: FixedProductCreationSpec,
+): ProjectDocument => {
+  validateProductCreationSpec(spec);
+  const projectItemIds = new Set(project.items.map((item) => item.id));
+  const placementItemIds = new Set(result.placements.map((placement) => placement.itemId));
+  if (
+    !result.geometricFit ||
+    result.placements.length !== spec.quantity ||
+    project.items.length !== spec.quantity ||
+    placementItemIds.size !== projectItemIds.size ||
+    [...projectItemIds].some((itemId) => !placementItemIds.has(itemId)) ||
+    result.placements.some(
+      (placement) =>
+        spec.safeMm * 2 > placement.rectMm.width || spec.safeMm * 2 > placement.rectMm.height,
+    )
+  ) {
+    throw new RangeError('Fixed layout must fit every current product and its safe area');
+  }
+  const applied = applyLayoutToProject(project, result);
+  const uniformBleed = {
+    top: spec.bleedMm,
+    right: spec.bleedMm,
+    bottom: spec.bleedMm,
+    left: spec.bleedMm,
+  };
+  const uniformSafe = {
+    top: spec.safeMm,
+    right: spec.safeMm,
+    bottom: spec.safeMm,
+    left: spec.safeMm,
+  };
+  return ProjectDocumentSchema.parse({
+    ...applied,
+    items: applied.items.map((item) => ({
+      ...item,
+      bleedInsetsMm: { ...uniformBleed },
+      safeInsetsMm: { ...uniformSafe },
+    })),
+    layoutRequest: fixedLayoutRequest(spec),
+  });
 };
 
 /** Switch encoder contracts while keeping PPI/range and color settings consistent. */

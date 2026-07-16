@@ -21,7 +21,7 @@ export interface LayoutPanelProps {
   mode: FixedImpositionMode;
   project: ProjectDocument;
   spec: ImpositionWorkflowSpec;
-  onApply: (result: LayoutResult) => void;
+  onApply: (result: LayoutResult, spec: FixedProductCreationSpec) => void;
   onCreateOptimized: (
     spec: FixedProductCreationSpec,
     result: LayoutResult,
@@ -116,7 +116,7 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
         trimHeightMm: spec.trimHeightMm,
         quantity: spec.quantity,
       });
-      if (processed.geometricFit) onApply(processed);
+      if (processed.geometricFit) onApply(processed, spec);
       return;
     }
 

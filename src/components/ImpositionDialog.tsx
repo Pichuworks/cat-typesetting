@@ -15,7 +15,7 @@ import { ProductCreator, type ImpositionMode, type ImpositionWorkflowSpec } from
 export interface ImpositionDialogProps {
   project: ProjectDocument;
   onCreate: (spec: FixedProductCreationSpec) => void;
-  onApplyLayout: (result: LayoutResult) => void;
+  onApplyLayout: (result: LayoutResult, spec: FixedProductCreationSpec) => void;
   onCreateOptimized: (
     spec: FixedProductCreationSpec,
     result: LayoutResult,

@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
 import { ProjectDocumentSchema } from '@/domain/project';
+import { layoutFixedSize } from '@/layout';
 import { makeProject } from '../../tests/builders';
 import {
   createFixedProjectProducts,
+  applyFixedLayoutToProject,
   addProjectProfile,
   deleteProjectAsset,
   replaceProjectAsset,
@@ -59,6 +61,35 @@ test('raises trim spacing to the sum of independent bleed edges', () => {
     spacingStrategy: 'independent-bleed',
     gapMm: 6,
   });
+});
+
+test('applies fixed layout geometry and the exact current workflow parameters atomically', () => {
+  const initialSpec = { ...spec, quantity: 2, gapMm: 0 };
+  const project = createFixedProjectProducts(makeProject(), initialSpec, () => crypto.randomUUID());
+  const nextSpec = { ...initialSpec, bleedMm: 1, safeMm: 4, gapMm: 3 };
+  const result = layoutFixedSize({
+    boundsMm: { x: 3, y: 3, width: 204, height: 291 },
+    trimWidthMm: 100,
+    trimHeightMm: 148,
+    quantity: 2,
+    gapMm: 3,
+    allowRotation: true,
+    allowScaleDown: false,
+    itemIds: project.items.map((item) => item.id),
+  });
+
+  const next = applyFixedLayoutToProject(project, result, nextSpec);
+  expect(next.layoutRequest).toMatchObject({
+    mode: 'fixed-size-fixed-quantity',
+    gapMm: 3,
+    spacingStrategy: 'independent-bleed',
+  });
+  expect(next.items.every((item) => item.bleedInsetsMm.top === 1)).toBe(true);
+  expect(next.items.every((item) => item.safeInsetsMm.top === 4)).toBe(true);
+  expect(next.items.map((item) => item.trimBoxMm)).toEqual(
+    result.placements.map((placement) => placement.rectMm),
+  );
+  expect(ProjectDocumentSchema.parse(next)).toEqual(next);
 });
 
 test('updates image controls without moving Trim or crop-mark authority', () => {

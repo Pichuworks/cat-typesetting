@@ -282,8 +282,8 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
             projectState.createFixedProducts(spec);
             workspaceState.selectItems([]);
           }}
-          onApplyLayout={(result) => {
-            projectState.applyLayout(result);
+          onApplyLayout={(result, spec) => {
+            projectState.applyFixedLayout(result, spec);
             workspaceState.selectItems(result.placements.map((placement) => placement.itemId));
           }}
           onCreateOptimized={(spec, result, mode) => {

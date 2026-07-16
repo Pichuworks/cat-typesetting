@@ -17,6 +17,7 @@ import {
   addProjectAsset,
   addProjectProfile,
   deleteProjectAsset,
+  applyFixedLayoutToProject,
   applyLayoutToProject,
   createFixedProjectProducts,
   createMixedProjectProducts,
@@ -124,6 +125,7 @@ export interface ProjectStoreState {
   setExportOutputProfile(profileId: string): void;
   setAssetInputProfile(assetId: string, profileId: string | undefined): void;
   applyLayout(result: LayoutResult): void;
+  applyFixedLayout(result: LayoutResult, spec: FixedProductCreationSpec): void;
   undo(): void;
   redo(): void;
   replaceProject(project: ProjectDocument): void;
@@ -310,6 +312,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         ),
       applyLayout: (result) =>
         apply('automatic-layout', (project) => applyLayoutToProject(project, result)),
+      applyFixedLayout: (result, spec) =>
+        apply('automatic-layout', (project) => applyFixedLayoutToProject(project, result, spec)),
       undo() {
         const state = get();
         if (state.transaction !== undefined)

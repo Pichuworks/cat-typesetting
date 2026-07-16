@@ -178,6 +178,51 @@ test('creates and applies an optimized layout as one undoable command', () => {
   expect(store.getState().project).toEqual(initial);
 });
 
+test('applies fixed layout parameters as one undoable history entry', () => {
+  const store = createProjectStore(makeProject());
+  const initial = store.getState().project;
+  const spec = {
+    trimWidthMm: 100,
+    trimHeightMm: 148,
+    quantity: 1,
+    bleedMm: 1,
+    safeMm: 4,
+    gapMm: 3,
+    allowRotation: true,
+    allowScaleDown: false,
+    assetShortagePolicy: 'cycle' as const,
+  };
+  const result = layoutFixedSize({
+    boundsMm: getImpositionBoxMm(initial),
+    trimWidthMm: spec.trimWidthMm,
+    trimHeightMm: spec.trimHeightMm,
+    quantity: spec.quantity,
+    gapMm: spec.gapMm,
+    allowRotation: spec.allowRotation,
+    allowScaleDown: spec.allowScaleDown,
+    itemIds: initial.items.map((item) => item.id),
+  });
+
+  store.getState().applyFixedLayout(result, spec);
+  const applied = store.getState().project;
+  expect(store.getState().history.past).toHaveLength(1);
+  expect(applied.layoutRequest).toMatchObject({
+    mode: 'fixed-size-fixed-quantity',
+    gapMm: 3,
+    spacingStrategy: 'independent-bleed',
+  });
+  expect(applied.items[0]).toMatchObject({
+    bleedInsetsMm: { top: 1, right: 1, bottom: 1, left: 1 },
+    safeInsetsMm: { top: 4, right: 4, bottom: 4, left: 4 },
+    trimBoxMm: result.placements[0]?.rectMm,
+  });
+
+  store.getState().undo();
+  expect(store.getState().project).toEqual(initial);
+  store.getState().redo();
+  expect(store.getState().project).toEqual(applied);
+});
+
 test('creates and applies a mixed layout as one undoable command', () => {
   const store = createProjectStore(makeProject());
   const initial = store.getState().project;

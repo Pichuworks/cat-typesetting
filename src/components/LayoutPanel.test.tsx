@@ -24,7 +24,7 @@ test('shows exact A5 failure diagnostics and never applies a scaled layout', asy
   const user = userEvent.setup();
   const project = createFixedProjectProducts(makeProject(), a5Spec, () => crypto.randomUUID());
   project.cropMarks.reserveSpace = 'none';
-  const apply = vi.fn<(result: LayoutResult) => void>();
+  const apply = vi.fn<(result: LayoutResult, spec: FixedProductCreationSpec) => void>();
   render(
     <LayoutPanel
       mode="fixed-size-fixed-quantity"
@@ -52,7 +52,7 @@ test('applies the mixed three-postcard arrangement with project item IDs', async
   };
   const project = createFixedProjectProducts(makeProject(), spec, () => crypto.randomUUID());
   project.cropMarks.reserveSpace = 'none';
-  const apply = vi.fn<(result: LayoutResult) => void>();
+  const apply = vi.fn<(result: LayoutResult, spec: FixedProductCreationSpec) => void>();
   render(
     <LayoutPanel
       mode="fixed-size-fixed-quantity"
@@ -69,6 +69,7 @@ test('applies the mixed three-postcard arrangement with project item IDs', async
   expect(applied.placements.map((placement) => placement.itemId)).toEqual(
     project.items.map((item) => item.id),
   );
+  expect(apply.mock.calls[0]?.[1]).toEqual(spec);
 });
 
 test('uses project imposition insets as the automatic layout bounds', async () => {
@@ -76,7 +77,7 @@ test('uses project imposition insets as the automatic layout bounds', async () =
   const project = makeProject();
   project.impositionInsetsMm = { top: 5, right: 5, bottom: 5, left: 5 };
   project.cropMarks.reserveSpace = 'none';
-  const apply = vi.fn<(result: LayoutResult) => void>();
+  const apply = vi.fn<(result: LayoutResult, spec: FixedProductCreationSpec) => void>();
   render(
     <LayoutPanel
       mode="fixed-size-fixed-quantity"
