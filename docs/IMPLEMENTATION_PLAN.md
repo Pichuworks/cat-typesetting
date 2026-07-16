@@ -34,8 +34,12 @@ Trim, Safe, and crop-mark geometry remain unchanged. Uncovered declared bleed
 is a structured processing failure. The immutable `RenderPlan` builder now fixes
 calibrated output pixel boundaries, image source/destination/clip rectangles,
 ICC resource selection, crop-mark snapping, draw order, PPI/containment
-preflight, and peak-memory estimates before a worker starts. The disposable
-production worker and unified verified JPEG/16-bit PNG/TIFF plus exact-page PDF adapters are complete;
+preflight, and peak-memory estimates before a worker starts. Crop marks now
+receive a second feasibility pass after calibration; invalid post-calibration
+segments are removed before snapping and block processing even when item Bleed
+remains contained. A regression isolates this case with an X offset that moves
+only the exterior marks past Printable Box. The disposable production worker
+and unified verified JPEG/16-bit PNG/TIFF plus exact-page PDF adapters are complete;
 complete validated project packages are also implemented. TIFF output now uses
 a seekable OPFS target with a capped in-memory fallback.
 The JPEG metadata adapter now replaces conflicting JFIF/EXIF density fields,

@@ -119,6 +119,24 @@ test('reports calibrated bleed outside Printable Box as a processing failure', (
   );
 });
 
+test('filters crop marks moved outside Printable Box by calibration while the product still fits', () => {
+  const project = makeProject();
+  project.items[0] = {
+    ...project.items[0]!,
+    trimBoxMm: { x: 20, y: 20, width: 100, height: 148 },
+    bleedInsetsMm: { top: 0, right: 0, bottom: 0, left: 0 },
+  };
+  project.printProfile.calibration = { offsetX: -10, offsetY: 0, scaleX: 1, scaleY: 1 };
+
+  const plan = buildRenderPlan(project);
+  expect(plan.preflight.outsidePrintableItemIds).toEqual([]);
+  expect(plan.processingFit).toBe(false);
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARK_OUTSIDE_PRINTABLE_BOX',
+  );
+  expect(plan.cropMarks.every((mark) => mark.startPx.x >= 0 && mark.endPx.x >= 0)).toBe(true);
+});
+
 test('reports placements below the normal effective PPI threshold', () => {
   const project = makeProject();
   project.assets[0] = { ...project.assets[0]!, widthPx: 800, heightPx: 1200 };

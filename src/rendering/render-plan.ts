@@ -1,4 +1,4 @@
-import { generateCropMarks } from '@/crop-marks';
+import { evaluateCropMarkFeasibility, generateCropMarks } from '@/crop-marks';
 import { BUILTIN_SRGB_PROFILE_ID, WORKING_SPACE_XYZ_D50_FLOAT } from '@/domain/export';
 import type { LayoutDiagnostic } from '@/domain/layout';
 import type { AssetRecord, IccProfileResource, ProjectDocument } from '@/domain/project';
@@ -359,34 +359,50 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
     printable,
     project.cropMarks,
   );
-  const cropMarks = cropResult.segments.map((segment): RenderCropMarkOperation => {
-    const strokePx = Math.max(1, Math.round(mmToPx(segment.strokeMm, ppi)));
-    const startMm = calibratedPoint(segment.startMm, outputMm, project.printProfile.calibration);
-    const endMm = calibratedPoint(segment.endMm, outputMm, project.printProfile.calibration);
-    const startRaw = {
-      x: mmToPx(startMm.x - outputMm.x, ppi),
-      y: mmToPx(startMm.y - outputMm.y, ppi),
-    };
-    const endRaw = {
-      x: mmToPx(endMm.x - outputMm.x, ppi),
-      y: mmToPx(endMm.y - outputMm.y, ppi),
-    };
-    return {
-      id: segment.id,
-      axis: segment.axis,
-      startPx:
-        segment.axis === 'horizontal'
-          ? { x: Math.round(startRaw.x), y: snapStrokeCoordinate(startRaw.y, strokePx) }
-          : { x: snapStrokeCoordinate(startRaw.x, strokePx), y: Math.round(startRaw.y) },
-      endPx:
-        segment.axis === 'horizontal'
-          ? { x: Math.round(endRaw.x), y: snapStrokeCoordinate(endRaw.y, strokePx) }
-          : { x: snapStrokeCoordinate(endRaw.x, strokePx), y: Math.round(endRaw.y) },
-      strokePx,
-      lineCap: 'butt',
-      colorMode: segment.colorMode,
-    };
-  });
+  const calibratedCropSegments = cropResult.segments.map((segment) => ({
+    ...segment,
+    startMm: calibratedPoint(segment.startMm, outputMm, project.printProfile.calibration),
+    endMm: calibratedPoint(segment.endMm, outputMm, project.printProfile.calibration),
+  }));
+  const calibratedCropItems = project.items.map((item) => ({
+    id: item.id,
+    trimBoxMm: calibratedRect(item.trimBoxMm, outputMm, project.printProfile.calibration),
+    bleedInsetsMm: item.bleedInsetsMm,
+  }));
+  const calibratedCropFeasibility = evaluateCropMarkFeasibility(
+    calibratedCropSegments,
+    printable,
+    calibratedCropItems,
+  );
+  const invalidCalibratedCropMarkIds = new Set(calibratedCropFeasibility.invalidSegmentIds);
+  const cropMarks = calibratedCropSegments
+    .filter((segment) => !invalidCalibratedCropMarkIds.has(segment.id))
+    .map((segment): RenderCropMarkOperation => {
+      const strokePx = Math.max(1, Math.round(mmToPx(segment.strokeMm, ppi)));
+      const startRaw = {
+        x: mmToPx(segment.startMm.x - outputMm.x, ppi),
+        y: mmToPx(segment.startMm.y - outputMm.y, ppi),
+      };
+      const endRaw = {
+        x: mmToPx(segment.endMm.x - outputMm.x, ppi),
+        y: mmToPx(segment.endMm.y - outputMm.y, ppi),
+      };
+      return {
+        id: segment.id,
+        axis: segment.axis,
+        startPx:
+          segment.axis === 'horizontal'
+            ? { x: Math.round(startRaw.x), y: snapStrokeCoordinate(startRaw.y, strokePx) }
+            : { x: snapStrokeCoordinate(startRaw.x, strokePx), y: Math.round(startRaw.y) },
+        endPx:
+          segment.axis === 'horizontal'
+            ? { x: Math.round(endRaw.x), y: snapStrokeCoordinate(endRaw.y, strokePx) }
+            : { x: snapStrokeCoordinate(endRaw.x, strokePx), y: Math.round(endRaw.y) },
+        strokePx,
+        lineCap: 'butt',
+        colorMode: segment.colorMode,
+      };
+    });
 
   const selectedOutputProfile = outputProfile(project, profiles);
   const migratedWorkingSpace = project.colorManagement.workingSpaceId === 'linear-rec2020';
@@ -398,6 +414,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
   }
   const diagnostics: LayoutDiagnostic[] = [
     ...cropResult.diagnostics,
+    ...calibratedCropFeasibility.diagnostics,
     ...(outsidePrintableItemIds.length > 0
       ? [
           {
@@ -492,6 +509,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
     requiredProfileIds: collectResourceProfileIds(images, selectedOutputProfile),
     processingFit:
       cropResult.processingFit &&
+      calibratedCropFeasibility.processingFit &&
       outsidePrintableItemIds.length === 0 &&
       unfilledBleedItemIds.length === 0,
     diagnostics,

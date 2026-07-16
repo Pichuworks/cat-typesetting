@@ -114,6 +114,13 @@ mark footprint. It does not alter existing manual placements or export-time
 geometry. `manual` and `none` skip this solve-box adjustment; RenderPlan
 preflight still rejects marks that cannot be represented inside Printable.
 
+The generator's accepted document-space segments are not assumed to remain
+valid after printer calibration. RenderPlan transforms every segment and Trim
+rectangle with the same offset/scale, reruns Printable containment and Trim-
+interior exclusion, and filters new failures before pixel snapping. These
+post-calibration diagnostics independently block `processingFit` even when the
+item's calibrated Bleed Box still fits.
+
 Intermediate image handles must have explicit lifetime management. Tiling
 reduces working-set pressure but does not eliminate WASM heap, codec, encoded
 output, or Blob allocation limits.
