@@ -300,7 +300,10 @@ requirement audit and measured printer/driver trials; feed accuracy, downstream
 scaling, and physical cut registration cannot be established by browser tests.
 Responsive verification now covers a 600 px workspace where all Printable,
 quality, Imposition, Trim, Bleed, Safe, crop-mark, guide, snapping, and physical
-nudge controls remain visible instead of being removed at the breakpoint.
+nudge controls remain visible instead of being removed at the breakpoint. A
+360 px browser inspection additionally proves that print-condition and
+imposition commands remain reachable and that the scrolling imposition and
+export dialogs retain their fixed actions without overlap.
 
 ## Execution waves
 

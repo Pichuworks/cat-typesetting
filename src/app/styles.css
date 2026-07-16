@@ -3001,18 +3001,25 @@ select:focus-visible {
 
 @media (max-width: 650px) {
   .studio-shell {
-    grid-template-rows: 48px 42px minmax(0, 1fr) 30px;
+    grid-template-rows: 48px auto minmax(0, 1fr) 30px;
   }
 
   .privacy-badge {
     font-size: 0;
   }
 
-  .toolbar-group--commands,
   .toolbar-divider,
   .zoom-control button:last-child,
   .canvas-page-summary span {
     display: none;
+  }
+
+  .project-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .toolbar-spacer {
+    min-width: 0;
   }
 
   .canvas-region {

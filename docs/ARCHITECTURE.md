@@ -421,9 +421,10 @@ PNG, exact-page imposition PDF, and full-sheet vector calibration PDF adapters
 are implemented. The required manual editor toolkit now includes drag/resize,
 quarter-turn rotation, numeric geometry, aspect locking, alignment, centring,
 distribution, multi-selection, duplication, deletion, locking, snapping, and
-persistent guides. Narrow workspaces retain every production-boundary toggle
-and the physical nudge control by wrapping the canvas toolbar instead of hiding
-those controls. Exhaustive packing search remains an optional algorithmic
-extension beyond the deterministic Guillotine and MaxRects implementations;
-measured printer/driver output validation remains a release-process gate rather
-than a browser architecture feature.
+persistent guides. Narrow workspaces retain print-condition and imposition
+commands, every production-boundary toggle, snapping, and the physical nudge
+control by wrapping both toolbars instead of hiding those controls. Exhaustive
+packing search remains an optional algorithmic extension beyond the
+deterministic Guillotine and MaxRects implementations; measured printer/driver
+output validation remains a release-process gate rather than a browser
+architecture feature.

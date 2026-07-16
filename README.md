@@ -67,7 +67,9 @@ Missing assets never display stale previews.
 The application now opens directly into the Rina Precision desktop shell:
 a light cool-grey title and status surface, compact project toolbar, local
 asset library, physical page workspace, page/item/export properties, and
-responsive side drawers. User-facing copy is centralized in the Simplified
+responsive side drawers. At narrow widths the project and canvas toolbars wrap
+instead of hiding print-condition, imposition, production-boundary, snapping,
+or physical-nudge controls. User-facing copy is centralized in the Simplified
 Chinese locale module. The existing 16-bit TIFF and ICC browser proof remains
 available from the properties panel.
 The toolbar help command now opens a compact, responsive print reference with
