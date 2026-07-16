@@ -69,6 +69,10 @@ handles now resize the Trim Box directly in Paper-space millimetres, preserve
 the opposite corner and optional aspect ratio, and coalesce the complete
 pointer gesture into one undo entry with Escape cancellation. Page and selected-product
 properties plus export pixel/memory status are live rather than static.
+Multi-selection now exposes six alignment and two equal-gap distribution
+commands in the canvas toolbar. They preserve millimetre dimensions, keep
+image frames synchronized, reject partially locked selections, and are covered
+through command, history, component, and browser tests.
 The fixed-size workflow now replaces products as one undoable command, assigns
 available assets under explicit blank/cycle policy, preserves real item IDs in
 layout results, and applies only geometrically feasible layouts. UI diagnostics

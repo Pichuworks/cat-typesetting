@@ -109,6 +109,14 @@ Repeated pointer moves replace the validated item rectangle inside that
 transaction; pointer-up records one history entry, while Escape or pointer
 cancellation restores the captured project snapshot.
 
+Multi-object alignment and distribution use the pure `editor/alignment`
+functions and enter the document only through project commands. Commands map
+the selected IDs to immutable Trim rectangles, update position without changing
+size, and copy the resulting rectangle to an attached image frame. A locked
+member makes the complete command a no-op, so the UI cannot claim equal
+spacing after only a subset moved. Each alignment or distribution click is one
+history entry.
+
 ## Rendering boundary
 
 There is one professional rendering path:

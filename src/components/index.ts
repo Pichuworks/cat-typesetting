@@ -6,6 +6,7 @@ export * from './LayoutPanel';
 export * from './ProductCreator';
 export * from './PropertiesPanel';
 export * from './PrintProfileDialog';
+export * from './SelectionArrangeToolbar';
 export * from './StatusBar';
 export * from './StudioShell';
 export * from './Toolbar';

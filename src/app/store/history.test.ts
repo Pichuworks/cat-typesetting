@@ -27,6 +27,25 @@ test('coalesces a drag into one undo entry', () => {
   expect(findItem(store, 'item-1').trimBoxMm.x).toBeCloseTo(initialX + 0.3, 10);
 });
 
+test('records a multi-item alignment as one undoable history entry', () => {
+  const project = makeProject();
+  project.items.push({
+    ...project.items[0]!,
+    id: 'item-2',
+    trimBoxMm: { ...project.items[0]!.trimBoxMm, x: 40 },
+    placement: project.items[0]!.placement && {
+      ...project.items[0]!.placement,
+      frameMm: { ...project.items[0]!.placement.frameMm, x: 40 },
+    },
+  });
+  const store = createProjectStore(project);
+  store.getState().alignItems(['item-1', 'item-2'], 'left');
+  expect(store.getState().project.items.map((item) => item.trimBoxMm.x)).toEqual([10, 10]);
+  expect(store.getState().history.past).toHaveLength(1);
+  store.getState().undo();
+  expect(store.getState().project.items.map((item) => item.trimBoxMm.x)).toEqual([10, 40]);
+});
+
 test('coalesces continuous image slider changes into one undo entry', () => {
   const store = createProjectStore(makeProject());
   const initialZoom = findItem(store, 'item-1').placement?.zoom;

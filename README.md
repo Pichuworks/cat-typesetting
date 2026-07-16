@@ -73,6 +73,13 @@ The properties and status
 surfaces read the same live Zustand project state, including exact output
 pixels and raw-memory estimates. Locked products reject destructive geometry
 commands.
+Multi-selection now exposes a compact icon toolbar for left/center/right and
+top/middle/bottom alignment plus horizontal/vertical equal Trim-gap
+distribution. These commands operate on Paper-space millimetre rectangles,
+move image frames with their products, preserve dimensions, and create one
+undo entry per command. Distribution requires at least three products; a
+selection containing a locked product disables the complete arrangement group
+instead of partially moving it.
 The fixed-size workflow now creates an exact quantity of products with an
 explicit blank-or-cycle asset-shortage policy and runs the deterministic layout
 engine against real project item IDs. It keeps geometric and crop-processing

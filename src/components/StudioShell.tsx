@@ -14,6 +14,7 @@ import { ExportDialog } from './ExportDialog';
 import { ImpositionDialog } from './ImpositionDialog';
 import { PropertiesPanel } from './PropertiesPanel';
 import { PrintProfileDialog } from './PrintProfileDialog';
+import { SelectionArrangeToolbar } from './SelectionArrangeToolbar';
 import { StatusBar } from './StatusBar';
 import { Toolbar } from './Toolbar';
 
@@ -230,6 +231,12 @@ function CanvasRegion({
     marks: true,
   });
   const paper = getPaperBoxMm(projectState.project.printProfile);
+  const selectedItems = projectState.project.items.filter((item) =>
+    workspaceState.selectedItemIds.includes(item.id),
+  );
+  const arrangementDisabled =
+    selectedItems.length !== workspaceState.selectedItemIds.length ||
+    selectedItems.some((item) => item.locked);
   const toggle = (layer: keyof LayerVisibility) =>
     setLayers((current) => ({ ...current, [layer]: !current[layer] }));
   const stageStyle = {
@@ -240,10 +247,18 @@ function CanvasRegion({
   return (
     <section className="canvas-region" role="region" aria-label={strings.canvas.title}>
       <div className="canvas-toolbar">
-        <div>
+        <div className="canvas-page-summary">
           <strong>{`${projectState.project.printProfile.paper.name} ${projectState.project.printProfile.orientation === 'portrait' ? '竖向' : '横向'}`}</strong>
           <span>{`${paper.width} × ${paper.height} mm`}</span>
         </div>
+        <SelectionArrangeToolbar
+          selectedCount={selectedItems.length}
+          disabled={arrangementDisabled}
+          onAlign={(mode) => projectState.alignItems(workspaceState.selectedItemIds, mode)}
+          onDistribute={(axis) =>
+            projectState.distributeItems(workspaceState.selectedItemIds, axis)
+          }
+        />
         <div className="layer-toggles" aria-label="显示边界">
           {(
             [

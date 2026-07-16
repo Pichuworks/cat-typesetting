@@ -12,6 +12,7 @@ import type {
 } from '@/domain/project';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getImpositionBoxMm } from '@/geometry/boxes';
+import { alignRects, distributeRects, type AlignmentMode } from '@/editor/alignment';
 
 export interface FixedProductCreationSpec {
   trimWidthMm: number;
@@ -67,6 +68,47 @@ export const moveProjectItems = (
     ),
   };
 };
+
+const arrangeProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  arrange: (rects: readonly RectMm[]) => RectMm[],
+  minimumCount: number,
+): ProjectDocument => {
+  const ids = itemIdSet(itemIds);
+  const selected = project.items.filter((item) => ids.has(item.id));
+  if (selected.length < minimumCount || selected.some((item) => item.locked)) return project;
+  const arranged = arrange(selected.map((item) => item.trimBoxMm));
+  const rectById = new Map(selected.map((item, index) => [item.id, arranged[index]!]));
+  return {
+    ...project,
+    items: project.items.map((item) => {
+      const trimBoxMm = rectById.get(item.id);
+      return trimBoxMm === undefined
+        ? item
+        : {
+            ...item,
+            trimBoxMm,
+            ...(item.placement !== undefined && {
+              placement: { ...item.placement, frameMm: { ...trimBoxMm } },
+            }),
+          };
+    }),
+  };
+};
+
+export const alignProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  mode: AlignmentMode,
+): ProjectDocument => arrangeProjectItems(project, itemIds, (rects) => alignRects(rects, mode), 2);
+
+export const distributeProjectItems = (
+  project: ProjectDocument,
+  itemIds: readonly string[],
+  axis: 'horizontal' | 'vertical',
+): ProjectDocument =>
+  arrangeProjectItems(project, itemIds, (rects) => distributeRects(rects, axis), 3);
 
 export const resizeProjectItem = (
   project: ProjectDocument,

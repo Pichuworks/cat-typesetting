@@ -498,10 +498,52 @@ select:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
-.canvas-toolbar > div:first-child {
+.canvas-page-summary {
   display: flex;
   align-items: baseline;
   gap: 7px;
+}
+
+.selection-arrange-toolbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.selection-arrange-toolbar button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.selection-arrange-toolbar button:hover:not(:disabled) {
+  color: var(--cyan-dark);
+  background: var(--cyan-soft);
+  border-color: #bdd8dd;
+}
+
+.selection-arrange-toolbar button:disabled {
+  color: #a7b0b6;
+  cursor: not-allowed;
+}
+
+.selection-arrange-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--line-strong);
 }
 
 .canvas-toolbar strong {
@@ -1983,6 +2025,12 @@ select:focus-visible {
 
   .studio-statusbar > span {
     padding: 0 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .canvas-page-summary {
+    display: none;
   }
 }
 

@@ -11,10 +11,12 @@ import type {
 import { createStore } from 'zustand/vanilla';
 import {
   addProjectItem,
+  alignProjectItems,
   addProjectAsset,
   applyLayoutToProject,
   createFixedProjectProducts,
   deleteProjectItems,
+  distributeProjectItems,
   moveProjectItems,
   replaceCropMarks,
   replaceImpositionInsets,
@@ -30,6 +32,7 @@ import {
   replaceExportPpi,
   replaceExportRange,
 } from '../commands/project-commands';
+import type { AlignmentMode } from '@/editor/alignment';
 import type {
   FixedProductCreationSpec,
   ImagePlacementControls,
@@ -53,6 +56,8 @@ export interface ProjectStoreState {
   cancelTransaction(): void;
   updateProject(label: string, updater: ProjectUpdater): void;
   moveItems(itemIds: readonly string[], dxMm: number, dyMm: number): void;
+  alignItems(itemIds: readonly string[], mode: AlignmentMode): void;
+  distributeItems(itemIds: readonly string[], axis: 'horizontal' | 'vertical'): void;
   resizeItem(itemId: string, size: { width: number; height: number }): void;
   setItemRect(itemId: string, rect: { x: number; y: number; width: number; height: number }): void;
   rotateItems(itemIds: readonly string[]): void;
@@ -146,6 +151,10 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
       updateProject: apply,
       moveItems: (itemIds, dxMm, dyMm) =>
         apply('move-items', (project) => moveProjectItems(project, itemIds, dxMm, dyMm)),
+      alignItems: (itemIds, mode) =>
+        apply('align-items', (project) => alignProjectItems(project, itemIds, mode)),
+      distributeItems: (itemIds, axis) =>
+        apply('distribute-items', (project) => distributeProjectItems(project, itemIds, axis)),
       resizeItem: (itemId, size) =>
         apply('resize-item', (project) => resizeProjectItem(project, itemId, size)),
       setItemRect: (itemId, rect) =>
