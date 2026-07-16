@@ -101,7 +101,12 @@ browser reparses page geometry before download, and users print at 100% actual
 size before entering the measured correction into the reusable profile.
 The central workspace now renders Paper, quality, Printable, Imposition,
 Bleed, Trim, Safe and shared crop-mark layers as independent SVG geometry
-derived from the validated millimetre document. A starter 100 x 148 mm product
+derived from the validated millimetre document. The ruler is generated from
+Paper-space millimetres rather than a fixed CSS pattern: minor and labelled
+major intervals adapt to zoom while remaining aligned with the scrolling Paper
+Stage. Printable, quality, Imposition, Trim, Bleed, Safe, crop-mark, and guide
+visibility are independent workspace controls and never change project or
+export geometry. A starter 100 x 148 mm product
 can be selected and dragged in one undoable transaction, nudged by 0.1 mm (or
 1 mm with Shift), deleted, and edited numerically. Product width/height edits
 can preserve the stored aspect ratio, the ratio lock is an undoable project

@@ -96,7 +96,12 @@ The workspace now renders Paper, quality, Printable, Imposition, Bleed, Trim,
 Safe, selection, and shared crop marks as independent SVG groups from live
 project data. Pointer coordinates map through a reversible CSS-to-millimetre
 transform; each drag is one transaction, keyboard nudges use 0.1/1 mm steps,
-and toolbar undo/redo restores the entire gesture. Selected-product numeric
+and toolbar undo/redo restores the entire gesture. The former fixed-pixel ruler
+decoration is now a Paper-aligned millimetre ruler whose minor and labelled
+major steps adapt to zoom. Printable, quality, Imposition, Trim, Bleed, Safe,
+mark, and guide groups have independent workspace-only visibility controls;
+component and browser tests prove that the controls do not enter project
+history or persistence. Selected-product numeric
 resizing now honors an explicit persisted aspect-ratio lock, and product
 rotation is separate from image-content rotation. Single-selection SVG corner
 handles now resize the Trim Box directly in Paper-space millimetres, preserve

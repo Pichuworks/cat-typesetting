@@ -11,7 +11,16 @@ test('renders physical boxes and independent shared crop-mark geometry', () => {
     <svg>
       <GeometryLayers
         project={project}
-        layers={{ trim: true, bleed: true, safe: true, marks: true, guides: true }}
+        layers={{
+          printable: true,
+          quality: true,
+          imposition: true,
+          trim: true,
+          bleed: true,
+          safe: true,
+          marks: true,
+          guides: true,
+        }}
         selectedItemIds={[item.id]}
         imageEditItemId={undefined}
       />
@@ -33,7 +42,16 @@ test('clips a fill-mode runtime preview to its bleed box without persisting the 
       <GeometryLayers
         project={project}
         previewUrls={{ 'asset-1': 'blob:preview-1' }}
-        layers={{ trim: true, bleed: true, safe: true, marks: false, guides: true }}
+        layers={{
+          printable: true,
+          quality: true,
+          imposition: true,
+          trim: true,
+          bleed: true,
+          safe: true,
+          marks: false,
+          guides: true,
+        }}
         selectedItemIds={[]}
         imageEditItemId={undefined}
       />
@@ -54,4 +72,33 @@ test('clips a fill-mode runtime preview to its bleed box without persisting the 
   expect(clip?.getAttribute('width')).toBe('106');
   expect(clip?.getAttribute('height')).toBe('154');
   expect(JSON.stringify(project)).not.toContain('blob:preview-1');
+});
+
+test('hides workspace boundary layers independently from the project model', () => {
+  const project = createDefaultProject();
+  const { container } = render(
+    <svg>
+      <GeometryLayers
+        project={project}
+        layers={{
+          printable: false,
+          quality: false,
+          imposition: false,
+          trim: true,
+          bleed: true,
+          safe: true,
+          marks: true,
+          guides: true,
+        }}
+        selectedItemIds={[]}
+        imageEditItemId={undefined}
+      />
+    </svg>,
+  );
+
+  expect(container.querySelector('[data-layer="paper"]')).not.toBeNull();
+  expect(container.querySelector('[data-layer="printable"]')).toBeNull();
+  expect(container.querySelector('[data-layer="quality"]')).toBeNull();
+  expect(container.querySelector('[data-layer="imposition"]')).toBeNull();
+  expect(project.printProfile.paper.widthMm).toBe(210);
 });

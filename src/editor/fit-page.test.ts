@@ -8,9 +8,9 @@ describe('fit-page zoom', () => {
       paperMm: { width: 210, height: 297 },
     });
 
-    expect(zoom).toBeCloseTo(522 / 594, 10);
+    expect(zoom).toBeCloseTo(544 / 594, 10);
     expect(210 * 2 * zoom + 64).toBeLessThanOrEqual(800);
-    expect(297 * 2 * zoom + 118).toBeLessThanOrEqual(640);
+    expect(297 * 2 * zoom + 96).toBeLessThanOrEqual(640);
   });
 
   test('uses paper orientation rather than assuming portrait dimensions', () => {

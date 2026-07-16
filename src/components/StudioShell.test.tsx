@@ -74,10 +74,10 @@ test('fits the complete paper to the measured canvas viewport', async () => {
 
   await user.click(screen.getByRole('button', { name: '适合页面' }));
 
-  expect(screen.getByText('88%')).toBeTruthy();
+  expect(screen.getByText('92%')).toBeTruthy();
   const stage = container.querySelector('.paper-stage');
   if (!(stage instanceof HTMLDivElement)) throw new Error('Paper stage is missing');
-  expect(Number.parseFloat(stage.style.width)).toBeCloseTo(210 * 2 * (522 / 594), 8);
+  expect(Number.parseFloat(stage.style.width)).toBeCloseTo(210 * 2 * (544 / 594), 8);
 });
 
 test('creates and automatically lays out three postcards from the imposition workflow', async () => {

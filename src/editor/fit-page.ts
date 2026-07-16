@@ -25,9 +25,9 @@ export interface FitPageZoomOptions {
 /** Stable editor preview scale; never used for export conversion. */
 export const EDITOR_CSS_PX_PER_MM = 2;
 
-/** Ruler and visual breathing room retained around the fitted paper. */
+/** Paper-stage margins; the attached rulers fit inside the top/left allowance. */
 export const DEFAULT_FIT_PAGE_INSETS_PX: FitPageInsetsPx = {
-  top: 64,
+  top: 42,
   right: 32,
   bottom: 54,
   left: 32,

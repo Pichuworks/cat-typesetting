@@ -114,6 +114,14 @@ transaction: pointer down captures the prior project, pointer movement changes
 transient state, pointer up commits one entry, and Escape restores the captured
 state.
 
+Canvas rulers are also derived views. `editor/ruler` chooses legible physical
+minor and major intervals from the current CSS pixels-per-millimetre scale;
+`CanvasRulers` positions those ticks against the Paper Stage, so zooming and
+scrolling cannot turn them into arbitrary screen-pixel decoration. Boundary
+visibility flags stay in component workspace state. Hiding Printable, quality,
+Imposition, item boxes, marks, or guides never mutates the validated document
+or RenderPlan.
+
 Product-frame edits change Trim geometry and therefore recalculate Bleed, Safe,
 and crop marks. Image-content edits change only crop, zoom, offset, alignment,
 fit mode, rotation, or opacity. They must not move Trim, Bleed, Safe, or crop

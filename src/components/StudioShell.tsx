@@ -9,6 +9,7 @@ import { useStudioRuntime } from '@/app/use-studio-runtime';
 import type { ProjectDocument } from '@/domain/project';
 import {
   calculateFitPageZoom,
+  CanvasRulers,
   EDITOR_CSS_PX_PER_MM,
   EditorCanvas,
   type LayerVisibility,
@@ -342,6 +343,9 @@ function CanvasRegion({
   previewUrls: Readonly<Record<string, string>>;
 }) {
   const [layers, setLayers] = useState<LayerVisibility>({
+    printable: true,
+    quality: true,
+    imposition: true,
     trim: true,
     bleed: true,
     safe: true,
@@ -420,6 +424,9 @@ function CanvasRegion({
         <div className="layer-toggles" aria-label="显示边界">
           {(
             [
+              ['printable', strings.canvas.togglePrintable],
+              ['quality', strings.canvas.toggleQuality],
+              ['imposition', strings.canvas.toggleImposition],
               ['trim', strings.canvas.toggleTrim],
               ['bleed', strings.canvas.toggleBleed],
               ['safe', strings.canvas.toggleSafe],
@@ -427,7 +434,7 @@ function CanvasRegion({
               ['guides', strings.canvas.toggleGuides],
             ] as const
           ).map(([id, label]) => (
-            <label key={id}>
+            <label key={id} data-layer-toggle={id}>
               <input type="checkbox" checked={layers[id]} onChange={() => toggle(id)} />
               {label}
             </label>
@@ -458,9 +465,12 @@ function CanvasRegion({
         </div>
       </div>
       <div ref={viewportRef} className="canvas-viewport">
-        <div className="ruler ruler--horizontal" aria-hidden="true" />
-        <div className="ruler ruler--vertical" aria-hidden="true" />
         <div className="paper-stage" style={stageStyle}>
+          <CanvasRulers
+            widthMm={paper.width}
+            heightMm={paper.height}
+            cssPxPerMm={EDITOR_CSS_PX_PER_MM * workspaceState.zoom}
+          />
           <EditorCanvas
             project={projectState.project}
             previewUrls={previewUrls}

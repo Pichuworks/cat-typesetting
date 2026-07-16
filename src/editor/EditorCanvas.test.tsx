@@ -44,7 +44,16 @@ const renderCanvas = (overrides: Partial<EditorCanvasProps> = {}) => {
       snapEnabled={false}
       nudgeStepMm={0.1}
       imageEditItemId={undefined}
-      layers={{ trim: true, bleed: true, safe: true, marks: true, guides: true }}
+      layers={{
+        printable: true,
+        quality: true,
+        imposition: true,
+        trim: true,
+        bleed: true,
+        safe: true,
+        marks: true,
+        guides: true,
+      }}
       selectedItemIds={[project.items[0]!.id]}
       selectedGuideId={undefined}
       {...handlers}

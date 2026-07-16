@@ -15,6 +15,9 @@ import {
 import type { ResizeHandle } from './resize-geometry';
 
 export interface LayerVisibility {
+  printable: boolean;
+  quality: boolean;
+  imposition: boolean;
   trim: boolean;
   bleed: boolean;
   safe: boolean;
@@ -95,17 +98,21 @@ export function GeometryLayers({
       <g data-layer="paper">
         <RectShape className="paper-box" rect={paper} />
       </g>
-      {quality !== undefined && (
+      {layers.quality && quality !== undefined && (
         <g data-layer="quality">
           <RectShape className="quality-box" rect={quality} />
         </g>
       )}
-      <g data-layer="printable">
-        <RectShape className="printable-box" rect={printable} />
-      </g>
-      <g data-layer="imposition">
-        <RectShape className="imposition-box" rect={imposition} />
-      </g>
+      {layers.printable && (
+        <g data-layer="printable">
+          <RectShape className="printable-box" rect={printable} />
+        </g>
+      )}
+      {layers.imposition && (
+        <g data-layer="imposition">
+          <RectShape className="imposition-box" rect={imposition} />
+        </g>
+      )}
       <g data-layer="items">
         {project.items.map((item) => {
           const boxes = getItemBoxesMm(item);

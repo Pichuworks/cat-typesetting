@@ -36,6 +36,6 @@ test('fits the complete Paper Box inside the measured canvas viewport', async ({
 
   expect(geometry.paper.left).toBeGreaterThanOrEqual(geometry.viewport.left + 31.5);
   expect(geometry.paper.right).toBeLessThanOrEqual(geometry.viewport.right - 31.5);
-  expect(geometry.paper.top).toBeGreaterThanOrEqual(geometry.viewport.top + 63.5);
+  expect(geometry.paper.top).toBeGreaterThanOrEqual(geometry.viewport.top + 41.5);
   expect(geometry.paper.bottom).toBeLessThanOrEqual(geometry.viewport.bottom - 53.5);
 });
