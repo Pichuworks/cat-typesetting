@@ -318,10 +318,13 @@ must be derived from capability results, not user-agent strings alone.
 ## Static deployment and privacy
 
 Cloudflare Pages runs `npm run build` and serves `dist` as a static root-path
-SPA. The completed deployment will set COOP/COEP/CORP headers required for the
-professional worker and will serve fonts, icons, workers, WASM, profiles, and
-fixtures from the same origin. Runtime application code must not call remote
-storage, analytics, telemetry, font, or image-processing services.
+SPA. The deployment sets COOP/COEP/CORP headers required for the professional
+worker, forces HTML revalidation, applies immutable caching only to hashed
+assets, and serves fonts, icons, workers, WASM, profiles, and fixtures from the
+same origin. A post-build verifier rejects missing headers, fallback routing,
+remote entry references, Worker chunks, or the WASM binary. Runtime application
+code must not call remote storage, analytics, telemetry, font, or image-processing
+services.
 
 Complete `.imposition.zip` packages carry `project.json`, byte-identical
 original assets, content-addressed ICC resources, and optional non-authoritative

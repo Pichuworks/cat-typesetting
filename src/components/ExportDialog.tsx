@@ -6,6 +6,7 @@ import type { ProjectDocument } from '@/domain/project';
 import {
   exportEncoders,
   getExportEncoder,
+  getRequiredImagingCapabilityStatus,
   loadProfessionalRenderJob,
   type ProfessionalRenderProgress,
   type ProfessionalRenderResult,
@@ -80,6 +81,7 @@ export function ExportDialog({
   const plan = 'plan' in planned ? planned.plan : undefined;
   const encoder = getExportEncoder(project.export.format);
   const estimate = plan === undefined ? undefined : encoder.estimate({ plan });
+  const encoderCapability = getRequiredImagingCapabilityStatus();
   const encoderSupported = encoder.isSupported();
   const [progress, setProgress] = useState<ProfessionalRenderProgress>();
   const [error, setError] = useState<string>();
@@ -316,7 +318,11 @@ export function ExportDialog({
                 />
                 <Summary
                   label={strings.export.encoder}
-                  value={`${encoder.label} · ${encoderSupported ? strings.export.encoderSupported : strings.export.encoderUnsupported}`}
+                  value={`${encoder.label} · ${
+                    encoderSupported
+                      ? strings.export.encoderSupported
+                      : strings.export.encoderMissing(encoderCapability.missing.join(', '))
+                  }`}
                   warning={!encoderSupported}
                 />
                 <Summary

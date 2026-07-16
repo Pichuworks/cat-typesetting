@@ -332,7 +332,7 @@ export const zhCN = {
     },
     encoder: '编码器',
     encoderSupported: '浏览器支持',
-    encoderUnsupported: '当前浏览器不支持',
+    encoderMissing: (capabilities: string) => `当前浏览器不支持 · 缺少 ${capabilities}`,
     close: '关闭',
     settings: '导出设置',
     rangeSetting: '导出范围',

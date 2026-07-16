@@ -257,6 +257,14 @@ Deflate, PPI, and ICC bytes without loading the complete output. Atomic
 cancellation unwinds libtiff and removes partial files; browsers without a sync
 access handle retain a strictly capped in-memory fallback. Browser tests prove
 both successful OPFS delivery and cancellation cleanup.
+Professional encoder availability now derives from one synchronous capability
+gate covering cross-origin isolation, SharedArrayBuffer, WebAssembly SIMD,
+WebAssembly exception handling, Worker, and Blob support. It reports exact
+missing primitives and does not treat optional OPFS streaming as an encoding
+requirement. Cloudflare Pages headers now separate HTML revalidation from
+immutable hashed assets and add basic response hardening. `npm run build`
+finishes with a static verifier for headers, SPA fallback, local entry
+references, Worker chunks, and the imaging WASM binary.
 
 ## Execution waves
 

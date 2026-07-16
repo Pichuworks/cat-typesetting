@@ -1,4 +1,5 @@
 import type { RenderPlan } from '@/rendering';
+import { getRequiredImagingCapabilityStatus } from './capabilities';
 import { renderProfessionalFile } from './professional-render-client';
 import type {
   ProfessionalRenderProgress,
@@ -46,14 +47,13 @@ const assertMatchingFormat = (id: ExportEncoderId, plan: RenderPlan) => {
   }
 };
 
-const browserWorkerSupported = () =>
-  typeof Worker === 'function' && typeof Blob === 'function' && typeof WebAssembly === 'object';
-
 const createEncoder = (id: ExportEncoderId, label: string): VerifiedExportEncoder => {
   const encodeVerified = async (spec: ExportJob) => {
     assertMatchingFormat(id, spec.plan);
-    if (!browserWorkerSupported())
-      throw new Error(`${label} 编码器需要浏览器 Web Worker 与 WebAssembly`);
+    const capability = getRequiredImagingCapabilityStatus();
+    if (!capability.supported) {
+      throw new Error(`${label} 编码器不可用：缺少 ${capability.missing.join(', ')}`);
+    }
     return renderProfessionalFile(
       {
         plan: spec.plan,
@@ -69,7 +69,7 @@ const createEncoder = (id: ExportEncoderId, label: string): VerifiedExportEncode
   return {
     id,
     label,
-    isSupported: browserWorkerSupported,
+    isSupported: () => getRequiredImagingCapabilityStatus().supported,
     estimate(spec) {
       assertMatchingFormat(id, spec.plan);
       return {

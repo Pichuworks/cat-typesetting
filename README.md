@@ -354,11 +354,15 @@ Use these Cloudflare Pages settings:
 
 Development and Vite preview send cross-origin isolation headers. Cloudflare
 Pages receives matching `public/_headers`, the root SPA fallback in
-`public/_redirects`, and immutable caching for hashed assets. Vite emits the
-worker and WASM as separate lazy-loaded production assets. Rolldown separates
+`public/_redirects`, explicit HTML revalidation, immutable caching for hashed
+assets, and `nosniff`/referrer/permissions hardening. Vite emits the worker and
+WASM as separate lazy-loaded production assets. The build command finishes by
+verifying these deployment files, local entry references, Worker chunks, and
+the WASM binary in `dist`; a broken static delivery contract fails the build.
+Rolldown separates
 the initial React/Zustand framework, Zod validation, and icon modules from the
-application entry; the current minified application chunk is approximately
-253 kB rather than crossing the 500 kB warning threshold.
+application entry; the current minified application chunk remains below the
+500 kB warning threshold.
 
 ## Architecture
 

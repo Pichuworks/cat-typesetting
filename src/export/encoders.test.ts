@@ -4,7 +4,14 @@ import { buildRenderPlan } from '@/rendering';
 import { makeProject } from '../tests/builders';
 import { exportEncoders, getExportEncoder } from './encoders';
 
-const mocks = vi.hoisted(() => ({ renderProfessionalFile: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  renderProfessionalFile: vi.fn(),
+  capabilityStatus: vi.fn(() => ({ supported: true, missing: [] })),
+}));
+
+vi.mock('./capabilities', () => ({
+  getRequiredImagingCapabilityStatus: mocks.capabilityStatus,
+}));
 
 vi.mock('./professional-render-client', () => ({
   renderProfessionalFile: mocks.renderProfessionalFile,
@@ -13,6 +20,7 @@ vi.mock('./professional-render-client', () => ({
 afterEach(() => {
   vi.unstubAllGlobals();
   mocks.renderProfessionalFile.mockReset();
+  mocks.capabilityStatus.mockClear();
 });
 
 test('registers one stable encoder for every validated export format', () => {
