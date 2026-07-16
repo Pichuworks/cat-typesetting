@@ -14,9 +14,12 @@ test('shows persisted asset metadata, preview, and usage state', () => {
       lifecycle="ready"
       importing={undefined}
       message={undefined}
+      profiles={[]}
+      inputProfileAssignments={{}}
       onFiles={vi.fn()}
       onRelinkAsset={vi.fn()}
       onDeleteAsset={vi.fn()}
+      onChangeInputProfile={vi.fn()}
       onCancelImport={vi.fn()}
       onClose={vi.fn()}
     />,
@@ -42,9 +45,12 @@ test('makes missing assets explicit without manufacturing a preview URL', () => 
       lifecycle="ready"
       importing={undefined}
       message={undefined}
+      profiles={[]}
+      inputProfileAssignments={{}}
       onFiles={vi.fn()}
       onRelinkAsset={vi.fn()}
       onDeleteAsset={vi.fn()}
+      onChangeInputProfile={vi.fn()}
       onCancelImport={vi.fn()}
       onClose={vi.fn()}
     />,
@@ -68,9 +74,12 @@ test('deletes resources and chooses a local replacement for missing originals', 
       lifecycle="ready"
       importing={undefined}
       message={undefined}
+      profiles={[]}
+      inputProfileAssignments={{}}
       onFiles={vi.fn()}
       onRelinkAsset={onRelinkAsset}
       onDeleteAsset={onDeleteAsset}
+      onChangeInputProfile={vi.fn()}
       onCancelImport={vi.fn()}
       onClose={vi.fn()}
     />,
@@ -83,4 +92,45 @@ test('deletes resources and chooses a local replacement for missing originals', 
   const replacement = new File(['replacement'], 'replacement.tif', { type: 'image/tiff' });
   await user.upload(screen.getByLabelText('选择重新链接文件'), replacement);
   expect(onRelinkAsset).toHaveBeenCalledWith('asset-1', replacement);
+});
+
+test('assigns only a linked colour-space-compatible input ICC to an untagged asset', async () => {
+  const user = userEvent.setup();
+  const base = makeProject();
+  const asset = {
+    ...base.assets[0]!,
+    colorModel: 'cmyk' as const,
+    iccProfileResourceId: undefined,
+  };
+  const cmykProfile = {
+    ...base.profiles[0]!,
+    id: 'cmyk-profile',
+    name: 'CMYK press profile',
+    colorSpace: 'cmyk' as const,
+  };
+  const onChangeInputProfile = vi.fn();
+  render(
+    <AssetPanel
+      open
+      drawer={false}
+      assets={[{ asset, usedCount: 0 }]}
+      lifecycle="ready"
+      importing={undefined}
+      message={undefined}
+      profiles={[base.profiles[0]!, cmykProfile]}
+      inputProfileAssignments={{}}
+      onFiles={vi.fn()}
+      onRelinkAsset={vi.fn()}
+      onDeleteAsset={vi.fn()}
+      onChangeInputProfile={onChangeInputProfile}
+      onCancelImport={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+
+  const select = screen.getByRole('combobox', { name: 'postcard.tif 的输入 ICC' });
+  expect(screen.getByRole('option', { name: '需要指定 CMYK ICC' })).toBeTruthy();
+  expect(screen.queryByRole('option', { name: 'RGB output profile' })).toBeNull();
+  await user.selectOptions(select, 'cmyk-profile');
+  expect(onChangeInputProfile).toHaveBeenCalledWith('asset-1', 'cmyk-profile');
 });

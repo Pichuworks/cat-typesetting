@@ -380,6 +380,28 @@ describe('undoable project commands', () => {
     expect(store.getState().project.assets).toHaveLength(0);
   });
 
+  test('undoes and redoes an asset input-profile assignment', () => {
+    const project = makeProject();
+    project.assets = [
+      { ...project.assets[0]!, colorModel: 'cmyk', iccProfileResourceId: undefined },
+    ];
+    project.profiles = [{ ...project.profiles[0]!, colorSpace: 'cmyk' }];
+    project.colorManagement.inputProfileAssignments = {};
+    const store = createProjectStore(project);
+
+    store.getState().setAssetInputProfile('asset-1', 'profile-1');
+    expect(store.getState().project.colorManagement.inputProfileAssignments).toEqual({
+      'asset-1': 'profile-1',
+    });
+    expect(store.getState().history.past).toHaveLength(1);
+    store.getState().undo();
+    expect(store.getState().project.colorManagement.inputProfileAssignments).toEqual({});
+    store.getState().redo();
+    expect(store.getState().project.colorManagement.inputProfileAssignments).toEqual({
+      'asset-1': 'profile-1',
+    });
+  });
+
   test('records required project commands independently', () => {
     const store = createProjectStore(makeProject());
     const initial = store.getState().project;

@@ -740,6 +740,45 @@ export const addProjectProfile = (
   });
 };
 
+/** Assign a linked, colour-space-compatible input ICC to an untagged asset. */
+export const replaceAssetInputProfile = (
+  project: ProjectDocument,
+  assetId: string,
+  profileId: string | undefined,
+): ProjectDocument => {
+  const asset = project.assets.find((candidate) => candidate.id === assetId);
+  if (asset === undefined) throw new Error(`Unknown input-profile asset: ${assetId}`);
+  if (asset.iccProfileResourceId !== undefined) {
+    throw new Error(`Asset already has an embedded ICC profile: ${asset.name}`);
+  }
+  if (profileId !== undefined) {
+    const profile = project.profiles.find((candidate) => candidate.id === profileId);
+    if (profile === undefined) throw new Error(`Unknown input ICC profile: ${profileId}`);
+    if (profile.relinkState !== 'linked') throw new Error(`输入 ICC 配置不可用：${profile.name}`);
+    if (asset.colorModel === undefined || asset.colorModel === 'other') {
+      throw new Error(`无法确定资源色彩模型：${asset.name}`);
+    }
+    if (profile.colorSpace !== asset.colorModel) {
+      throw new Error(
+        `输入 ICC 色彩空间不匹配：需要 ${asset.colorModel}，实际 ${profile.colorSpace}`,
+      );
+    }
+  }
+  const assignments = Object.fromEntries(
+    Object.entries(project.colorManagement.inputProfileAssignments).filter(
+      ([candidateAssetId]) => candidateAssetId !== assetId,
+    ),
+  );
+  if (profileId !== undefined) assignments[assetId] = profileId;
+  return ProjectDocumentSchema.parse({
+    ...project,
+    colorManagement: {
+      ...project.colorManagement,
+      inputProfileAssignments: assignments,
+    },
+  });
+};
+
 /** Remove a logical asset and detach every placement/assignment that references it. */
 export const deleteProjectAsset = (project: ProjectDocument, assetId: string): ProjectDocument => {
   if (!project.assets.some((asset) => asset.id === assetId)) return project;

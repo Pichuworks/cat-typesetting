@@ -236,6 +236,10 @@ LittleCMS to load it, and executes a one-pixel profile transform before the
 content-addressed Blob and descriptor enter the project. The PNG/TIFF export
 dialog allows built-in sRGB or any linked RGB project profile; Gray, CMYK, and
 missing profiles remain visible resources but cannot be selected as RGB output.
+For source images without an embedded profile, the asset library exposes a
+per-resource input ICC assignment. It only offers linked profiles whose colour
+space matches the decoded image. Untagged CMYK TIFF remains blocked until a
+CMYK profile is explicitly assigned; the assignment is persisted and undoable.
 
 OPFS streaming targets remain in development and must not be treated as
 implemented yet. Exhaustive mixed-size search and non-common-cut channel

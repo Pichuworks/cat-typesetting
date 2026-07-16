@@ -77,6 +77,12 @@ linked RGB project profile; unavailable, Gray, and CMYK profiles cannot be
 chosen as RGB output. The encoder independently verifies that the selected ICC
 bytes are embedded in the result.
 
+For untagged source resources, `inputProfileAssignments` is edited from the
+asset library as an undoable project command. The command requires a linked ICC
+whose device colour space matches the decoded asset. Embedded profiles remain
+authoritative and cannot be overridden by a dormant assignment. Untagged CMYK
+continues to fail preflight until the user explicitly selects a CMYK profile.
+
 ## High-precision composition
 
 wasm-vips evaluates a demand-driven tiled graph. Source images are decoded from

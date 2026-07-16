@@ -80,6 +80,10 @@ export const zhCN = {
     relinkUnavailable: '只能重新链接当前标记为缺失的资源。',
     ppi: (x: string, y: string) => `${x} × ${y} PPI`,
     noPpi: '无内嵌 PPI',
+    inputProfile: (name: string) => `${name} 的输入 ICC`,
+    embeddedProfile: '使用图片内嵌 ICC',
+    assumedProfile: '自动（按色彩模型）',
+    cmykProfileRequired: '需要指定 CMYK ICC',
   },
   canvas: {
     title: '拼版画布',

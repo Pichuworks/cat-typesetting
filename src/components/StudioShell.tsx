@@ -182,9 +182,14 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           lifecycle={runtime.lifecycle}
           importing={runtime.importing}
           message={runtime.message}
+          profiles={projectState.project.profiles}
+          inputProfileAssignments={projectState.project.colorManagement.inputProfileAssignments}
           onFiles={(files) => void runtime.importFiles(files)}
           onRelinkAsset={(assetId, file) => void runtime.relinkAsset(assetId, file)}
           onDeleteAsset={(assetId) => projectState.deleteAsset(assetId)}
+          onChangeInputProfile={(assetId, profileId) =>
+            projectState.setAssetInputProfile(assetId, profileId)
+          }
           onCancelImport={runtime.cancelImport}
           onClose={() => setAssetPanelOpen(false)}
         />

@@ -7,6 +7,7 @@ import {
   deleteProjectAsset,
   replaceProjectAsset,
   replaceProjectProfile,
+  replaceAssetInputProfile,
   updateImagePlacementControls,
   updateItemSafe,
 } from './project-commands';
@@ -99,6 +100,42 @@ test('deletes an asset by detaching placements and input profile assignments', (
   expect(next.colorManagement.inputProfileAssignments).toEqual({});
   expect(next.items[0]?.trimBoxMm).toEqual(project.items[0]?.trimBoxMm);
   expect(ProjectDocumentSchema.parse(next)).toEqual(next);
+});
+
+test('assigns and clears a linked input ICC without changing image or Trim geometry', () => {
+  const project = makeProject();
+  const asset = project.assets[0]!;
+  project.assets = [{ ...asset, colorModel: 'cmyk', iccProfileResourceId: undefined }];
+  project.profiles = [{ ...project.profiles[0]!, colorSpace: 'cmyk' }];
+  project.colorManagement.inputProfileAssignments = {};
+
+  const assigned = replaceAssetInputProfile(project, 'asset-1', 'profile-1');
+  expect(assigned.colorManagement.inputProfileAssignments).toEqual({ 'asset-1': 'profile-1' });
+  expect(assigned.items).toEqual(project.items);
+  expect(assigned.assets).toEqual(project.assets);
+
+  const cleared = replaceAssetInputProfile(assigned, 'asset-1', undefined);
+  expect(cleared.colorManagement.inputProfileAssignments).toEqual({});
+  expect(ProjectDocumentSchema.parse(cleared)).toEqual(cleared);
+});
+
+test('rejects missing, unavailable, embedded, and colour-space-mismatched input profiles', () => {
+  const project = makeProject();
+  expect(() => replaceAssetInputProfile(project, 'asset-1', 'profile-1')).toThrow(
+    'already has an embedded ICC',
+  );
+
+  project.assets = [{ ...project.assets[0]!, colorModel: 'cmyk', iccProfileResourceId: undefined }];
+  project.colorManagement.inputProfileAssignments = {};
+  expect(() => replaceAssetInputProfile(project, 'asset-1', 'missing')).toThrow(
+    'Unknown input ICC',
+  );
+  expect(() => replaceAssetInputProfile(project, 'asset-1', 'profile-1')).toThrow('色彩空间不匹配');
+
+  project.profiles = [{ ...project.profiles[0]!, colorSpace: 'cmyk', relinkState: 'missing' }];
+  expect(() => replaceAssetInputProfile(project, 'asset-1', 'profile-1')).toThrow(
+    '输入 ICC 配置不可用',
+  );
 });
 
 test('relinks an asset without changing its id, order, or product references', () => {

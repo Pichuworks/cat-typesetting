@@ -204,6 +204,10 @@ a disposable wasm-vips worker before content-addressed persistence. Linked RGB
 profiles are selectable as 16-bit PNG/TIFF output, the selection survives
 PNG/TIFF format changes, and browser coverage reparses a custom-profile TIFF to
 prove exact ICC embedding.
+The asset library now closes the untagged-CMYK input path with per-resource ICC
+assignment. Only linked, colour-space-compatible profiles are offered; embedded
+ICC remains authoritative, and assignment changes participate in undo/redo and
+project persistence without changing placement or trim geometry.
 
 ## Execution waves
 

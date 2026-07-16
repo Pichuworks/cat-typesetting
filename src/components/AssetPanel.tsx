@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { strings } from '@/app/i18n';
-import type { AssetRecord } from '@/domain/project';
+import type { AssetRecord, IccProfileResource } from '@/domain/project';
 
 export interface AssetPanelItem {
   asset: AssetRecord;
@@ -26,9 +26,12 @@ interface AssetPanelProps {
   lifecycle: 'disabled' | 'initializing' | 'ready' | 'error';
   importing: { completed: number; total: number; fileName: string } | undefined;
   message: string | undefined;
+  profiles: readonly IccProfileResource[];
+  inputProfileAssignments: Readonly<Record<string, string>>;
   onFiles: (files: File[]) => void;
   onRelinkAsset: (assetId: string, file: File) => void;
   onDeleteAsset: (assetId: string) => void;
+  onChangeInputProfile: (assetId: string, profileId: string | undefined) => void;
   onCancelImport: () => void;
   onClose: () => void;
 }
@@ -40,9 +43,12 @@ export function AssetPanel({
   lifecycle,
   importing,
   message,
+  profiles,
+  inputProfileAssignments,
   onFiles,
   onRelinkAsset,
   onDeleteAsset,
+  onChangeInputProfile,
   onCancelImport,
   onClose,
 }: AssetPanelProps) {
@@ -192,6 +198,38 @@ export function AssetPanel({
                       ? strings.assets.used(usedCount)
                       : strings.assets.unused}
                 </em>
+                {asset.iccProfileResourceId !== undefined ? (
+                  <small className="asset-input-profile-state">
+                    {strings.assets.embeddedProfile}
+                  </small>
+                ) : (
+                  <select
+                    className="asset-input-profile-select"
+                    aria-label={strings.assets.inputProfile(asset.name)}
+                    value={inputProfileAssignments[asset.id] ?? ''}
+                    disabled={disabled || asset.relinkState === 'missing'}
+                    onChange={(event) =>
+                      onChangeInputProfile(asset.id, event.currentTarget.value || undefined)
+                    }
+                  >
+                    <option value="">
+                      {asset.colorModel === 'cmyk'
+                        ? strings.assets.cmykProfileRequired
+                        : strings.assets.assumedProfile}
+                    </option>
+                    {profiles
+                      .filter(
+                        (profile) =>
+                          profile.colorSpace === asset.colorModel &&
+                          profile.relinkState === 'linked',
+                      )
+                      .map((profile) => (
+                        <option key={profile.id} value={profile.id}>
+                          {profile.name}
+                        </option>
+                      ))}
+                  </select>
+                )}
               </span>
               <span className="asset-item-actions">
                 {asset.relinkState === 'missing' && (

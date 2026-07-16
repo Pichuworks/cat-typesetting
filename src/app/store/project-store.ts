@@ -46,6 +46,7 @@ import {
   replaceExportPpi,
   replaceExportRange,
   replaceExportOutputProfile,
+  replaceAssetInputProfile,
 } from '../commands/project-commands';
 import type { AlignmentMode } from '@/editor/alignment';
 import type {
@@ -112,6 +113,7 @@ export interface ProjectStoreState {
   setExportPpi(ppi: number): void;
   setExportRange(range: 'printable-box' | 'paper-box'): void;
   setExportOutputProfile(profileId: string): void;
+  setAssetInputProfile(assetId: string, profileId: string | undefined): void;
   applyLayout(result: LayoutResult): void;
   undo(): void;
   redo(): void;
@@ -283,6 +285,10 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('export-range', (project) => replaceExportRange(project, range)),
       setExportOutputProfile: (profileId) =>
         apply('export-output-profile', (project) => replaceExportOutputProfile(project, profileId)),
+      setAssetInputProfile: (assetId, profileId) =>
+        apply('asset-input-profile', (project) =>
+          replaceAssetInputProfile(project, assetId, profileId),
+        ),
       applyLayout: (result) =>
         apply('automatic-layout', (project) => applyLayoutToProject(project, result)),
       undo() {
