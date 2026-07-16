@@ -54,7 +54,8 @@ project snapshots, coalesces pointer interactions, supports required project
 commands, caps undo at 100 entries, and keeps workspace state separate.
 Versioned IndexedDB repositories now store validated projects and resource
 Blobs separately, detect missing asset/ICC keys during recovery, and provide a
-750 ms debounced autosave whose flush waits for active writes.
+750 ms debounced autosave whose flush waits for active writes. Document hiding
+and `pagehide` start pending writes before browser teardown.
 The complete print-condition editor now manages immutable factory examples and
 independently persisted user/measured profiles. It edits all feed, media,
 mechanical inset, safety, calibration, workflow, and output-recipe fields,

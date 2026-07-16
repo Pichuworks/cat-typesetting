@@ -1,6 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { makeProject } from '../tests/builders';
-import { createProjectAutosave, PersistenceError } from './autosave';
+import {
+  bindProjectAutosaveToPageLifecycle,
+  createProjectAutosave,
+  PersistenceError,
+  type AutosaveVisibilityTarget,
+} from './autosave';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -71,4 +76,52 @@ test('flush waits for a save already started by the debounce timer', async () =>
   await flushPromise;
   expect(flushed).toBe(true);
   expect(autosave.isPending()).toBe(false);
+});
+
+test('flushes the newest pending project when the document becomes hidden', async () => {
+  vi.useFakeTimers();
+  const save = vi
+    .fn<(project: ReturnType<typeof makeProject>) => Promise<void>>()
+    .mockResolvedValue();
+  const visibility = new EventTarget() as EventTarget & AutosaveVisibilityTarget;
+  Object.defineProperty(visibility, 'visibilityState', { configurable: true, value: 'visible' });
+  const page = new EventTarget();
+  const autosave = createProjectAutosave({ save });
+  const unbind = bindProjectAutosaveToPageLifecycle(autosave, { visibility, page });
+  autosave.schedule({ ...makeProject(), name: 'Hidden latest' });
+
+  visibility.dispatchEvent(new Event('visibilitychange'));
+  await Promise.resolve();
+  expect(save).not.toHaveBeenCalled();
+
+  Object.defineProperty(visibility, 'visibilityState', { configurable: true, value: 'hidden' });
+  visibility.dispatchEvent(new Event('visibilitychange'));
+  await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0]?.[0].name).toBe('Hidden latest');
+  expect(autosave.isPending()).toBe(false);
+  unbind();
+});
+
+test('flushes on pagehide and stops listening after unbind', async () => {
+  vi.useFakeTimers();
+  const save = vi
+    .fn<(project: ReturnType<typeof makeProject>) => Promise<void>>()
+    .mockResolvedValue();
+  const visibility = new EventTarget() as EventTarget & AutosaveVisibilityTarget;
+  Object.defineProperty(visibility, 'visibilityState', { configurable: true, value: 'visible' });
+  const page = new EventTarget();
+  const autosave = createProjectAutosave({ save });
+  const unbind = bindProjectAutosaveToPageLifecycle(autosave, { visibility, page });
+  autosave.schedule({ ...makeProject(), name: 'Leaving' });
+
+  page.dispatchEvent(new Event('pagehide'));
+  await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0]?.[0].name).toBe('Leaving');
+
+  unbind();
+  autosave.schedule({ ...makeProject(), name: 'After unbind' });
+  page.dispatchEvent(new Event('pagehide'));
+  await Promise.resolve();
+  expect(save).toHaveBeenCalledOnce();
+  autosave.cancel();
 });

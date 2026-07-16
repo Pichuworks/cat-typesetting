@@ -90,6 +90,10 @@ IndexedDB persistence stores the validated project separately from original
 asset and ICC blobs. Restoration loads and validates the project first, then
 resolves resources; a missing resource becomes an explicit relink state rather
 than a partially valid runtime object.
+The normal 750 ms trailing autosave is flushed as soon as the document becomes
+hidden or receives `pagehide`. These lifecycle events start the IndexedDB write
+before browser teardown; they do not claim that an already terminating browser
+can be held open until an asynchronous transaction completes.
 Missing descriptors are excluded from preview restoration even if an orphaned
 preview Blob remains. Relinking uses the same import worker and persistence
 transaction with an explicit existing asset ID, then replaces metadata in one

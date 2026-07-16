@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
-import { createProjectAutosave, type PersistenceError } from '@/persistence/autosave';
+import {
+  bindProjectAutosaveToPageLifecycle,
+  createProjectAutosave,
+  type PersistenceError,
+} from '@/persistence/autosave';
 import { openStudioDatabase, type StudioDatabase } from '@/persistence/database';
 import { removeProfileBlob, saveProfileBlob } from '@/persistence/blob-repository';
 import {
@@ -69,6 +73,7 @@ export function useStudioRuntime(
     let active = true;
     let openedDatabase: StudioDatabase | undefined;
     let unsubscribe: (() => void) | undefined;
+    let unbindAutosaveLifecycle: (() => void) | undefined;
     let autosave: ReturnType<typeof createProjectAutosave> | undefined;
     const reportPersistenceError = (error: PersistenceError) => {
       if (active) setMessage(error.message);
@@ -99,6 +104,7 @@ export function useStudioRuntime(
           save: (nextProject) => saveCurrentProject(openedDatabase!, nextProject),
           onError: reportPersistenceError,
         });
+        unbindAutosaveLifecycle = bindProjectAutosaveToPageLifecycle(autosave);
         unsubscribe = projectStore.subscribe((state, previous) => {
           if (state.project !== previous.project) autosave?.schedule(state.project);
         });
@@ -115,6 +121,7 @@ export function useStudioRuntime(
     return () => {
       active = false;
       unsubscribe?.();
+      unbindAutosaveLifecycle?.();
       importController.current?.abort();
       profileController.current?.abort();
       packageController.current?.abort();

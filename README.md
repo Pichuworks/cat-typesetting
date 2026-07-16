@@ -51,6 +51,9 @@ selection, zoom, and export progress stay outside project history. Versioned
 IndexedDB stores persist validated project JSON separately from original image,
 ICC, preview, and staging Blobs; recovery marks missing resources for relinking.
 Autosave uses a 750 ms trailing queue with explicit flush and cancellation.
+Pending edits are flushed early when the document becomes hidden or the page is
+left, reducing the unload window in which the browser could discard a debounced
+IndexedDB write.
 Local JPEG, PNG, and TIFF import now runs through a disposable wasm-vips
 worker, records bit depth, colour model, embedded PPI and ICC metadata, creates
 an sRGB WebP proxy, stores originals before project metadata, and keeps Object
