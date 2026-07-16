@@ -207,6 +207,17 @@ An arrangement can therefore have `geometricFit = true` and
 Deterministic layout tie-breaking evaluates processing feasibility before
 utilization, cut simplicity, and stable top-left ordering.
 
+When crop-mark space reservation is `automatic`, automatic layout algorithms
+solve inside the intersection of the Imposition Box and the Printable Box inset
+by `bleed + offset + clearance + mark length + half stroke width` on each side.
+This is computed from absolute millimetre boundaries, so an existing Imposition
+inset is not deducted a second time. The smaller solve box can reduce a maximum
+quantity or maximum size. If the required footprint consumes the Printable Box,
+the layout returns a zero solve box and a structured error instead of clipping
+marks or changing item scale. Manual placements remain unchanged. `manual`
+means the user-provided Imposition insets are authoritative; `none` skips this
+reservation while retaining post-layout processing checks.
+
 ## Effective PPI
 
 Embedded source DPI is metadata, not placed-image quality. Effective PPI is

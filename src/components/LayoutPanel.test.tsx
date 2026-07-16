@@ -23,6 +23,7 @@ const a5WorkflowSpec = { ...a5Spec, aspectRatio: 148 / 210 };
 test('shows exact A5 failure diagnostics and never applies a scaled layout', async () => {
   const user = userEvent.setup();
   const project = createFixedProjectProducts(makeProject(), a5Spec, () => crypto.randomUUID());
+  project.cropMarks.reserveSpace = 'none';
   const apply = vi.fn<(result: LayoutResult) => void>();
   render(
     <LayoutPanel
@@ -50,6 +51,7 @@ test('applies the mixed three-postcard arrangement with project item IDs', async
     aspectRatio: 100 / 148,
   };
   const project = createFixedProjectProducts(makeProject(), spec, () => crypto.randomUUID());
+  project.cropMarks.reserveSpace = 'none';
   const apply = vi.fn<(result: LayoutResult) => void>();
   render(
     <LayoutPanel
@@ -79,10 +81,12 @@ test('calculates and applies the maximum fixed-size quantity', async () => {
     gapMm: 3,
     aspectRatio: 100 / 148,
   };
+  const project = makeProject();
+  project.cropMarks.reserveSpace = 'none';
   render(
     <LayoutPanel
       mode="fixed-size-maximum-quantity"
-      project={makeProject()}
+      project={project}
       spec={spec}
       onApply={vi.fn()}
       onCreateOptimized={createOptimized}
@@ -104,10 +108,12 @@ test('calculates and applies the maximum fixed-size quantity', async () => {
 test('calculates and applies the largest Trim size for a fixed quantity', async () => {
   const user = userEvent.setup();
   const createOptimized = vi.fn();
+  const project = makeProject();
+  project.cropMarks.reserveSpace = 'none';
   render(
     <LayoutPanel
       mode="fixed-quantity-maximum-size"
-      project={makeProject()}
+      project={project}
       spec={a5WorkflowSpec}
       onApply={vi.fn()}
       onCreateOptimized={createOptimized}
@@ -124,4 +130,32 @@ test('calculates and applies the largest Trim size for a fixed quantity', async 
   expect(createdSpec.trimHeightMm).toBeCloseTo(204, 6);
   expect(result.scaleApplied).toBe(1);
   expect(mode).toBe('fixed-quantity-maximum-size');
+});
+
+test('uses the automatic crop-mark reserve when maximizing quantity', async () => {
+  const user = userEvent.setup();
+  const createOptimized = vi.fn();
+  const spec = {
+    ...a5WorkflowSpec,
+    trimWidthMm: 100,
+    trimHeightMm: 148,
+    gapMm: 3,
+    aspectRatio: 100 / 148,
+  };
+  render(
+    <LayoutPanel
+      mode="fixed-size-maximum-quantity"
+      project={makeProject()}
+      spec={spec}
+      onApply={vi.fn()}
+      onCreateOptimized={createOptimized}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '计算并应用' }));
+  const [, result] = createOptimized.mock.calls[0] as [FixedProductCreationSpec, LayoutResult];
+  expect(result.placements).toHaveLength(2);
+  expect(result.availableBoundsMm.width).toBeCloseTo(187.9, 8);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARK_SPACE_RESERVED',
+  );
 });

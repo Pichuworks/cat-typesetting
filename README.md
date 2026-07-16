@@ -133,6 +133,12 @@ suggestion, while three 100 x 148 mm postcards produce the tested 203 x 251 mm
 mixed-rotation arrangement and report any exterior crop-mark shortfall. Bleed
 automatically enforces the minimum sum of adjacent bleed edges and displays the
 effective Trim gap.
+Automatic crop-mark reservation now reduces the solve box for subsequent
+automatic layouts by the exterior bleed and mark footprint. Existing
+Imposition safety margins count toward that space, so they are not deducted
+twice. Manual placement is never moved, `manual` relies on the configured
+Imposition margin, and `none` keeps the full solve box while retaining
+processing diagnostics.
 The same workflow now also supports fixed-size maximum-quantity and
 fixed-quantity maximum-size targets. Maximum quantity enumerates ordinary and
 quarter-turned shelf rows, including mixed row orientations. Maximum size uses

@@ -85,8 +85,11 @@ the RenderPlan snaps each accepted stroke to pixels. A zero-bleed double line
 coincides with its Trim line and is reported rather than duplicated. 100K and
 registration-colour requests remain blocking preflight errors because the
 current RGB pipeline cannot truthfully represent their separation semantics.
-The reserve-space setting currently affects diagnostics only and never mutates
-placement geometry.
+Before RenderPlan construction, `automatic` reserve-space policy constrains
+automatic layout solving to the Printable Box inset by bleed and the exterior
+mark footprint. It does not alter existing manual placements or export-time
+geometry. `manual` and `none` skip this solve-box adjustment; RenderPlan
+preflight still rejects marks that cannot be represented inside Printable.
 
 Intermediate image handles must have explicit lifetime management. Tiling
 reduces working-set pressure but does not eliminate WASM heap, codec, encoded

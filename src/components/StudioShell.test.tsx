@@ -35,6 +35,7 @@ test('opens the reusable print-condition editor from the toolbar', async () => {
 test('creates and automatically lays out three postcards from the imposition workflow', async () => {
   const user = userEvent.setup();
   const { container } = render(<StudioShell persistenceEnabled={false} />);
+  await user.selectOptions(screen.getByRole('combobox', { name: '预留空间' }), 'none');
   await user.click(screen.getByRole('button', { name: '拼版方式' }));
   expect(screen.getByRole('dialog', { name: '自动拼版' })).toBeTruthy();
   const quantity = screen.getByRole('spinbutton', { name: '数量' });

@@ -4,6 +4,9 @@ test('creates, undoes, and restores a mixed Guillotine imposition', async ({ pag
   await page.goto('/');
   await expect(page.getByText('本地项目已连接')).toBeVisible();
 
+  const properties = page.getByRole('region', { name: '属性面板' });
+  await properties.getByRole('combobox', { name: '预留空间' }).selectOption('none');
+
   await page.getByRole('button', { name: '拼版方式' }).click();
   const dialog = page.getByRole('dialog', { name: '自动拼版' });
   await dialog.getByRole('tab', { name: '任意尺寸混拼' }).click();

@@ -119,9 +119,14 @@ interiors, and can replace a conflicting per-item treatment with shared marks
 only when the stored collision policy requests that fallback. Editor SVG,
 layout processing, and RenderPlan all call this same generator. Unsupported
 100K or registration-colour requests produce a blocking structured diagnostic;
-no renderer may silently reinterpret them. `reserveSpace` is still a diagnostic
-policy rather than a layout mutation, so it must not reposition or scale Trim
-boxes.
+no renderer may silently reinterpret them. For automatic layouts,
+`reserveSpace: automatic` intersects the current Imposition Box with the
+Printable Box inset by the exterior bleed and crop-mark footprint. Existing
+Imposition safety margins satisfy that footprint before any additional space is
+reserved. This changes only the next automatic solve box: it never moves manual
+placements or silently scales Trim boxes. `manual` relies on the stored
+Imposition insets, while `none` performs no layout reservation; both can still
+produce processing diagnostics when marks do not fit.
 
 Corner resizing is split across the same boundary. `editor/resize-geometry`
 is a pure Paper-space millimetre function that fixes the opposite corner,

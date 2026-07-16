@@ -24,6 +24,7 @@ test('edits, undoes, and restores physical crop-mark settings', async ({ page })
 
   await properties.getByRole('combobox', { name: '标记策略' }).selectOption('per-item');
   await properties.getByRole('combobox', { name: '线型' }).selectOption('double');
+  await properties.getByRole('combobox', { name: '预留空间' }).selectOption('manual');
   await expect(
     properties.getByText('1 个成品至少一侧未设置出血，对应的 Bleed 双线与 Trim 线重合。'),
   ).toBeVisible();
@@ -38,4 +39,7 @@ test('edits, undoes, and restores physical crop-mark settings', async ({ page })
     'per-item',
   );
   await expect(restoredProperties.getByRole('combobox', { name: '线型' })).toHaveValue('double');
+  await expect(restoredProperties.getByRole('combobox', { name: '预留空间' })).toHaveValue(
+    'manual',
+  );
 });

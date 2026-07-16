@@ -5,7 +5,12 @@ import {
   type MixedProductCreationSpec,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
-import { applyCropMarkProcessing, formatCutPlanSteps } from '@/crop-marks';
+import {
+  applyCropMarkLayoutReservation,
+  applyCropMarkProcessing,
+  formatCutPlanSteps,
+  resolveCropMarkLayoutBounds,
+} from '@/crop-marks';
 import type { LayoutResult, MixedSizeGroup } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getImpositionBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
@@ -49,16 +54,31 @@ export function MixedLayoutPanel({ project, spec, onChange, onCreate }: MixedLay
   const effectiveGapMm = effectiveMixedProductGapMm(spec);
 
   const runLayout = () => {
-    const geometric = layoutMixedSize({
-      boundsMm: getImpositionBoxMm(project),
-      groups: spec.groups,
-      gapMm: effectiveGapMm,
-      optimization: spec.optimization,
-    });
+    const bleedInsetsMm = {
+      top: spec.bleedMm,
+      right: spec.bleedMm,
+      bottom: spec.bleedMm,
+      left: spec.bleedMm,
+    };
+    const reservation = resolveCropMarkLayoutBounds(
+      getPrintableBoxMm(project.printProfile),
+      getImpositionBoxMm(project),
+      bleedInsetsMm,
+      project.cropMarks,
+    );
+    const geometric = applyCropMarkLayoutReservation(
+      layoutMixedSize({
+        boundsMm: reservation.boundsMm,
+        groups: spec.groups,
+        gapMm: effectiveGapMm,
+        optimization: spec.optimization,
+      }),
+      reservation,
+    );
     const processed = applyCropMarkProcessing(
       geometric,
       getPrintableBoxMm(project.printProfile),
-      { top: spec.bleedMm, right: spec.bleedMm, bottom: spec.bleedMm, left: spec.bleedMm },
+      bleedInsetsMm,
       project.cropMarks,
     ).layout;
     setResult(processed);

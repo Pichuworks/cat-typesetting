@@ -6,7 +6,11 @@ import {
   type OptimizedFixedLayoutMode,
 } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
-import { applyCropMarkProcessing } from '@/crop-marks';
+import {
+  applyCropMarkLayoutReservation,
+  applyCropMarkProcessing,
+  resolveCropMarkLayoutBounds,
+} from '@/crop-marks';
 import type { LayoutResult } from '@/domain/layout';
 import type { ProjectDocument } from '@/domain/project';
 import { getImpositionBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
@@ -78,7 +82,14 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
   const runLayout = () => {
     setLocalError(undefined);
     const effectiveGapMm = effectiveFixedProductGapMm(spec);
-    const boundsMm = getImpositionBoxMm(project);
+    const reservation = resolveCropMarkLayoutBounds(
+      getPrintableBoxMm(project.printProfile),
+      getImpositionBoxMm(project),
+      { top: spec.bleedMm, right: spec.bleedMm, bottom: spec.bleedMm, left: spec.bleedMm },
+      project.cropMarks,
+    );
+    const boundsMm = reservation.boundsMm;
+    const reserve = (layout: LayoutResult) => applyCropMarkLayoutReservation(layout, reservation);
     if (mode === 'fixed-size-fixed-quantity') {
       if (project.items.length !== spec.quantity) {
         setLocalError(strings.imposition.createFirst);
@@ -86,16 +97,18 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
         setResolved(undefined);
         return;
       }
-      const geometric = layoutFixedSize({
-        boundsMm,
-        trimWidthMm: spec.trimWidthMm,
-        trimHeightMm: spec.trimHeightMm,
-        quantity: spec.quantity,
-        gapMm: effectiveGapMm,
-        allowRotation: spec.allowRotation,
-        allowScaleDown: spec.allowScaleDown,
-        itemIds: project.items.map((item) => item.id),
-      });
+      const geometric = reserve(
+        layoutFixedSize({
+          boundsMm,
+          trimWidthMm: spec.trimWidthMm,
+          trimHeightMm: spec.trimHeightMm,
+          quantity: spec.quantity,
+          gapMm: effectiveGapMm,
+          allowRotation: spec.allowRotation,
+          allowScaleDown: spec.allowScaleDown,
+          itemIds: project.items.map((item) => item.id),
+        }),
+      );
       const processed = processCropMarks(project, spec, geometric);
       setResult(processed);
       setResolved({
@@ -108,13 +121,15 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
     }
 
     if (mode === 'fixed-size-maximum-quantity') {
-      const geometric = layoutMaximumQuantity({
-        boundsMm,
-        trimWidthMm: spec.trimWidthMm,
-        trimHeightMm: spec.trimHeightMm,
-        gapMm: effectiveGapMm,
-        allowRotation: spec.allowRotation,
-      });
+      const geometric = reserve(
+        layoutMaximumQuantity({
+          boundsMm,
+          trimWidthMm: spec.trimWidthMm,
+          trimHeightMm: spec.trimHeightMm,
+          gapMm: effectiveGapMm,
+          allowRotation: spec.allowRotation,
+        }),
+      );
       if (!geometric.geometricFit) {
         setResult(geometric);
         setResolved(undefined);
@@ -128,13 +143,17 @@ export function LayoutPanel({ mode, project, spec, onApply, onCreateOptimized }:
       return;
     }
 
-    const maximum = layoutMaximumSize({
+    const maximumResult = layoutMaximumSize({
       boundsMm,
       quantity: spec.quantity,
       aspectRatio: spec.aspectRatio,
       gapMm: effectiveGapMm,
       allowRotation: spec.allowRotation,
     });
+    const maximum = {
+      ...maximumResult,
+      layout: reserve(maximumResult.layout),
+    };
     if (!maximum.layout.geometricFit) {
       setResult(maximum.layout);
       setResolved(undefined);

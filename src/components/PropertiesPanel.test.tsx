@@ -217,6 +217,11 @@ test('edits crop-mark geometry and exposes only unsupported colours as disabled'
     ...project.cropMarks,
     style: 'double',
   });
+  await user.selectOptions(screen.getByLabelText('预留空间'), 'manual');
+  expect(callbacks.onChangeCropMarks).toHaveBeenCalledWith({
+    ...project.cropMarks,
+    reserveSpace: 'manual',
+  });
   expect(screen.getByRole('option', { name: '逐项标记' })).toHaveProperty('disabled', false);
   expect(screen.getByRole('option', { name: 'Trim + Bleed 双线' })).toHaveProperty(
     'disabled',

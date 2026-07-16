@@ -112,8 +112,12 @@ export const zhCN = {
     cropMarkNeutralBlack: '中性黑',
     cropMark100K: '100K（需要分色管线）',
     cropMarkRegistration: '套版色（需要分色管线）',
+    cropMarkReserveSpace: '预留空间',
+    cropMarkReserveAutomatic: '自动参与拼版',
+    cropMarkReserveManual: '手动（使用整版安全余量）',
+    cropMarkReserveNone: '不预留',
     cropMarkBoundary:
-      '双线分别对齐 Trim 与 Bleed 边；逐项标记发生冲突时按所选策略处理。自动空间策略只做加工诊断，不会静默移动或缩小成品。',
+      '自动预留只影响后续自动拼版的求解区域；不会移动手动排版中的成品，也不会静默缩放。双线分别对齐 Trim 与 Bleed 边。',
     cropMarkFit: (count: number) => `${count} 条标记 · 可加工`,
     cropMarkNotFit: (count: number) => `${count} 条可输出标记 · 加工条件不足`,
     selectedNone: '未选择成品',

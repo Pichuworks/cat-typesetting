@@ -110,14 +110,18 @@ valid three-postcard layout whose default exterior crop marks do not all fit.
 Independent bleed raises the effective Trim gap to at least both adjacent bleed
 edges and reports that adjustment in the workflow.
 The page properties now expose the implemented crop-mark controls: enablement,
-automatic/shared/per-item strategy, physical length, offset, clearance, line width, and
-collision policy. Changes use validated Zustand history and IndexedDB
-autosave. Per-item marks and Trim/Bleed double lines are enabled and consumed by
-the same SVG, layout, and RenderPlan geometry. Zero-bleed line coincidence is
-reported explicitly. 100K and registration colour remain disabled in the UI,
-while imported requests for those modes fail processing preflight. Automatic
-reserve-space handling currently reports diagnostics only; layout expansion or
-movement remains future work.
+automatic/shared/per-item strategy, physical length, offset, clearance, line
+width, collision policy, and reserve-space policy. Changes use validated
+Zustand history and IndexedDB autosave. Per-item marks and Trim/Bleed double
+lines are enabled and consumed by the same SVG, layout, and RenderPlan geometry.
+Zero-bleed line coincidence is reported explicitly. 100K and registration
+colour remain disabled in the UI, while imported requests for those modes fail
+processing preflight. Automatic reservation intersects the current Imposition
+Box with the Printable Box inset by bleed and the exterior mark footprint for
+all automatic-layout modes. It accounts for existing safety margins, reports
+the resulting solve box, and returns a structured failure when no space remains.
+Manual placements are not moved; `manual` and `none` retain explicit user
+control.
 Fixed-size maximum-quantity and fixed-quantity maximum-size modes are now
 implemented through a shared shelf-capacity solver. Mixed rotated rows are
 enumerated for quantity optimization; maximum-size optimization binary-searches

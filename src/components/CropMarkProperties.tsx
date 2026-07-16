@@ -109,6 +109,20 @@ export function CropMarkProperties({ project, onChange }: CropMarkPropertiesProp
             </option>
           </select>
         </label>
+        <label className="field-stack">
+          <span>{strings.properties.cropMarkReserveSpace}</span>
+          <select
+            aria-label={strings.properties.cropMarkReserveSpace}
+            value={spec.reserveSpace}
+            onChange={(event) =>
+              update('reserveSpace', event.currentTarget.value as CropMarkSpec['reserveSpace'])
+            }
+          >
+            <option value="automatic">{strings.properties.cropMarkReserveAutomatic}</option>
+            <option value="manual">{strings.properties.cropMarkReserveManual}</option>
+            <option value="none">{strings.properties.cropMarkReserveNone}</option>
+          </select>
+        </label>
       </div>
       <div className="numeric-field-grid">
         {numberFields.map(([field, label, minimum]) => (

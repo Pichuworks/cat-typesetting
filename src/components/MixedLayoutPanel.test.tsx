@@ -35,15 +35,47 @@ const spec: MixedProductCreationSpec = {
 test('calculates a mixed Guillotine layout and displays its cut order', async () => {
   const user = userEvent.setup();
   const create = vi.fn<(next: MixedProductCreationSpec, result: LayoutResult) => void>();
-  render(
-    <MixedLayoutPanel project={makeProject()} spec={spec} onChange={vi.fn()} onCreate={create} />,
-  );
+  const project = makeProject();
+  project.cropMarks.reserveSpace = 'none';
+  render(<MixedLayoutPanel project={project} spec={spec} onChange={vi.fn()} onCreate={create} />);
 
   await user.click(screen.getByRole('button', { name: '计算并应用' }));
   expect(create).toHaveBeenCalledOnce();
   expect(create.mock.calls[0]?.[1].placements).toHaveLength(6);
   expect(screen.getByRole('heading', { name: '裁切顺序' })).toBeTruthy();
   expect(screen.getByText('结果数量').nextSibling?.textContent).toBe('6');
+});
+
+test('uses the automatic crop-mark reserve for mixed-size solving', async () => {
+  const user = userEvent.setup();
+  const create = vi.fn<(next: MixedProductCreationSpec, result: LayoutResult) => void>();
+  const smallSpec: MixedProductCreationSpec = {
+    ...spec,
+    groups: [
+      {
+        id: 'small-cards',
+        name: '小卡',
+        trimWidthMm: 50,
+        trimHeightMm: 70,
+        quantity: 2,
+        allowRotation: true,
+      },
+    ],
+  };
+  render(
+    <MixedLayoutPanel
+      project={makeProject()}
+      spec={smallSpec}
+      onChange={vi.fn()}
+      onCreate={create}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '计算并应用' }));
+  const result = create.mock.calls[0]?.[1];
+  expect(result?.availableBoundsMm.width).toBeCloseTo(187.9, 8);
+  expect(result?.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'CROP_MARK_SPACE_RESERVED',
+  );
 });
 
 test('updates mixed groups and optimization controls through explicit specs', async () => {
