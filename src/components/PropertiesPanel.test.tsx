@@ -1,0 +1,136 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
+import { makeProject } from '../tests/builders';
+import { PropertiesPanel } from './PropertiesPanel';
+
+const renderPanel = (project = makeProject()) => {
+  const onChangeImagePlacement = vi.fn();
+  const onChangeImageCrop = vi.fn();
+  const onBeginImageEdit = vi.fn();
+  const onCommitImageEdit = vi.fn();
+  render(
+    <PropertiesPanel
+      open
+      drawer={false}
+      project={project}
+      selectedItem={project.items[0]!}
+      onChangeItemRect={vi.fn()}
+      onChangeImagePlacement={onChangeImagePlacement}
+      onChangeImageCrop={onChangeImageCrop}
+      onBeginImageEdit={onBeginImageEdit}
+      onCommitImageEdit={onCommitImageEdit}
+      onClose={vi.fn()}
+    />,
+  );
+  return {
+    onChangeImagePlacement,
+    onChangeImageCrop,
+    onBeginImageEdit,
+    onCommitImageEdit,
+  };
+};
+
+test('edits image fit and bleed independently from product geometry', async () => {
+  const user = userEvent.setup();
+  const callbacks = renderPanel();
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  await user.selectOptions(screen.getByLabelText('适配方式'), 'contain');
+  await user.selectOptions(screen.getByLabelText('出血图像'), 'trim-only');
+  expect(callbacks.onChangeImagePlacement).toHaveBeenCalledWith('item-1', {
+    fitMode: 'contain',
+  });
+  expect(callbacks.onChangeImagePlacement).toHaveBeenCalledWith('item-1', {
+    bleedMode: 'trim-only',
+  });
+  expect(screen.getByText(/575\.09 × 575\.09 PPI · 正常/)).toBeTruthy();
+});
+
+test('coalesces slider changes through one focus transaction and exposes crop controls', async () => {
+  const user = userEvent.setup();
+  const callbacks = renderPanel();
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  const zoom = screen.getByLabelText('内容缩放');
+  fireEvent.focus(zoom);
+  fireEvent.change(zoom, { target: { value: '1.25' } });
+  fireEvent.blur(zoom);
+  expect(callbacks.onBeginImageEdit).toHaveBeenCalledTimes(1);
+  expect(callbacks.onChangeImagePlacement).toHaveBeenCalledWith('item-1', { zoom: 1.25 });
+  expect(callbacks.onCommitImageEdit).toHaveBeenCalledTimes(1);
+
+  fireEvent.change(screen.getByLabelText('裁切宽度'), { target: { value: '80' } });
+  fireEvent.blur(screen.getByLabelText('裁切宽度'));
+  expect(callbacks.onChangeImageCrop).toHaveBeenCalledWith('item-1', {
+    x: 0,
+    y: 0,
+    width: 0.8,
+    height: 1,
+  });
+});
+
+test('clamps every crop edge to normalized source bounds', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.items[0]!.placement = {
+    ...project.items[0]!.placement!,
+    crop: { x: 0.2, y: 0.3, width: 0.5, height: 0.4 },
+  };
+  const callbacks = renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+
+  const changes = [
+    ['裁切 X', '90'],
+    ['裁切 Y', '90'],
+    ['裁切宽度', '90'],
+    ['裁切高度', '90'],
+  ] as const;
+  for (const [label, value] of changes) {
+    const input = screen.getByLabelText(label);
+    fireEvent.change(input, { target: { value } });
+    fireEvent.blur(input);
+  }
+
+  expect(callbacks.onChangeImageCrop).toHaveBeenNthCalledWith(1, 'item-1', {
+    x: 0.5,
+    y: 0.3,
+    width: 0.5,
+    height: 0.4,
+  });
+  expect(callbacks.onChangeImageCrop).toHaveBeenNthCalledWith(2, 'item-1', {
+    x: 0.2,
+    y: 0.6,
+    width: 0.5,
+    height: 0.4,
+  });
+  expect(callbacks.onChangeImageCrop).toHaveBeenNthCalledWith(3, 'item-1', {
+    x: 0.2,
+    y: 0.3,
+    width: 0.8,
+    height: 0.4,
+  });
+  expect(callbacks.onChangeImageCrop).toHaveBeenNthCalledWith(4, 'item-1', {
+    x: 0.2,
+    y: 0.3,
+    width: 0.5,
+    height: 0.7,
+  });
+});
+
+test('shows a diagnostic instead of crashing when physical-size PPI is unavailable', async () => {
+  const user = userEvent.setup();
+  const project = makeProject();
+  project.assets[0] = {
+    ...project.assets[0]!,
+    embeddedPpiX: undefined,
+    embeddedPpiY: undefined,
+  };
+  project.items[0]!.placement = {
+    ...project.items[0]!.placement!,
+    fitMode: 'physical-size',
+  };
+  renderPanel(project);
+  await user.click(screen.getByRole('tab', { name: '成品' }));
+  expect(screen.getByRole('alert').textContent).toContain('Embedded horizontal PPI');
+});

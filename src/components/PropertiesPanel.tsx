@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { ChevronDown, Cpu, Info, X } from 'lucide-react';
+import type { ImagePlacementControls } from '@/app/commands/project-commands';
 import { strings } from '@/app/i18n';
-import type { ProductItem, ProjectDocument } from '@/domain/project';
+import type { NormalizedCrop, ProductItem, ProjectDocument } from '@/domain/project';
 import { getPrintableBoxMm } from '@/geometry/boxes';
+import { classifyEffectivePpi } from '@/geometry/effective-ppi';
+import {
+  calculatePlacementEffectivePpi,
+  resolveProductImagePlacement,
+} from '@/geometry/image-placement';
 import { EngineDiagnostics } from './EngineDiagnostics';
 
 type PropertyTab = 'page' | 'item' | 'export';
@@ -13,6 +19,10 @@ export interface PropertiesPanelProps {
   project: ProjectDocument;
   selectedItem?: ProductItem;
   onChangeItemRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
+  onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
+  onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
+  onBeginImageEdit: () => void;
+  onCommitImageEdit: () => void;
   onClose: () => void;
 }
 
@@ -22,6 +32,10 @@ export function PropertiesPanel({
   project,
   selectedItem,
   onChangeItemRect,
+  onChangeImagePlacement,
+  onChangeImageCrop,
+  onBeginImageEdit,
+  onCommitImageEdit,
   onClose,
 }: PropertiesPanelProps) {
   const [tab, setTab] = useState<PropertyTab>('page');
@@ -83,7 +97,15 @@ export function PropertiesPanel({
               <p>{strings.properties.selectedHint}</p>
             </div>
           ) : (
-            <ItemProperties item={selectedItem} onChangeRect={onChangeItemRect} />
+            <ItemProperties
+              project={project}
+              item={selectedItem}
+              onChangeRect={onChangeItemRect}
+              onChangeImagePlacement={onChangeImagePlacement}
+              onChangeImageCrop={onChangeImageCrop}
+              onBeginImageEdit={onBeginImageEdit}
+              onCommitImageEdit={onCommitImageEdit}
+            />
           ))}
         {tab === 'export' && <ExportProperties project={project} />}
       </div>
@@ -152,12 +174,39 @@ function PageProperties({ project }: { project: ProjectDocument }) {
   );
 }
 
+const decimal = (value: number) => Number(value.toFixed(2)).toString();
+
+const resolveImageMetrics = (
+  project: ProjectDocument,
+  item: ProductItem,
+  asset: ProjectDocument['assets'][number] | undefined,
+) => {
+  if (item.placement === undefined || asset === undefined) return {};
+  try {
+    return {
+      resolved: resolveProductImagePlacement(item, asset, { targetPpi: project.export.ppi }),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+};
+
 function ItemProperties({
+  project,
   item,
   onChangeRect,
+  onChangeImagePlacement,
+  onChangeImageCrop,
+  onBeginImageEdit,
+  onCommitImageEdit,
 }: {
+  project: ProjectDocument;
   item: ProductItem;
   onChangeRect: (item: ProductItem, next: ProductItem['trimBoxMm']) => void;
+  onChangeImagePlacement: (itemId: string, patch: Partial<ImagePlacementControls>) => void;
+  onChangeImageCrop: (itemId: string, crop: NormalizedCrop) => void;
+  onBeginImageEdit: () => void;
+  onCommitImageEdit: () => void;
 }) {
   const fields = [
     ['x', strings.properties.x],
@@ -165,33 +214,310 @@ function ItemProperties({
     ['width', strings.properties.width],
     ['height', strings.properties.height],
   ] as const;
+  const placement = item.placement;
+  const asset = project.assets.find((candidate) => candidate.id === placement?.assetId);
+  const metrics = resolveImageMetrics(project, item, asset);
+  const resolved = metrics.resolved;
+  const effectivePpi = resolved && calculatePlacementEffectivePpi(resolved);
+  const ppiQuality = effectivePpi && classifyEffectivePpi(effectivePpi);
+  const qualityLabel =
+    ppiQuality === 'high'
+      ? strings.properties.ppiHigh
+      : ppiQuality === 'normal'
+        ? strings.properties.ppiNormal
+        : ppiQuality === 'low'
+          ? strings.properties.ppiLow
+          : strings.properties.ppiWarning;
+  const commitCrop = (field: keyof NormalizedCrop, percent: number) => {
+    if (placement === undefined || !Number.isFinite(percent)) return;
+    const value = percent / 100;
+    const crop = { ...placement.crop };
+    if (field === 'x') crop.x = Math.min(Math.max(0, value), 1 - crop.width);
+    else if (field === 'y') crop.y = Math.min(Math.max(0, value), 1 - crop.height);
+    else if (field === 'width') crop.width = Math.min(Math.max(0.001, value), 1 - crop.x);
+    else crop.height = Math.min(Math.max(0.001, value), 1 - crop.y);
+    onChangeImageCrop(item.id, crop);
+  };
   return (
-    <section className="property-section">
-      <h3>{strings.properties.positionAndSize}</h3>
-      <div className="numeric-field-grid">
-        {fields.map(([field, label]) => (
-          <label className="numeric-field" key={`${item.id}-${field}`}>
-            <span>{label}</span>
-            <span>
-              <input
-                key={`${item.id}-${field}-${item.trimBoxMm[field]}`}
-                type="number"
-                step="0.1"
-                defaultValue={item.trimBoxMm[field]}
-                onBlur={(event) => {
-                  const value = event.currentTarget.valueAsNumber;
-                  if (Number.isFinite(value) && (field === 'x' || field === 'y' || value > 0)) {
-                    onChangeRect(item, { ...item.trimBoxMm, [field]: value });
+    <>
+      <section className="property-section">
+        <h3>{strings.properties.positionAndSize}</h3>
+        <div className="numeric-field-grid">
+          {fields.map(([field, label]) => (
+            <label className="numeric-field" key={`${item.id}-${field}`}>
+              <span>{label}</span>
+              <span>
+                <input
+                  key={`${item.id}-${field}-${item.trimBoxMm[field]}`}
+                  aria-label={label}
+                  type="number"
+                  step="0.1"
+                  defaultValue={item.trimBoxMm[field]}
+                  onBlur={(event) => {
+                    const value = event.currentTarget.valueAsNumber;
+                    if (Number.isFinite(value) && (field === 'x' || field === 'y' || value > 0)) {
+                      onChangeRect(item, { ...item.trimBoxMm, [field]: value });
+                    }
+                  }}
+                />
+                <small>{strings.properties.millimetres}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+        <DataField label={strings.properties.locked} value={item.locked ? '是' : '否'} />
+      </section>
+      {placement !== undefined && (
+        <>
+          <section className="property-section image-controls">
+            <h3>{strings.properties.imagePlacement}</h3>
+            <div className="image-select-grid">
+              <label className="field-stack">
+                <span>{strings.properties.fitMode}</span>
+                <select
+                  aria-label={strings.properties.fitMode}
+                  value={placement.fitMode}
+                  onChange={(event) =>
+                    onChangeImagePlacement(item.id, {
+                      fitMode: event.currentTarget.value as ImagePlacementControls['fitMode'],
+                    })
                   }
-                }}
+                >
+                  <option value="contain">{strings.properties.fitContain}</option>
+                  <option value="cover">{strings.properties.fitCover}</option>
+                  <option value="stretch">{strings.properties.fitStretch}</option>
+                  <option value="pixel-100">{strings.properties.fitPixel}</option>
+                  <option value="physical-size">{strings.properties.fitPhysical}</option>
+                </select>
+              </label>
+              <label className="field-stack">
+                <span>{strings.properties.bleedMode}</span>
+                <select
+                  aria-label={strings.properties.bleedMode}
+                  value={placement.bleedMode}
+                  onChange={(event) =>
+                    onChangeImagePlacement(item.id, {
+                      bleedMode: event.currentTarget.value as ImagePlacementControls['bleedMode'],
+                    })
+                  }
+                >
+                  <option value="fill">{strings.properties.bleedFill}</option>
+                  <option value="trim-only">{strings.properties.bleedTrimOnly}</option>
+                </select>
+              </label>
+              <AlignmentSelect
+                label={strings.properties.horizontalAlignment}
+                value={placement.alignment.horizontal}
+                onChange={(horizontal) =>
+                  onChangeImagePlacement(item.id, {
+                    alignment: { ...placement.alignment, horizontal },
+                  })
+                }
               />
-              <small>{strings.properties.millimetres}</small>
-            </span>
-          </label>
-        ))}
-      </div>
-      <DataField label={strings.properties.locked} value={item.locked ? '是' : '否'} />
-    </section>
+              <AlignmentSelect
+                label={strings.properties.verticalAlignment}
+                value={placement.alignment.vertical}
+                onChange={(vertical) =>
+                  onChangeImagePlacement(item.id, {
+                    alignment: { ...placement.alignment, vertical },
+                  })
+                }
+              />
+            </div>
+            <RangeControl
+              label={strings.properties.zoom}
+              value={placement.zoom}
+              minimum={0.1}
+              maximum={4}
+              step={0.01}
+              suffix="×"
+              onBegin={onBeginImageEdit}
+              onCommit={onCommitImageEdit}
+              onChange={(zoom) => onChangeImagePlacement(item.id, { zoom })}
+            />
+            <div className="numeric-field-grid">
+              {(
+                [
+                  ['offsetX', strings.properties.offsetX],
+                  ['offsetY', strings.properties.offsetY],
+                ] as const
+              ).map(([field, label]) => (
+                <label className="numeric-field" key={field}>
+                  <span>{label}</span>
+                  <span>
+                    <input
+                      key={`${item.id}-${field}-${placement[field]}`}
+                      aria-label={label}
+                      type="number"
+                      step="0.1"
+                      defaultValue={placement[field]}
+                      onBlur={(event) => {
+                        const value = event.currentTarget.valueAsNumber;
+                        if (Number.isFinite(value))
+                          onChangeImagePlacement(item.id, { [field]: value });
+                      }}
+                    />
+                    <small>mm</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <label className="field-stack">
+              <span>{strings.properties.rotation}</span>
+              <select
+                aria-label={strings.properties.rotation}
+                value={placement.rotationDeg}
+                onChange={(event) =>
+                  onChangeImagePlacement(item.id, {
+                    rotationDeg: Number(event.currentTarget.value) as 0 | 90 | 180 | 270,
+                  })
+                }
+              >
+                <option value="0">0°</option>
+                <option value="90">90°</option>
+                <option value="180">180°</option>
+                <option value="270">270°</option>
+              </select>
+            </label>
+            <RangeControl
+              label={strings.properties.opacity}
+              value={placement.opacity}
+              minimum={0}
+              maximum={1}
+              step={0.01}
+              suffix=""
+              onBegin={onBeginImageEdit}
+              onCommit={onCommitImageEdit}
+              onChange={(opacity) => onChangeImagePlacement(item.id, { opacity })}
+            />
+          </section>
+          <section className="property-section">
+            <h3>{strings.properties.cropWindow}</h3>
+            <div className="numeric-field-grid">
+              {(
+                [
+                  ['x', strings.properties.cropX],
+                  ['y', strings.properties.cropY],
+                  ['width', strings.properties.cropWidth],
+                  ['height', strings.properties.cropHeight],
+                ] as const
+              ).map(([field, label]) => (
+                <label className="numeric-field" key={field}>
+                  <span>{label}</span>
+                  <span>
+                    <input
+                      key={`${item.id}-crop-${field}-${placement.crop[field]}`}
+                      aria-label={label}
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      defaultValue={decimal(placement.crop[field] * 100)}
+                      onBlur={(event) => commitCrop(field, event.currentTarget.valueAsNumber)}
+                    />
+                    <small>%</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+          {metrics.error !== undefined && (
+            <p className="notice-text image-setting-error" role="alert">
+              <Info size={14} />
+              {strings.properties.imageResolveError(metrics.error)}
+            </p>
+          )}
+          {asset !== undefined && resolved !== undefined && effectivePpi !== undefined && (
+            <section className="property-section property-grid image-quality">
+              <h3>{strings.properties.imageQuality}</h3>
+              <DataField
+                label={strings.properties.sourcePixels}
+                value={`${asset.widthPx} × ${asset.heightPx} px`}
+              />
+              <DataField
+                label={strings.properties.usedPixels}
+                value={`${Math.round(resolved.usedSourceWidthPx)} × ${Math.round(resolved.usedSourceHeightPx)} px`}
+              />
+              <DataField
+                label={strings.properties.placedSize}
+                value={`${decimal(resolved.destinationRectMm.width)} × ${decimal(resolved.destinationRectMm.height)} mm`}
+              />
+              <DataField
+                label={strings.properties.effectivePpi}
+                value={`${decimal(effectivePpi.x)} × ${decimal(effectivePpi.y)} PPI · ${qualityLabel}`}
+              />
+            </section>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function AlignmentSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: 'start' | 'center' | 'end';
+  onChange: (value: 'start' | 'center' | 'end') => void;
+}) {
+  return (
+    <label className="field-stack">
+      <span>{label}</span>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value as 'start' | 'center' | 'end')}
+      >
+        <option value="start">{strings.properties.alignStart}</option>
+        <option value="center">{strings.properties.alignCenter}</option>
+        <option value="end">{strings.properties.alignEnd}</option>
+      </select>
+    </label>
+  );
+}
+
+function RangeControl({
+  label,
+  value,
+  minimum,
+  maximum,
+  step,
+  suffix,
+  onBegin,
+  onCommit,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  minimum: number;
+  maximum: number;
+  step: number;
+  suffix: string;
+  onBegin: () => void;
+  onCommit: () => void;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="range-control">
+      <span>{label}</span>
+      <span>
+        <input
+          aria-label={label}
+          type="range"
+          min={minimum}
+          max={maximum}
+          step={step}
+          value={value}
+          onFocus={onBegin}
+          onBlur={onCommit}
+          onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+        />
+        <output>{`${decimal(value)}${suffix}`}</output>
+      </span>
+    </label>
   );
 }
 

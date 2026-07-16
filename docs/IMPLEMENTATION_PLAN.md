@@ -17,7 +17,11 @@ and creates a basic common-cut guillotine sequence. Double marks and advanced
 per-item collision treatment remain later work. The image placement resolver
 now covers five explicit fit modes, quarter-turn
 source-crop mapping, nine-point alignment, immutable content panning, and
-effective PPI quality thresholds. The immutable `RenderPlan` builder now fixes
+effective PPI quality thresholds. Item properties expose these controls plus
+Bleed/Trim clipping, zoom, offsets, opacity, and normalized crop bounds. The
+SVG preview and professional renderer derive the same Bleed-aware frame while
+Trim, Safe, and crop-mark geometry remain unchanged. Uncovered declared bleed
+is a structured processing failure. The immutable `RenderPlan` builder now fixes
 calibrated output pixel boundaries, image source/destination/clip rectangles,
 ICC resource selection, crop-mark snapping, draw order, PPI/containment
 preflight, and peak-memory estimates before a worker starts. The disposable

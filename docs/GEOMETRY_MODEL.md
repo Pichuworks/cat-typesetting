@@ -64,6 +64,24 @@ outside it is invalid; the system must not reinterpret Paper Box as printable
 space. Bleed, Trim, and Safe boxes are siblings derived for each item, not
 nested storage authorities.
 
+## Image content and bleed
+
+Image content is resolved against a derived render frame; it never becomes the
+authority for product geometry. `ImagePlacement.bleedMode` has two explicit
+values:
+
+- `fill` uses the item's Bleed Box for fit and clipping;
+- `trim-only` uses the Trim Box for fit and clipping.
+
+Changing this setting, fit mode, alignment, zoom, source crop, offset,
+rotation, or opacity does not move Trim, Safe, shared-cut coordinates, or crop
+marks. A `fill` setting is an instruction to use Bleed geometry, not a promise
+that every fit mode covers it. For example, `contain` can still leave an
+uncovered band. Preflight therefore tests the resolved destination and clip
+against the complete Bleed Box. Declared bleed that remains uncovered produces
+`RENDER_IMAGE_BLEED_UNFILLED` and makes `processingFit` false rather than being
+silently accepted.
+
 ## Paper-global and Printable-local conversion
 
 Printable-local coordinates are a convenience for layout algorithms. If the

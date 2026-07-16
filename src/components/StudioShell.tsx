@@ -130,6 +130,12 @@ export function StudioShell({ persistenceEnabled = true }: { persistenceEnabled?
           onChangeItemRect={(item, next) => {
             if (!item.locked) projectState.setItemRect(item.id, next);
           }}
+          onChangeImagePlacement={(itemId, patch) =>
+            projectState.setImagePlacementControls(itemId, patch)
+          }
+          onChangeImageCrop={(itemId, crop) => projectState.setImageCrop(itemId, crop)}
+          onBeginImageEdit={() => projectState.beginTransaction('image-placement')}
+          onCommitImageEdit={() => projectState.commitTransaction()}
           onClose={() => setPropertiesPanelOpen(false)}
         />
       </main>

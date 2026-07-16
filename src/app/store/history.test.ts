@@ -27,6 +27,21 @@ test('coalesces a drag into one undo entry', () => {
   expect(findItem(store, 'item-1').trimBoxMm.x).toBeCloseTo(initialX + 0.3, 10);
 });
 
+test('coalesces continuous image slider changes into one undo entry', () => {
+  const store = createProjectStore(makeProject());
+  const initialZoom = findItem(store, 'item-1').placement?.zoom;
+  store.getState().beginTransaction('image-placement');
+  store.getState().setImagePlacementControls('item-1', { zoom: 1.1 });
+  store.getState().setImagePlacementControls('item-1', { zoom: 1.2 });
+  store.getState().setImagePlacementControls('item-1', { zoom: 1.3 });
+  store.getState().commitTransaction();
+
+  expect(store.getState().history.past).toHaveLength(1);
+  expect(findItem(store, 'item-1').placement?.zoom).toBe(1.3);
+  store.getState().undo();
+  expect(findItem(store, 'item-1').placement?.zoom).toBe(initialZoom);
+});
+
 test('cancels a transaction without adding history', () => {
   const store = createProjectStore(makeProject());
   const initial = findItem(store, 'item-1').trimBoxMm;

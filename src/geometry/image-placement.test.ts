@@ -4,6 +4,7 @@ import {
   calculatePlacementEffectivePpi,
   panImageContent,
   resolveImagePlacement,
+  resolveProductImagePlacement,
 } from './image-placement';
 
 const asset: AssetRecord = {
@@ -23,6 +24,7 @@ const placement = (fitMode: ImagePlacement['fitMode']): ImagePlacement => ({
   frameMm: { x: 10, y: 20, width: 100, height: 100 },
   crop: { x: 0, y: 0, width: 1, height: 1 },
   fitMode,
+  bleedMode: 'fill',
   alignment: { horizontal: 'center', vertical: 'center' },
   zoom: 1,
   offsetX: 0,
@@ -51,6 +53,29 @@ test('editing image content leaves trim and frame geometry unchanged', () => {
   expect(next.placement?.frameMm).toEqual(item.placement?.frameMm);
   expect(next.placement?.crop).not.toEqual(item.placement?.crop);
   expect(item.placement?.crop).toEqual(initialPlacement.crop);
+});
+
+test('fills the Bleed Box without moving Trim authority', () => {
+  const item: ProductItem = {
+    id: 'item',
+    name: 'Photo',
+    trimBoxMm: { x: 10, y: 20, width: 100, height: 100 },
+    bleedInsetsMm: { top: 3, right: 4, bottom: 5, left: 6 },
+    safeInsetsMm: { top: 5, right: 5, bottom: 5, left: 5 },
+    placement: placement('cover'),
+    locked: false,
+    aspectRatioLocked: true,
+  };
+  const filled = resolveProductImagePlacement(item, asset, { targetPpi: 600 });
+  expect(filled.frameMm).toEqual({ x: 4, y: 17, width: 110, height: 108 });
+  expect(filled.clipRectMm).toEqual(filled.frameMm);
+  expect(filled.destinationRectMm).toEqual(filled.frameMm);
+  expect(item.trimBoxMm).toEqual({ x: 10, y: 20, width: 100, height: 100 });
+
+  item.placement = { ...item.placement!, bleedMode: 'trim-only' };
+  const trimOnly = resolveProductImagePlacement(item, asset, { targetPpi: 600 });
+  expect(trimOnly.frameMm).toEqual(item.trimBoxMm);
+  expect(trimOnly.clipRectMm).toEqual(item.trimBoxMm);
 });
 
 test('resolves contain and cover without stretching source pixels', () => {

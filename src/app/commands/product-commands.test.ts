@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { makeProject } from '../../tests/builders';
-import { createFixedProjectProducts } from './project-commands';
+import { createFixedProjectProducts, updateImagePlacementControls } from './project-commands';
 
 const spec = {
   trimWidthMm: 100,
@@ -48,5 +48,25 @@ test('raises trim spacing to the sum of independent bleed edges', () => {
   expect(project.layoutRequest).toMatchObject({
     spacingStrategy: 'independent-bleed',
     gapMm: 6,
+  });
+});
+
+test('updates image controls without moving Trim or crop-mark authority', () => {
+  const project = makeProject();
+  const next = updateImagePlacementControls(project, 'item-1', {
+    fitMode: 'contain',
+    bleedMode: 'trim-only',
+    zoom: 1.25,
+    offsetX: 2,
+    alignment: { horizontal: 'end', vertical: 'start' },
+  });
+  expect(next.items[0]?.trimBoxMm).toEqual(project.items[0]?.trimBoxMm);
+  expect(next.items[0]?.placement?.frameMm).toEqual(project.items[0]?.placement?.frameMm);
+  expect(next.items[0]?.placement).toMatchObject({
+    fitMode: 'contain',
+    bleedMode: 'trim-only',
+    zoom: 1.25,
+    offsetX: 2,
+    alignment: { horizontal: 'end', vertical: 'start' },
   });
 });

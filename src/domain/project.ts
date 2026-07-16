@@ -82,6 +82,7 @@ export const ImagePlacementSchema = z
     frameMm: RectMmSchema,
     crop: NormalizedCropSchema,
     fitMode: z.enum(['contain', 'cover', 'stretch', 'pixel-100', 'physical-size']),
+    bleedMode: z.enum(['fill', 'trim-only']).default('fill'),
     alignment: PlacementAlignmentSchema,
     zoom: z.number().finite().positive(),
     offsetX: MmSchema,

@@ -23,12 +23,35 @@ test('renders a local image through float XYZ to verified JPEG and 16-bit TIFF',
   await page.getByRole('button', { name: '拼版方式' }).click();
   const imposition = page.getByRole('dialog', { name: '固定尺寸拼版' });
   await expect(imposition.getByText('1 个可用资源')).toBeVisible();
+  await imposition.getByRole('spinbutton', { name: '出血' }).fill('3');
   await imposition.getByRole('button', { name: '创建成品' }).click();
+  await imposition.getByRole('button', { name: '自动拼版' }).click();
   await expect(page.getByText('已使用 1 次')).toBeVisible();
   await imposition.getByRole('button', { name: '关闭拼版面板' }).click();
   await expect(page.locator('.item-preview')).toHaveCount(1);
 
+  await page.locator('.item-hit-target').click();
+  await page.getByRole('tab', { name: '成品' }).click();
+  await expect(page.getByText(/有效 PPI/)).toBeVisible();
+  await page.getByRole('combobox', { name: '出血图像' }).selectOption('trim-only');
+
   await page.getByRole('button', { name: '导出' }).click();
+  let summary = page.getByRole('region', { name: '导出摘要' });
+  await expect(
+    summary.locator('.export-summary-row').filter({ hasText: '未填满出血' }),
+  ).toContainText('1 项');
+  await page
+    .getByRole('dialog', { name: '导出拼版文件' })
+    .locator('.dialog-header')
+    .getByRole('button', { name: '关闭' })
+    .click();
+  await page.getByRole('combobox', { name: '出血图像' }).selectOption('fill');
+
+  await page.getByRole('button', { name: '导出' }).click();
+  summary = page.getByRole('region', { name: '导出摘要' });
+  await expect(
+    summary.locator('.export-summary-row').filter({ hasText: '未填满出血' }),
+  ).toContainText('0 项');
   await page.getByRole('spinbutton', { name: '导出 PPI' }).fill('72');
   await expect(
     page.getByRole('region', { name: '导出摘要' }).getByText('578 × 825 px'),

@@ -20,8 +20,12 @@ generated as exterior vector geometry with Printable Box/Trim collision
 diagnostics, explicit shortening policy, and a deterministic common-cut grid
 plan. Image placement resolves contain, cover, explicit stretch, 100% pixel,
 and embedded-physical-size modes through a shared rotation-aware transform;
-effective PPI uses the visible source pixels and placed millimetres. A physical
-size request without usable embedded PPI fails explicitly. These foundations
+the item properties expose fit, Bleed/Trim clipping, alignment, zoom, offsets,
+quarter-turn rotation, opacity, and normalized source cropping without moving
+Trim or crop-mark geometry. Effective PPI uses the visible source pixels and
+placed millimetres. A physical size request without usable embedded PPI fails
+explicitly, while an image that does not cover declared bleed is reported as
+a processing error. These foundations
 also include a transactional Zustand project store: drag updates coalesce into
 one validated snapshot, undo/redo is capped at 100 entries, and workspace-only
 selection, zoom, and export progress stay outside project history. They are not
@@ -86,9 +90,9 @@ resource mappings, and digests before one IndexedDB transaction installs the
 package and replaces the current project. A browser test clears IndexedDB and
 restores the full project from the downloaded package.
 
-Resize handles, multi-object marquee/alignment UI, maximum-quantity and
-mixed-size workflow UI, bleed-aware image-content extension, and OPFS streaming
-targets remain in development
+Resize handles, double-click content editing, multi-object marquee/alignment
+UI, maximum-quantity and mixed-size workflow UI, PNG/PDF output adapters, and
+OPFS streaming targets remain in development
 and must not be treated as implemented yet.
 
 The planned first delivery is a working vertical slice in which a user can

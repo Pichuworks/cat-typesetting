@@ -24,10 +24,14 @@ import {
   rotateProjectItems,
   updateItemBleed,
   updateImageCrop,
+  updateImagePlacementControls,
   replaceExportFormat,
   replaceExportPpi,
 } from '../commands/project-commands';
-import type { FixedProductCreationSpec } from '../commands/project-commands';
+import type {
+  FixedProductCreationSpec,
+  ImagePlacementControls,
+} from '../commands/project-commands';
 import {
   appendPastEntry,
   createProjectSnapshot,
@@ -59,6 +63,7 @@ export interface ProjectStoreState {
   setImpositionInsets(insets: InsetsMm): void;
   setItemBleed(itemIds: readonly string[], insets: InsetsMm): void;
   setImageCrop(itemId: string, crop: NormalizedCrop): void;
+  setImagePlacementControls(itemId: string, patch: Partial<ImagePlacementControls>): void;
   setExportFormat(format: 'jpeg' | 'tiff'): void;
   setExportPpi(ppi: number): void;
   applyLayout(result: LayoutResult): void;
@@ -159,6 +164,8 @@ export const createProjectStore = (initialProject: ProjectDocument) =>
         apply('item-bleed', (project) => updateItemBleed(project, itemIds, insets)),
       setImageCrop: (itemId, crop) =>
         apply('image-crop', (project) => updateImageCrop(project, itemId, crop)),
+      setImagePlacementControls: (itemId, patch) =>
+        apply('image-placement', (project) => updateImagePlacementControls(project, itemId, patch)),
       setExportFormat: (format) =>
         apply('export-format', (project) => replaceExportFormat(project, format)),
       setExportPpi: (ppi) => apply('export-ppi', (project) => replaceExportPpi(project, ppi)),

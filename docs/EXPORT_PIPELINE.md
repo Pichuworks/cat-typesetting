@@ -19,8 +19,19 @@ validated ProjectDocument
 
 `RenderPlan` is built once from Paper-global millimetre geometry. It contains
 the output extent, independently rounded pixel boundaries, stable draw order,
-image transforms, interpolation policy, and crop-mark primitives. JPEG and
-TIFF adapters consume the same plan and may not recalculate those values.
+image transforms, explicit Trim/Bleed fit and clip rectangles, interpolation
+policy, and crop-mark primitives. JPEG and TIFF adapters consume the same plan
+and may not recalculate those values. The shared plan also records whether
+declared bleed is completely covered; unfilled bleed is a processing error
+exposed before worker startup.
+
+The pipeline is unified at geometry, resource decoding, ICC conversion,
+high-precision composition, preflight, progress, and cancellation. It cannot
+be one identical byte encoder because JPEG requires 8-bit sRGB sample
+quantization and JPEG metadata, while TIFF requires 16-bit RGB samples,
+Deflate tags, and seek-aware TIFF metadata. Those format-specific adapters are
+deliberately narrow consumers of the same composed plan rather than separate
+renderers.
 
 The renderer reads original asset and ICC bytes through runtime accessors.
 Browser preview proxies and Canvas pixels are never professional export inputs.

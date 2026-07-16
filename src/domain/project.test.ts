@@ -372,6 +372,17 @@ describe('ProjectDocumentSchema', () => {
     expect(json).not.toContain('objectUrl');
     expect(ProjectDocumentSchema.parse(roundTripped)).toEqual(project);
   });
+
+  test('defaults legacy image placements to bleed fill mode', () => {
+    const legacy: unknown = JSON.parse(JSON.stringify(makeProject()));
+    const placement = (legacy as { items: Array<{ placement?: Record<string, unknown> }> }).items[0]
+      ?.placement;
+    expect(placement).toBeDefined();
+    delete placement?.bleedMode;
+
+    const migrated = ProjectDocumentSchema.parse(legacy);
+    expect(migrated.items[0]?.placement?.bleedMode).toBe('fill');
+  });
 });
 
 describe('print profile feasibility', () => {

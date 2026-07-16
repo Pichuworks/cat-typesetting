@@ -25,6 +25,7 @@ test('shows deterministic physical, pixel, PPI and memory preflight facts', () =
   expect(screen.getByText('4819 × 6874 px')).toBeTruthy();
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('0 项');
   expect(screen.getByText('预计峰值内存').parentElement?.textContent).toContain('预算内');
+  expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('0 项');
 });
 
 test('reports low-PPI and Printable Box preflight failures without hiding export settings', () => {
@@ -33,11 +34,13 @@ test('reports low-PPI and Printable Box preflight failures without hiding export
   project.items[0] = {
     ...project.items[0]!,
     trimBoxMm: { x: 3, y: 3, width: 100, height: 148 },
+    placement: { ...project.items[0]!.placement!, bleedMode: 'trim-only' },
   };
   renderDialog(project);
 
   expect(screen.getByText('低有效 PPI 图片').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText('超出 Printable Box').parentElement?.textContent).toContain('1 项');
+  expect(screen.getByText('未填满出血').parentElement?.textContent).toContain('1 项');
   expect(screen.getByText(/校准后出血范围超出 Printable Box/)).toBeTruthy();
 });
 

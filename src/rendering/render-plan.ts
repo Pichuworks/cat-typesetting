@@ -6,7 +6,7 @@ import type { PrintCalibration } from '@/domain/print-profile';
 import { ProjectDocumentSchema } from '@/domain/project';
 import { getPaperBoxMm, getPrintableBoxMm } from '@/geometry/boxes';
 import { calculateEffectivePpi, classifyEffectivePpi } from '@/geometry/effective-ppi';
-import { resolveImagePlacement } from '@/geometry/image-placement';
+import { resolveProductImagePlacement } from '@/geometry/image-placement';
 import { containsRect, outsetRect } from '@/geometry/rect';
 import { mmToPx, rectMmToPixelBounds, type PixelBounds } from '@/geometry/units';
 
@@ -33,6 +33,8 @@ export interface RenderImageOperation {
   readonly rotationDeg: 0 | 90 | 180 | 270;
   readonly opacity: number;
   readonly effectivePpi: Readonly<{ x: number; y: number }>;
+  readonly bleedRequired: boolean;
+  readonly bleedFilled: boolean;
   readonly inputProfile: RenderInputProfile;
 }
 
@@ -60,6 +62,7 @@ export interface RenderMemoryEstimate {
 export interface RenderPreflight {
   readonly lowPpiImageIds: readonly string[];
   readonly outsidePrintableItemIds: readonly string[];
+  readonly unfilledBleedItemIds: readonly string[];
 }
 
 /** Immutable renderer input shared by every raster format adapter. */
@@ -266,7 +269,7 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       return fail('RENDER_ASSET_MISSING', `成品“${item.name}”引用的原始图片不可用。`, [item.id]);
     }
     try {
-      const resolved = resolveImagePlacement(item.placement, asset, { targetPpi: ppi });
+      const resolved = resolveProductImagePlacement(item, asset, { targetPpi: ppi });
       const sourceRectPx = integerBounds(resolved.sourceRectPx);
       const calibratedDestination = calibratedRect(
         resolved.destinationRectMm,
@@ -274,7 +277,12 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
         project.printProfile.calibration,
       );
       const calibratedClip = calibratedRect(
-        resolved.frameMm,
+        resolved.clipRectMm,
+        outputMm,
+        project.printProfile.calibration,
+      );
+      const calibratedBleed = calibratedRect(
+        outsetRect(item.trimBoxMm, item.bleedInsetsMm),
         outputMm,
         project.printProfile.calibration,
       );
@@ -311,6 +319,10 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
             placedWidthMm: calibratedDestination.width,
             placedHeightMm: calibratedDestination.height,
           }),
+          bleedRequired: Object.values(item.bleedInsetsMm).some((value) => value > 0),
+          bleedFilled:
+            containsRect(calibratedDestination, calibratedBleed) &&
+            containsRect(calibratedClip, calibratedBleed),
           inputProfile: inputProfile(asset, project, profiles),
         },
       ];
@@ -423,6 +435,17 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       return quality === 'low' || quality === 'warning';
     })
     .map((image) => image.id);
+  const unfilledBleedItemIds = images
+    .filter((image) => image.bleedRequired && !image.bleedFilled)
+    .map((image) => image.itemId);
+  if (unfilledBleedItemIds.length > 0) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'RENDER_IMAGE_BLEED_UNFILLED',
+      message: `${unfilledBleedItemIds.length} 个成品的图片未覆盖完整 Bleed Box。请使用“填满出血”或调整图片缩放。`,
+      relatedItemIds: unfilledBleedItemIds,
+    });
+  }
   const plan: RenderPlan = {
     version: 1,
     projectId: project.id,
@@ -459,11 +482,15 @@ export function buildRenderPlan(input: ProjectDocument): RenderPlan {
       .map((image) => image.assetId)
       .filter((assetId, index, all) => all.indexOf(assetId) === index),
     requiredProfileIds: collectResourceProfileIds(images, selectedOutputProfile),
-    processingFit: cropResult.processingFit && outsidePrintableItemIds.length === 0,
+    processingFit:
+      cropResult.processingFit &&
+      outsidePrintableItemIds.length === 0 &&
+      unfilledBleedItemIds.length === 0,
     diagnostics,
     preflight: {
       lowPpiImageIds,
       outsidePrintableItemIds,
+      unfilledBleedItemIds,
     },
     memory: {
       rgba8Bytes,

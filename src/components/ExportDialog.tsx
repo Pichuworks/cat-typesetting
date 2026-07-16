@@ -225,6 +225,11 @@ export function ExportDialog({
                   value={strings.export.itemCount(plan.preflight.outsidePrintableItemIds.length)}
                   warning={plan.preflight.outsidePrintableItemIds.length > 0}
                 />
+                <Summary
+                  label={strings.export.unfilledBleed}
+                  value={strings.export.itemCount(plan.preflight.unfilledBleedItemIds.length)}
+                  warning={plan.preflight.unfilledBleedItemIds.length > 0}
+                />
                 <Summary label={strings.export.color} value="float XYZ D50 → sRGB ICC" />
                 <Summary label={strings.export.epl} value="A4 / 有边距 / 适合可打印区域" />
                 <Summary

@@ -90,7 +90,8 @@ export function GeometryLayers({
           const align = `${horizontal === 'start' ? 'xMin' : horizontal === 'end' ? 'xMax' : 'xMid'}${vertical === 'start' ? 'YMin' : vertical === 'end' ? 'YMax' : 'YMid'}`;
           const fit = placement?.fitMode === 'cover' ? 'slice' : 'meet';
           const preserveAspectRatio = placement?.fitMode === 'stretch' ? 'none' : `${align} ${fit}`;
-          const clipId = `trim-clip-${item.id}`;
+          const renderFrame = placement?.bleedMode === 'fill' ? boxes.bleed : boxes.trim;
+          const clipId = `image-clip-${item.id}`;
           return (
             <g
               key={item.id}
@@ -106,27 +107,27 @@ export function GeometryLayers({
                   <defs>
                     <clipPath id={clipId}>
                       <rect
-                        x={boxes.trim.x}
-                        y={boxes.trim.y}
-                        width={boxes.trim.width}
-                        height={boxes.trim.height}
+                        x={renderFrame.x}
+                        y={renderFrame.y}
+                        width={renderFrame.width}
+                        height={renderFrame.height}
                       />
                     </clipPath>
                   </defs>
                   <image
                     className="item-preview"
                     href={previewUrl}
-                    x={placement.frameMm.x + placement.offsetX}
-                    y={placement.frameMm.y + placement.offsetY}
-                    width={placement.frameMm.width * placement.zoom}
-                    height={placement.frameMm.height * placement.zoom}
+                    x={renderFrame.x + placement.offsetX}
+                    y={renderFrame.y + placement.offsetY}
+                    width={renderFrame.width * placement.zoom}
+                    height={renderFrame.height * placement.zoom}
                     opacity={placement.opacity}
                     preserveAspectRatio={preserveAspectRatio}
                     clipPath={`url(#${clipId})`}
                     transform={
                       placement.rotationDeg === 0
                         ? undefined
-                        : `rotate(${placement.rotationDeg} ${placement.frameMm.x + placement.frameMm.width / 2} ${placement.frameMm.y + placement.frameMm.height / 2})`
+                        : `rotate(${placement.rotationDeg} ${renderFrame.x + renderFrame.width / 2} ${renderFrame.y + renderFrame.height / 2})`
                     }
                   />
                 </>

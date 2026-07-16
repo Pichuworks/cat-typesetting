@@ -142,6 +142,7 @@ export const makeProject = (): ProjectDocument => ({
         frameMm: { x: 10, y: 10, width: 100, height: 148 },
         crop: { x: 0, y: 0, width: 1, height: 1 },
         fitMode: 'cover',
+        bleedMode: 'fill',
         alignment: { horizontal: 'center', vertical: 'center' },
         zoom: 1,
         offsetX: 0,

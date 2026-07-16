@@ -5,6 +5,7 @@ import type { PrintConditionProfile } from '@/domain/print-profile';
 import type {
   AssetRecord,
   IccProfileResource,
+  ImagePlacement,
   NormalizedCrop,
   ProductItem,
   ProjectDocument,
@@ -230,6 +231,7 @@ export const createFixedProjectProducts = (
           frameMm: { ...trimBoxMm },
           crop: { x: 0, y: 0, width: 1, height: 1 },
           fitMode: 'cover' as const,
+          bleedMode: 'fill' as const,
           alignment: { horizontal: 'center' as const, vertical: 'center' as const },
           zoom: 1,
           offsetX: 0,
@@ -332,6 +334,32 @@ export const updateImageCrop = (
   items: project.items.map((item) =>
     item.id === itemId && item.placement !== undefined
       ? { ...item, placement: { ...item.placement, crop: { ...crop } } }
+      : item,
+  ),
+});
+
+export type ImagePlacementControls = Pick<
+  ImagePlacement,
+  'fitMode' | 'bleedMode' | 'alignment' | 'zoom' | 'offsetX' | 'offsetY' | 'rotationDeg' | 'opacity'
+>;
+
+/** Update image-content controls without changing Trim or frame geometry. */
+export const updateImagePlacementControls = (
+  project: ProjectDocument,
+  itemId: string,
+  patch: Partial<ImagePlacementControls>,
+): ProjectDocument => ({
+  ...project,
+  items: project.items.map((item) =>
+    item.id === itemId && item.placement !== undefined
+      ? {
+          ...item,
+          placement: {
+            ...item.placement,
+            ...patch,
+            ...(patch.alignment !== undefined && { alignment: { ...patch.alignment } }),
+          },
+        }
       : item,
   ),
 });

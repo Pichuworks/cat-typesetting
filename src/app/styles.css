@@ -902,6 +902,56 @@ select:focus-visible {
   font-size: 8px;
 }
 
+.image-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.image-controls h3 {
+  margin-bottom: 0;
+}
+
+.image-select-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.range-control {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.range-control > span:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  gap: 8px;
+  align-items: center;
+}
+
+.range-control input {
+  width: 100%;
+  accent-color: var(--berry);
+}
+
+.range-control output {
+  min-width: 0;
+  padding: 5px 6px;
+  color: var(--ink);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--numeric);
+  font-size: 9px;
+  text-align: right;
+}
+
+.image-quality h3 {
+  padding: 12px 12px 2px;
+}
+
 .engine-summary {
   display: flex;
   width: 100%;

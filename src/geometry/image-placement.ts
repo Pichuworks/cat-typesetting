@@ -1,13 +1,17 @@
 import type { RectMm } from '@/domain/common';
 import type { AssetRecord, ImagePlacement, ProductItem } from '@/domain/project';
 import { calculateEffectivePpi, type EffectivePpi } from './effective-ppi';
+import { outsetRect } from './rect';
 
 export interface ResolvePlacementOptions {
   targetPpi: number;
+  fitFrameMm?: RectMm;
+  clipRectMm?: RectMm;
 }
 
 export interface ResolvedImagePlacement {
   frameMm: RectMm;
+  clipRectMm: RectMm;
   sourceRectPx: RectMm;
   destinationRectMm: RectMm;
   usedSourceWidthPx: number;
@@ -127,6 +131,7 @@ const resolveCover = (placement: ImagePlacement, rawBase: RectMm): ResolvedImage
   };
   return {
     frameMm: { ...placement.frameMm },
+    clipRectMm: { ...placement.frameMm },
     sourceRectPx: orientedRectToRaw(orientedCrop, rawBase, placement.rotationDeg),
     destinationRectMm: { ...placement.frameMm },
     usedSourceWidthPx: visibleWidth,
@@ -143,50 +148,74 @@ export function resolveImagePlacement(
   asset: AssetRecord,
   options: ResolvePlacementOptions,
 ): ResolvedImagePlacement {
-  const rawBase = rawCropRect(placement, asset);
-  const oriented = orientedSize(rawBase, placement.rotationDeg);
-  if (placement.fitMode === 'cover') return resolveCover(placement, rawBase);
+  const fitFrameMm = options.fitFrameMm ?? placement.frameMm;
+  const clipRectMm = options.clipRectMm ?? fitFrameMm;
+  const resolvedPlacement: ImagePlacement = { ...placement, frameMm: { ...fitFrameMm } };
+  const rawBase = rawCropRect(resolvedPlacement, asset);
+  const oriented = orientedSize(rawBase, resolvedPlacement.rotationDeg);
+  if (resolvedPlacement.fitMode === 'cover') {
+    return { ...resolveCover(resolvedPlacement, rawBase), clipRectMm: { ...clipRectMm } };
+  }
 
-  let width = placement.frameMm.width;
-  let height = placement.frameMm.height;
-  if (placement.fitMode === 'contain') {
+  let width = resolvedPlacement.frameMm.width;
+  let height = resolvedPlacement.frameMm.height;
+  if (resolvedPlacement.fitMode === 'contain') {
     const scale =
       Math.min(
-        placement.frameMm.width / oriented.width,
-        placement.frameMm.height / oriented.height,
-      ) * placement.zoom;
+        resolvedPlacement.frameMm.width / oriented.width,
+        resolvedPlacement.frameMm.height / oriented.height,
+      ) * resolvedPlacement.zoom;
     width = oriented.width * scale;
     height = oriented.height * scale;
-  } else if (placement.fitMode === 'pixel-100') {
+  } else if (resolvedPlacement.fitMode === 'pixel-100') {
     const pixelSizeMm = 25.4 / requirePositive(options.targetPpi, 'Target PPI');
-    width = oriented.width * pixelSizeMm * placement.zoom;
-    height = oriented.height * pixelSizeMm * placement.zoom;
-  } else if (placement.fitMode === 'physical-size') {
+    width = oriented.width * pixelSizeMm * resolvedPlacement.zoom;
+    height = oriented.height * pixelSizeMm * resolvedPlacement.zoom;
+  } else if (resolvedPlacement.fitMode === 'physical-size') {
     const ppiX = requirePositive(asset.embeddedPpiX, 'Embedded horizontal PPI');
     const ppiY = requirePositive(asset.embeddedPpiY, 'Embedded vertical PPI');
-    const rotated = placement.rotationDeg === 90 || placement.rotationDeg === 270;
-    width = oriented.width * (25.4 / (rotated ? ppiY : ppiX)) * placement.zoom;
-    height = oriented.height * (25.4 / (rotated ? ppiX : ppiY)) * placement.zoom;
+    const rotated = resolvedPlacement.rotationDeg === 90 || resolvedPlacement.rotationDeg === 270;
+    width = oriented.width * (25.4 / (rotated ? ppiY : ppiX)) * resolvedPlacement.zoom;
+    height = oriented.height * (25.4 / (rotated ? ppiX : ppiY)) * resolvedPlacement.zoom;
   }
 
   return {
-    frameMm: { ...placement.frameMm },
+    frameMm: { ...resolvedPlacement.frameMm },
+    clipRectMm: { ...clipRectMm },
     sourceRectPx: rawBase,
     destinationRectMm:
-      placement.fitMode === 'stretch'
+      resolvedPlacement.fitMode === 'stretch'
         ? {
-            x: placement.frameMm.x + placement.offsetX,
-            y: placement.frameMm.y + placement.offsetY,
+            x: resolvedPlacement.frameMm.x + resolvedPlacement.offsetX,
+            y: resolvedPlacement.frameMm.y + resolvedPlacement.offsetY,
             width,
             height,
           }
-        : alignDestination(placement.frameMm, width, height, placement),
+        : alignDestination(resolvedPlacement.frameMm, width, height, resolvedPlacement),
     usedSourceWidthPx: oriented.width,
     usedSourceHeightPx: oriented.height,
-    rotationDeg: placement.rotationDeg,
-    opacity: placement.opacity,
+    rotationDeg: resolvedPlacement.rotationDeg,
+    opacity: resolvedPlacement.opacity,
     clipToFrame: true,
   };
+}
+
+/** Resolve image output against Trim or Bleed without changing product geometry. */
+export function resolveProductImagePlacement(
+  item: ProductItem,
+  asset: AssetRecord,
+  options: ResolvePlacementOptions,
+): ResolvedImagePlacement {
+  if (item.placement === undefined) throw new Error('Product has no image placement');
+  const renderFrame =
+    item.placement.bleedMode === 'fill'
+      ? outsetRect(item.trimBoxMm, item.bleedInsetsMm)
+      : item.trimBoxMm;
+  return resolveImagePlacement(item.placement, asset, {
+    ...options,
+    fitFrameMm: renderFrame,
+    clipRectMm: renderFrame,
+  });
 }
 
 /** Pan normalized image content without changing product or frame geometry. */

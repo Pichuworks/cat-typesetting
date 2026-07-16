@@ -19,17 +19,21 @@ test('builds one immutable P708 printable-area plan with independent pixel bound
   expect(plan.images[0]).toMatchObject({
     itemId: 'item-1',
     assetId: 'asset-1',
-    sourceRectPx: { left: 0, top: 24, right: 2400, bottom: 3576 },
-    destinationPx: { left: 165, top: 165, right: 2528, bottom: 3661 },
-    clipPx: { left: 165, top: 165, right: 2528, bottom: 3661 },
+    sourceRectPx: { left: 0, top: 57, right: 2400, bottom: 3543 },
+    destinationPx: { left: 94, top: 94, right: 2598, bottom: 3732 },
+    clipPx: { left: 94, top: 94, right: 2598, bottom: 3732 },
     rotationDeg: 0,
   });
   expect(plan.requiredAssetIds).toEqual(['asset-1']);
   expect(plan.requiredProfileIds).toEqual(['profile-1']);
   expect(plan.memory.rgba8Bytes).toBe(4819 * 6874 * 4);
   expect(plan.memory.risk).toBe('normal');
-  expect(plan.preflight).toEqual({ lowPpiImageIds: [], outsidePrintableItemIds: [] });
-  expect(plan.images[0]?.effectivePpi.x).toBeCloseTo(609.6, 6);
+  expect(plan.preflight).toEqual({
+    lowPpiImageIds: [],
+    outsidePrintableItemIds: [],
+    unfilledBleedItemIds: [],
+  });
+  expect(plan.images[0]?.effectivePpi.x).toBeCloseTo(575.0943396, 6);
   expect(Object.isFrozen(plan)).toBe(true);
   expect(Object.isFrozen(plan.images[0])).toBe(true);
 });
@@ -70,6 +74,20 @@ test('reports placements below the normal effective PPI threshold', () => {
   project.assets[0] = { ...project.assets[0]!, widthPx: 800, heightPx: 1200 };
   const plan = buildRenderPlan(project);
   expect(plan.preflight.lowPpiImageIds).toEqual(['image:item-1']);
+});
+
+test('reports declared bleed that image placement does not fill', () => {
+  const project = makeProject();
+  project.items[0]!.placement = {
+    ...project.items[0]!.placement!,
+    bleedMode: 'trim-only',
+  };
+  const plan = buildRenderPlan(project);
+  expect(plan.processingFit).toBe(false);
+  expect(plan.preflight.unfilledBleedItemIds).toEqual(['item-1']);
+  expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+    'RENDER_IMAGE_BLEED_UNFILLED',
+  );
 });
 
 test('blocks exports whose conservative peak estimate exceeds two GiB', () => {
